@@ -177,7 +177,7 @@ public class MatchUi : MonoBehaviour
         if (rigidbody == null)
             return;
 
-        rigidbody.linearVelocity = Vector3.zero;
+        RigidbodyRest.Stop(rigidbody, turningToo: false);
         playerMotor.AddSpeedMultiplier(this, 0f);
     }
 

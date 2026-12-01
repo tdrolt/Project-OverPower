@@ -62,6 +62,7 @@ namespace Overpower.Telemetry
         private int botActor;
 
         private float sampleTimer;
+        private readonly FrameRateWindow frameRate = new FrameRateWindow();
         private float SampleIntervalSeconds => config != null ? config.SampleIntervalSeconds : 5f;
 
         // Polled state transitions (Update), never events of their own (design doc, "Changes from the spec").
@@ -305,6 +306,7 @@ namespace Overpower.Telemetry
             AccumulateZoneIncome();
             PollHeal();
 
+            frameRate.Add(Time.unscaledDeltaTime);
             sampleTimer += Time.unscaledDeltaTime;
             if (sampleTimer < SampleIntervalSeconds)
                 return;
@@ -1046,6 +1048,10 @@ namespace Overpower.Telemetry
             line.Float(TelemetryKeys.UltimateCharge, ultimateCharge != null ? ultimateCharge.Normalised : 0f);
             line.Float(TelemetryKeys.OverheatLevel, overheat != null ? overheat.Normalised : 0f);
             line.Int(TelemetryKeys.Ping, botActor != 0 ? 0 : PhotonNetwork.GetPing()); // a bot has no connection of its own
+            // This machine's frame rate over the interval, so a slow machine can be told from a bug after a playtest.
+            line.Int(TelemetryKeys.FrameRate, frameRate.Average);
+            line.Int(TelemetryKeys.FrameRateLow, frameRate.Low);
+            frameRate.Reset();
             Emit();
         }
 

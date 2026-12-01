@@ -143,6 +143,9 @@ namespace Overpower.Telemetry
         public const string UltimateCharge = "ultc";
         public const string OverheatLevel = "heat";
         public const string Ping = "ping";
+        /// <summary>`sample`: frames per second over the sample interval, and the interval's slowest single frame as a rate.</summary>
+        public const string FrameRate = "fps";
+        public const string FrameRateLow = "fpsLow";
 
         // ---------------------------------------------------------------- economy
         public const string Territory = "terr";

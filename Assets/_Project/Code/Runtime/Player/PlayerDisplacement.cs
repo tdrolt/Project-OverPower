@@ -268,8 +268,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
             Finish(DisplaceOutcome.Cancelled, null, rb.position);
 
         rb.position = position;
-        rb.linearVelocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
+        RigidbodyRest.Stop(rb, turningToo: true);
         return true;
     }
 

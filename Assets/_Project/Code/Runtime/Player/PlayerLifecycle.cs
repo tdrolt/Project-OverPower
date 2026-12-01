@@ -1018,8 +1018,7 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
             if (rigidbody != null)
             {
                 rigidbody.position = position;
-                rigidbody.linearVelocity = Vector3.zero;
-                rigidbody.angularVelocity = Vector3.zero;
+                RigidbodyRest.Stop(rigidbody, turningToo: true);
             }
             else
             {
@@ -1091,7 +1090,7 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
 
         if (rigidbody != null)
         {
-            rigidbody.linearVelocity = Vector3.zero;
+            RigidbodyRest.Stop(rigidbody, turningToo: false);
             rigidbody.isKinematic = !alive;
             if (photonView.IsMine)
             {
