@@ -279,6 +279,8 @@ MonoBehaviour:
   ownerBandTiles: 1
   ownerFillInside: 1
   ownerFillEdge: 0.2
+  ownerWholeSections: 1
+  ownerCaptureSpreads: 1
   rippleSeconds: 0.6
   rippleRingWidth: 3
   rippleGlow: 0.8

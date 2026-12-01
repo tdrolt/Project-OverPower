@@ -8,8 +8,8 @@ namespace Overpower.Arena
     public struct Ripple
     {
         public Vector2 Centre;
-        /// <summary>The zone's live radius plus the painted band: the ring stops at the edge of the zone's own tiles (a neighbouring
-        /// zone's owned tiles within that distance of this tower light too; the shader has no zone per tile).</summary>
+        /// <summary>How far the ring runs (RippleRule.ReachOf). The shader has no zone per tile: it lights every owned tile within
+        /// this distance that is painted in the ripple's own colour, so the same team's neighbouring ground lights too.</summary>
         public float Reach;
         /// <summary>The colour the floor now shows for the zone.</summary>
         public Color Colour;
@@ -71,6 +71,9 @@ namespace Overpower.Arena
             return 1f - p * p;
         }
 
+        /// <summary>How far a zone's ring runs: to its section's farthest floor tile when one was measured, else to its band's edge.</summary>
+        public static float ReachOf(float radius, float band, float sectionReach) => sectionReach > 0f ? sectionReach : radius + band;
+
         private static bool IsRunning(Ripple r, float time, float seconds) => r.Running && time - r.Start < seconds;
 
         /// <summary>The first slot with no ripple running, else the one that began first.</summary>
@@ -89,7 +92,8 @@ namespace Overpower.Arena
 
         /// <summary>Starts a ripple for every zone whose shown owner flipped between the painted state and now; returns how many.
         /// Call it before the painted state is overwritten.</summary>
-        public static int StartFlips(ZoneState[] painted, ZoneState[] now, int count, RippleNumbers numbers, UiTheme theme, Ripple[] slots, float time)
+        public static int StartFlips(ZoneState[] painted, ZoneState[] now, int count, RippleNumbers numbers, UiTheme theme, Ripple[] slots, float time,
+                                     float[] sectionReach = null)
         {
             int started = 0;
             for (int i = 0; i < count; i++)
@@ -99,7 +103,7 @@ namespace Overpower.Arena
                 slots[Slot(slots, time, numbers.Seconds)] = new Ripple
                 {
                     Centre = now[i].Centre,
-                    Reach = now[i].Radius + numbers.Band,
+                    Reach = ReachOf(now[i].Radius, numbers.Band, sectionReach != null && i < sectionReach.Length ? sectionReach[i] : 0f),
                     Colour = ColourOf(now[i].OwnerShown, theme),
                     Start = time,
                     Running = true,

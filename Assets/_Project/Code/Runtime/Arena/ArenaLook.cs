@@ -480,6 +480,10 @@ namespace Overpower.Arena
         [Range(0f, 1f)] public float ownerFillInside = 1f;
         [Tooltip("How strongly an owned hexagon fills at the outer edge of the painted band, from 0 to 1. The fill fades from the middle's strength down to this, and never grows outward, so the zone reads as a soft pool of its owner's colour.")]
         [Range(0f, 1f)] public float ownerFillEdge = 0.2f;
+        [Tooltip("Ticked: the whole map is split into one section per zone, and every floor hexagon and wall shows the owner of the zone whose tower is nearest, right up to the next section. The colour is strongest at the tower and keeps the edge strength above for the rest of the section. Unticked: only the ground around each capture ring is coloured, as before.")]
+        public bool ownerWholeSections = true;
+        [Tooltip("Ticked: while a team captures a zone its colour spreads over the section from the tower outward in step with the capture bar, and while a zone is drained its owner's colour pulls back toward the tower, leaving neutral ground behind. Unticked: a section changes colour only at the moment its owner changes. Needs Owner Whole Sections.")]
+        public bool ownerCaptureSpreads = true;
 
         [Header("Ripple when a zone flips")]
         [Tooltip("How long the ring of brightened floor hexagons takes to run from a tower to the edge of its zone's painted ground when the zone changes owner, in seconds. The floor then rests in its new colour.")]

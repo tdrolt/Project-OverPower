@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Overpower.Arena
 {
-    /// <summary>Everything about one zone that changes its floor tiles. Capture progress is not in it: tiles change on an owner flip.</summary>
+    /// <summary>Everything about one zone that changes its floor tiles. Capture progress is in it only as whole tile steps of the front.</summary>
     public struct ZoneState
     {
         /// <summary>ZoneOwnerShown.Of: what the minimap shows, so a zone this team does not know looks the same on both.</summary>
@@ -15,6 +15,9 @@ namespace Overpower.Arena
         public Vector2 Centre;
         /// <summary>False until the zone's tower has registered; a never-painted slot is false too, so it always differs from a real zone.</summary>
         public bool Registered;
+        /// <summary>The capture front as the floor shows it (FloorTileRule.FrontOf): team -1 for none, and how many tile steps it holds.</summary>
+        public int FrontTeam;
+        public int FrontStep;
     }
 
     /// <summary>When the floor's owner tiles must be repainted: never before every zone is registered (a late joiner paints on the first
@@ -51,6 +54,6 @@ namespace Overpower.Arena
         // Exact compares on purpose: a radius or centre only changes by a real event (a cut, a moved tower), never by drift.
         private static bool Same(ZoneState a, ZoneState b) =>
             a.Registered == b.Registered && a.OwnerShown == b.OwnerShown && a.Spawn == b.Spawn && a.OutOfPlay == b.OutOfPlay
-            && a.Radius == b.Radius && a.Centre == b.Centre;
+            && a.Radius == b.Radius && a.Centre == b.Centre && a.FrontTeam == b.FrontTeam && a.FrontStep == b.FrontStep;
     }
 }

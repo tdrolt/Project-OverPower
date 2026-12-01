@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Overpower.Arena
 {
     /// <summary>Paints who owns the ground into one small texture (one texel per floor hexagon) that the arena shader reads for the floor
-    /// tiles and the wall stripes. It reads every zone each frame without allocating, but repaints only when OwnershipSignature says a
+    /// tiles and the wall stripes: the whole arena in one section per zone, or only each zone's band (ArenaLook.ownerWholeSections). It reads every zone each frame without allocating, but repaints only when OwnershipSignature says a
     /// zone's state changed or an event marked it; before the warm-up (the room's lobby, no room) the arena draws plain. The owner is the minimap's
     /// (ZoneOwnerShown), so the floor and the minimap always agree. A repaint that flips a zone's shown owner also starts a ripple
     /// (RippleRule). Lives on MatchSystems, so neither scene file holds it.</summary>
@@ -40,6 +40,8 @@ namespace Overpower.Arena
         private readonly Vector4[] rippleShape = new Vector4[RippleRule.Slots];
         private readonly Vector4[] rippleColour = new Vector4[RippleRule.Slots];
         private bool ripplesOn;
+        private float[] sectionReach;
+        private float[] frontShare;
 
         private void Awake()
         {
@@ -81,7 +83,8 @@ namespace Overpower.Arena
             ReadZones();
             if (OwnershipSignature.NeedsRepaint(painted, now, zoneIds.Length, marked))
             {
-                RippleRule.StartFlips(painted, now, zoneIds.Length, RippleRule.NumbersOf(theme.arenaLook), theme, ripples, Time.time);
+                // The reaches of the last paint: a section's shape only changes with the arena, never with a flip.
+                RippleRule.StartFlips(painted, now, zoneIds.Length, RippleRule.NumbersOf(theme.arenaLook), theme, ripples, Time.time, sectionReach);
                 Repaint(lookKey);
             }
             else
@@ -143,6 +146,7 @@ namespace Overpower.Arena
                     painted = new ZoneState[zoneIds.Length];
                     now = new ZoneState[zoneIds.Length];
                     bands = new ZoneBand[zoneIds.Length];
+                    frontShare = new float[zoneIds.Length];
                 }
                 marked = true;
             }
@@ -163,6 +167,9 @@ namespace Overpower.Arena
         private void ReadZones()
         {
             TerritorySnapshot snapshot = manager.Current;
+            ArenaLook look = theme.arenaLook;
+            float size = FloorTileRule.TileSize(look), band = FloorTileRule.BandMetres(look);
+            int nowMs = Photon.Pun.PhotonNetwork.ServerTimestamp;
             for (int i = 0; i < zoneIds.Length; i++)
             {
                 int zone = zoneIds[i];
@@ -173,6 +180,17 @@ namespace Overpower.Arena
                 s.OwnerShown = ZoneOwnerShown.Of(snapshot, zone);
                 s.Spawn = manager.IsSpawnZone(zone);
                 s.OutOfPlay = director != null && director.IsOutOfPlay(zone);
+                // A front only moves the paint with the look's two switches on: off, a capture must not cost a repaint per step.
+                SectionFront front = default;
+                if (look.ownerWholeSections && look.ownerCaptureSpreads)
+                {
+                    CaptureRingState ring = TowerLookRules.Shown(ZoneRingShown.Of(manager, zone, s.OutOfPlay, nowMs), s.Spawn);
+                    float reach = sectionReach != null && i < sectionReach.Length ? sectionReach[i] : 0f;
+                    front = FloorTileRule.FrontOf(ring, reach > 0f ? reach : s.Radius + band, size);
+                }
+                s.FrontTeam = front.Team >= 0 ? front.Team : TerritoryMap.Neutral;
+                s.FrontStep = front.Team >= 0 ? front.Step : 0;
+                frontShare[i] = front.Team >= 0 ? front.Share : 0f;
             }
         }
 
@@ -183,7 +201,8 @@ namespace Overpower.Arena
             {
                 int spawnTeam = map != null ? map.CapitalTeamOf(zoneIds[i]) : TerritoryMap.Neutral;
                 bands[i] = new ZoneBand(now[i].Centre, now[i].Radius,
-                    FloorTileRule.FloorPaint(now[i].OwnerShown, now[i].Spawn, spawnTeam, now[i].OutOfPlay));
+                    FloorTileRule.FloorPaint(now[i].OwnerShown, now[i].Spawn, spawnTeam, now[i].OutOfPlay),
+                    now[i].FrontTeam, frontShare[i], sectionReach != null && i < sectionReach.Length ? sectionReach[i] : 0f);
             }
             ArenaSymmetry arena = ArenaSymmetry.Active;
             Vector2 origin = arena != null
@@ -202,7 +221,13 @@ namespace Overpower.Arena
             ArenaLook look = theme.arenaLook;
             float size = FloorTileRule.TileSize(look);
             float band = FloorTileRule.BandMetres(look);
-            TileRange(zones, band, origin, size, out Vector2Int min, out Vector2Int extent);
+            ArenaSymmetry symmetry = ArenaSymmetry.Active;
+            ArenaBounds arena = symmetry != null ? symmetry.FullBounds : null;
+            Vector2Int min, extent;
+            if (FloorTileRule.PaintsWholeArena(look.ownerWholeSections, arena != null))
+                ArenaTileRange(arena, size, origin, size, out min, out extent);
+            else
+                TileRange(zones, band, origin, size, out min, out extent);
 
             int count = extent.x * extent.y;
             if (tiles == null)
@@ -219,8 +244,6 @@ namespace Overpower.Arena
                 pixels = new Color32[count];
 
             // Which tiles lie inside the arena only changes with the texture's layout, and the outline test is the costly part of a repaint.
-            ArenaSymmetry symmetry = ArenaSymmetry.Active;
-            ArenaBounds arena = symmetry != null ? symmetry.FullBounds : null;
             if (reachMask == null || reachMask.Length != count || min != maskMin || extent != maskExtent || origin != maskOrigin || size != maskSize || arena != maskBounds)
             {
                 if (reachMask == null || reachMask.Length != count)
@@ -233,6 +256,9 @@ namespace Overpower.Arena
                 maskBounds = arena;
             }
             PaintTiles(pixels, min, extent, origin, size, zones, band, look, theme, reachMask);
+            if (sectionReach == null || sectionReach.Length != zones.Length)
+                sectionReach = new float[zones.Length];
+            SectionReaches(sectionReach, min, extent, origin, size, zones, band, look, reachMask);
             tiles.SetPixels32(pixels);
             tiles.Apply(false);
             ArenaShaderGlobals.SetOwnerTiles(tiles, new Vector4(origin.x, origin.y, size, 0f), new Vector4(min.x, min.y, extent.x, extent.y));
@@ -257,6 +283,11 @@ namespace Overpower.Arena
                 lo = Vector2.Min(lo, zones[i].Centre - new Vector2(reach, reach));
                 hi = Vector2.Max(hi, zones[i].Centre + new Vector2(reach, reach));
             }
+            BoxTileRange(lo, hi, origin, size, out min, out extent);
+        }
+
+        private static void BoxTileRange(Vector2 lo, Vector2 hi, Vector2 origin, float size, out Vector2Int min, out Vector2Int extent)
+        {
             // q and r are linear in x and z, so over the box they peak at its corners.
             Vector2Int a = HexGrid.TileAt(lo, origin, size), b = HexGrid.TileAt(new Vector2(hi.x, lo.y), origin, size);
             Vector2Int c = HexGrid.TileAt(new Vector2(lo.x, hi.y), origin, size), d = HexGrid.TileAt(hi, origin, size);
@@ -264,6 +295,41 @@ namespace Overpower.Arena
             Vector2Int high = Vector2Int.Max(Vector2Int.Max(a, b), Vector2Int.Max(c, d)) + Vector2Int.one;
             min = low;
             extent = high - low + Vector2Int.one;
+        }
+
+        /// <summary>The axial tiles covering the arena's whole outline plus the tiles its boundary walls stand on.</summary>
+        public static void ArenaTileRange(ArenaBounds arena, float wallMargin, Vector2 origin, float size, out Vector2Int min, out Vector2Int extent)
+        {
+            var lo = new Vector2(float.MaxValue, float.MaxValue);
+            var hi = new Vector2(float.MinValue, float.MinValue);
+            IReadOnlyList<Vector2> outline = arena.Polygon;
+            for (int i = 0; i < outline.Count; i++)
+            {
+                lo = Vector2.Min(lo, outline[i]);
+                hi = Vector2.Max(hi, outline[i]);
+            }
+            var margin = new Vector2(wallMargin, wallMargin);
+            BoxTileRange(lo - margin, hi + margin, origin, size, out min, out extent);
+        }
+
+        /// <summary>Per zone, the distance from its tower to the farthest floor tile of its section: how far its flip ripple runs.
+        /// All 0 without whole sections, so the ripple keeps the band's reach.</summary>
+        public static void SectionReaches(float[] reaches, Vector2Int min, Vector2Int extent, Vector2 origin, float size,
+                                          ZoneBand[] zones, float band, ArenaLook look, TileReach[] reachMask)
+        {
+            System.Array.Clear(reaches, 0, reaches.Length);
+            if (!look.ownerWholeSections)
+                return;
+            for (int y = 0; y < extent.y; y++)
+                for (int x = 0; x < extent.x; x++)
+                {
+                    if (reachMask != null && reachMask[y * extent.x + x] != TileReach.FloorAndWalls)
+                        continue;
+                    Vector2 centre = HexGrid.CentreOf(new Vector2Int(min.x + x, min.y + y), origin, size);
+                    int zone = FloorTileRule.ZoneOfTile(centre, zones, band, true);
+                    if (zone >= 0 && zone < reaches.Length)
+                        reaches[zone] = Mathf.Max(reaches[zone], Vector2.Distance(centre, zones[zone].Centre));
+                }
         }
 
         private static readonly Color32 PlainTexel = OwnerTileTexel.Encode(new TileLook(TileState.Plain, Color.black, 0f));

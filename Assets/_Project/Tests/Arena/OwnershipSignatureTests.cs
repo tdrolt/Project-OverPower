@@ -32,6 +32,8 @@ namespace Overpower.Tests
             Changes("the zone goes out of play", z => { z.OutOfPlay = true; return z; });
             Changes("the zone becomes a spawn", z => { z.Spawn = true; return z; });
             Changes("the tower moved", z => { z.Centre = new Vector2(21f, 2f); return z; });
+            Changes("a capture began: a team's front shows", z => { z.FrontTeam = 2; return z; });
+            Changes("the capture front moved a tile step", z => { z.FrontStep = 3; return z; });
             Assert.IsTrue(OwnershipSignature.NeedsRepaint(Painted(), Painted(), 3, true), "an ownership or live-state event marked it");
         }
 

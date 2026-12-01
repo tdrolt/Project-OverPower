@@ -29,7 +29,72 @@ namespace Overpower.Tests
             look = ScriptableObject.CreateInstance<ArenaLook>();
             look.floorTileSize = 2f;
             look.ownerBandTiles = 1f;
+            look.ownerWholeSections = false; // the band tests; the section test ticks it itself
             theme.arenaLook = look;
+        }
+
+        // An L-shaped arena, so its box holds ground outside it: every tile the floor or a wall may read is in the texture, every floor
+        // tile of the arena is painted, and each section's reach is the farthest of its own floor tiles from its tower.
+        [Test]
+        public void WithWholeSectionsTheTextureCoversTheArenaAndEveryFloorTileIsPainted()
+        {
+            look.ownerWholeSections = true;
+            ZoneBand[] zones = TwoZones();
+            var origin = new Vector2(1f, 1f);
+            float size = look.floorTileSize, band = look.ownerBandTiles * size;
+            ArenaBounds arena = ArenaBounds.FromPolygon(new[]
+            {
+                new Vector2(-30f, -20f), new Vector2(-30f, 25f), new Vector2(5f, 25f), new Vector2(5f, 0f), new Vector2(40f, 0f), new Vector2(40f, -20f),
+            });
+            ArenaOwnershipPainter.ArenaTileRange(arena, size, origin, size, out Vector2Int min, out Vector2Int extent);
+
+            int read = 0;
+            for (int r = -40; r <= 40; r++)
+                for (int q = -60; q <= 60; q++)
+                {
+                    var axial = new Vector2Int(q, r);
+                    if (FloorTileRule.ReachOf(arena, HexGrid.CentreOf(axial, origin, size), size) == TileReach.None)
+                        continue;
+                    read++;
+                    Vector2Int texel = HexGrid.Texel(axial, min);
+                    Assert.IsTrue(texel.x >= 0 && texel.y >= 0 && texel.x < extent.x && texel.y < extent.y, $"tile {axial} of the arena is outside the texture");
+                }
+            Assert.Greater(read, 300, "the arena really holds tiles");
+            Assert.Less(extent.x * extent.y, 4 * read, "and the texture is not far bigger than the arena needs");
+
+            var pixels = new Color32[extent.x * extent.y];
+            var mask = new TileReach[pixels.Length];
+            ArenaOwnershipPainter.ArenaMask(mask, min, extent, origin, size, arena);
+            ArenaOwnershipPainter.PaintTiles(pixels, min, extent, origin, size, zones, band, look, theme, mask);
+            var expectedReach = new float[zones.Length];
+            int floor = 0;
+            for (int y = 0; y < extent.y; y++)
+                for (int x = 0; x < extent.x; x++)
+                {
+                    int i = y * extent.x + x;
+                    if (mask[i] != TileReach.FloorAndWalls)
+                        continue;
+                    floor++;
+                    Vector2 centre = HexGrid.CentreOf(new Vector2Int(min.x + x, min.y + y), origin, size);
+                    Assert.AreNotEqual(TileState.Plain, OwnerTileTexel.Decode(pixels[i]).State, $"floor tile {x},{y} of the arena shows no section");
+                    int zone = FloorTileRule.ZoneOfTile(centre, zones, band, true);
+                    expectedReach[zone] = Mathf.Max(expectedReach[zone], Vector2.Distance(centre, zones[zone].Centre));
+                }
+            Assert.Greater(floor, 250);
+
+            var reaches = new float[zones.Length];
+            ArenaOwnershipPainter.SectionReaches(reaches, min, extent, origin, size, zones, band, look, mask);
+            for (int z = 0; z < zones.Length; z++)
+            {
+                Assert.AreEqual(expectedReach[z], reaches[z], 1e-4f, $"section {z}: the farthest of its floor tiles");
+                Assert.Greater(reaches[z], zones[z].Radius + band, $"section {z} reaches past its old band");
+            }
+
+            look.ownerWholeSections = false;
+            reaches[0] = reaches[1] = 99f;
+            ArenaOwnershipPainter.SectionReaches(reaches, min, extent, origin, size, zones, band, look, mask);
+            Assert.AreEqual(0f, reaches[0], "unticked: no section reach, the ripple keeps the band's");
+            Assert.AreEqual(0f, reaches[1]);
         }
 
         [TearDown]
@@ -170,6 +235,24 @@ namespace Overpower.Tests
             Check(IlWiring.Uses(Painter, "PaintBands", typeof(ArenaSymmetry).GetProperty(nameof(ArenaSymmetry.FullBounds)).GetGetMethod()),
                 "the whole arena's outline, so a cut corner keeps its out-of-play paint");
             Check(IlWiring.Uses(Painter, "PaintBands", paintTiles), "painting goes through PaintTiles");
+            Check(IlWiring.Uses(typeof(FloorTileRule), "LookOf", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.ZoneOfTile))),
+                "which zone a tile shows comes from FloorTileRule.ZoneOfTile");
+            Check(IlWiring.ResultDecidesABranch(Painter, "PaintBands", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.PaintsWholeArena))),
+                "whole sections with an outline: the texture covers the arena");
+            Check(IlWiring.Uses(Painter, "PaintBands", Painter.GetMethod(nameof(ArenaOwnershipPainter.ArenaTileRange))), "through ArenaTileRange");
+            Check(IlWiring.Uses(Painter, "PaintBands", Painter.GetMethod(nameof(ArenaOwnershipPainter.SectionReaches))), "each section's reach is measured when painting");
+            Check(IlWiring.Uses(Painter, "SectionReaches", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.ZoneOfTile))), "with the same rule the tiles are painted by");
+            Check(IlWiring.Uses(Painter, "LateUpdate", Painter.GetField("sectionReach", Any)), "and handed to the flips' ripples");
+            Check(IlWiring.Uses(Painter, "ReadZones", typeof(ZoneRingShown).GetMethod(nameof(ZoneRingShown.Of))), "the capture ring the team knows of");
+            Check(IlWiring.Uses(Painter, "ReadZones", typeof(TowerLookRules).GetMethod(nameof(TowerLookRules.Shown))), "a spawn never shows a capture");
+            Check(IlWiring.Uses(Painter, "ReadZones", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.FrontOf))), "turned into a capture front in tile steps");
+            Check(IlWiring.Uses(typeof(FloorTileRule), "LookOf", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.PaintBehindFront))),
+                "the front decides each tile's paint through FloorTileRule.PaintBehindFront");
+            Check(IlWiring.ResultDecidesABranch(typeof(FloorTileRule), "LookOf", typeof(FloorTileRule).GetMethod(nameof(FloorTileRule.FillsAsOwned))),
+                "only ground its owner holds gets the fill");
+            Check(IlWiring.Uses(typeof(ZoneRingShown), "Of", typeof(ZoneRingShown).GetMethod(nameof(ZoneRingShown.Pick))), "the known ring while the team cannot see the zone");
+            Check(IlWiring.Uses(typeof(ZoneRingShown), "Of", typeof(ZoneKnowledge).GetMethod(nameof(ZoneKnowledge.TryGetDisplayed))), "asked of ZoneKnowledge");
+            Check(IlWiring.Uses(typeof(RippleRule), "StartFlips", typeof(RippleRule).GetMethod(nameof(RippleRule.ReachOf))), "whose reach comes from RippleRule.ReachOf");
             Check(IlWiring.Uses(Painter, "PaintBands", setTiles), "the painted texture is handed to the shader");
             Check(IlWiring.Uses(Painter, "Repaint", floorPaint), "each zone's paint comes from FloorTileRule.FloorPaint");
             Check(IlWiring.Uses(Painter, "Repaint", paintBands), "a repaint paints the bands");
@@ -191,6 +274,16 @@ namespace Overpower.Tests
             Check(IlWiring.Uses(typeof(BuildingManager), "CaptureRadiusOf",
                 typeof(BuildingCapture).GetProperty(nameof(BuildingCapture.CaptureRadius)).GetGetMethod()), "the tower's live radius, never a copy");
             Assert.IsEmpty(missing, string.Join("; ", missing));
+        }
+
+        [Test]
+        public void TheFloorShowsTheRingTheTeamKnows()
+        {
+            var known = new CaptureRingState(CaptureRingPhase.Capturing, 0.4f, 1, -1, -1, false);
+            var live = new CaptureRingState(CaptureRingPhase.Capturing, 0.9f, 2, -1, -1, false);
+            Assert.AreEqual(1, ZoneRingShown.Pick(true, known, live).ArcTeam, "a zone out of sight: the ring as the team last saw it");
+            Assert.AreEqual(0.4f, ZoneRingShown.Pick(true, known, live).Fill01, 1e-5f);
+            Assert.AreEqual(2, ZoneRingShown.Pick(false, known, live).ArcTeam, "otherwise the live ring");
         }
 
         [Test]

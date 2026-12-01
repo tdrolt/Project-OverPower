@@ -23,6 +23,109 @@ namespace Overpower.Tests
             look = ScriptableObject.CreateInstance<ArenaLook>();
             look.ownerFillInside = 0.9f;
             look.ownerFillEdge = 0.3f;
+            look.ownerWholeSections = false; // the band tests below; the section tests tick it themselves
+        }
+
+        [Test]
+        public void WithWholeSectionsEveryTileTakesItsNearestTower()
+        {
+            var zones = new[] { new ZoneBand(new Vector2(10f, 0f), 5f, Neutral), new ZoneBand(new Vector2(40f, 0f), 5f, Team(1)) };
+            Assert.AreEqual(1, FloorTileRule.ZoneOfTile(new Vector2(90f, 30f), zones, 3f, true), "far past every ring: still the nearest tower's section");
+            Assert.AreEqual(0, FloorTileRule.ZoneOfTile(new Vector2(24.9f, 0f), zones, 3f, true), "just on the first tower's side of the middle");
+            Assert.AreEqual(1, FloorTileRule.ZoneOfTile(new Vector2(25.1f, 0f), zones, 3f, true), "just past the middle");
+            var bigAndSmall = new[] { new ZoneBand(new Vector2(0f, 0f), 12f, Team(0)), new ZoneBand(new Vector2(20f, 0f), 4f, Team(2)) };
+            Assert.AreEqual(1, FloorTileRule.ZoneOfTile(new Vector2(10.5f, 0f), bigAndSmall, 3f, true), "a bigger ring does not move the border: the middle between the towers");
+            Assert.AreEqual(-1, FloorTileRule.ZoneOfTile(new Vector2(90f, 30f), zones, 3f, false), "unticked: the band rule, plain past every band");
+            Assert.AreEqual(1, FloorTileRule.ZoneOfTile(new Vector2(47.9f, 0f), zones, 3f, false), "unticked: inside the band as before");
+            Assert.AreEqual(-1, FloorTileRule.ZoneOfTile(Vector2.zero, new ZoneBand[0], 3f, true), "no zones at all");
+        }
+
+        [Test]
+        public void ASectionShowsItsOwnerOutToItsBorder()
+        {
+            look.ownerWholeSections = true;
+            var zones = new[] { new ZoneBand(new Vector2(10f, 0f), 5f, Neutral), new ZoneBand(new Vector2(40f, 0f), 5f, Team(1)) };
+            TileLook atTower = FloorTileRule.LookOf(new Vector2(40f, 0f), zones, 3f, look, theme);
+            TileLook far = FloorTileRule.LookOf(new Vector2(70f, 20f), zones, 3f, look, theme);
+            Assert.AreEqual(TileState.Owned, far.State, "ground far from the ring still shows its section's owner");
+            Assert.AreEqual(atTower.Colour, far.Colour, "in the same colour as at the tower");
+            Assert.AreEqual(0.9f, atTower.Fill, 1e-5f, "strongest at the tower");
+            Assert.AreEqual(0.3f, far.Fill, 1e-5f, "the rest of the section keeps the edge strength");
+            Assert.AreEqual(TileState.Neutral, FloorTileRule.LookOf(new Vector2(-30f, 5f), zones, 3f, look, theme).State, "a neutral section is neutral all over");
+        }
+
+        private static CaptureRingState Ring(CaptureRingPhase phase, float fill, int arcTeam, int owner, bool outOfPlay = false) =>
+            new CaptureRingState(phase, fill, arcTeam, owner, -1, false, outOfPlay);
+
+        [Test]
+        public void TheCaptureFrontMovesInWholeTileSteps()
+        {
+            SectionFront none = FloorTileRule.FrontOf(Ring(CaptureRingPhase.Idle, 0f, -1, 1), 30f, 3f);
+            Assert.AreEqual(-1, none.Team, "nothing in progress: no front, the section is all its owner's");
+
+            SectionFront half = FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0.5f, 2, -1), 30f, 3f);
+            Assert.AreEqual(2, half.Team, "the capturing team's colour");
+            Assert.AreEqual(10, half.Steps, "one step per floor tile along the section's reach");
+            Assert.AreEqual(5, half.Step);
+            Assert.AreEqual(0.5f, half.Share, 1e-5f);
+            Assert.AreEqual(5, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0.54f, 2, -1), 30f, 3f).Step, "the same ring of tiles: no repaint");
+            Assert.AreEqual(6, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0.56f, 2, -1), 30f, 3f).Step, "the next ring");
+
+            SectionFront drained = FloorTileRule.FrontOf(Ring(CaptureRingPhase.Draining, 0.3f, 1, 1), 30f, 3f);
+            Assert.AreEqual(1, drained.Team, "a drained zone: the owner's remaining hold");
+            Assert.AreEqual(3, drained.Step);
+            Assert.AreEqual(1, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Paused, 0.3f, 1, 1), 30f, 3f).Team, "a capture on hold keeps its front");
+            Assert.AreEqual(1, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Fading, 0.3f, 1, -1), 30f, 3f).Team, "progress sliding back still shows");
+
+            Assert.AreEqual(-1, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0.5f, 2, -1, outOfPlay: true), 30f, 3f).Team, "out of play: nothing to capture");
+            Assert.AreEqual(-1, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0f, 2, -1), 30f, 3f).Team, "no progress yet: no front");
+            Assert.AreEqual(1, FloorTileRule.FrontOf(Ring(CaptureRingPhase.Capturing, 0.5f, 2, -1), 0f, 3f).Steps, "a section not measured yet: one step, never a division by zero");
+        }
+
+        [Test]
+        public void GroundPastTheCaptureFrontIsNeutral()
+        {
+            OwnerPaint inside = FloorTileRule.PaintBehindFront(Neutral, 2, 0.5f, 14.9f, 30f);
+            Assert.AreEqual(OwnerPaintBase.Team, inside.Base, "inside the front: the capturing team's ground");
+            Assert.AreEqual(2, inside.Team);
+            Assert.AreEqual(OwnerPaintBase.Neutral, FloorTileRule.PaintBehindFront(Neutral, 2, 0.5f, 15.1f, 30f).Base, "past the front: still neutral");
+            Assert.AreEqual(OwnerPaintBase.Neutral, FloorTileRule.PaintBehindFront(Team(1), 1, 0.5f, 15.1f, 30f).Base, "a drained zone: the ground its owner lost is neutral");
+            Assert.AreEqual(1, FloorTileRule.PaintBehindFront(Team(1), 1, 0.5f, 3f, 30f).Team, "and what it still holds keeps its colour");
+            Assert.AreEqual(Team(1), FloorTileRule.PaintBehindFront(Team(1), -1, 0f, 25f, 30f), "no front: the paint as it is");
+            OwnerPaint outOfPlay = new OwnerPaint(OwnerPaintBase.OutOfPlay, -1, false, -1);
+            Assert.AreEqual(outOfPlay, FloorTileRule.PaintBehindFront(outOfPlay, 2, 0.5f, 3f, 30f), "out-of-play ground never takes a front");
+        }
+
+        [Test]
+        public void ACaptureSpreadsOverTheSectionFromTheTower()
+        {
+            look.ownerWholeSections = true;
+            look.ownerCaptureSpreads = true;
+            var zones = new[] { new ZoneBand(new Vector2(0f, 0f), 5f, Neutral, frontTeam: 2, front01: 0.5f, reach: 30f) };
+            TileLook near = FloorTileRule.LookOf(new Vector2(10f, 0f), zones, 3f, look, theme);
+            Assert.AreEqual(TileState.Owned, near.State, "inside the front the ground already shows the capturing team");
+            Assert.AreEqual(OwnerPaintColours.For(Team(2), theme, theme.arenaNeutralLineColor, 0f), near.Colour);
+            Assert.AreEqual(TileState.Neutral, FloorTileRule.LookOf(new Vector2(20f, 0f), zones, 3f, look, theme).State, "past it the section is still neutral");
+            Assert.AreEqual(0f, near.Fill, "not owned yet: the capturer's lines only, the fill comes with ownership");
+            var drained = new[] { new ZoneBand(new Vector2(0f, 0f), 5f, Team(1), frontTeam: 1, front01: 0.5f, reach: 30f) };
+            Assert.Greater(FloorTileRule.LookOf(new Vector2(10f, 0f), drained, 3f, look, theme).Fill, 0.2f, "ground its owner still holds keeps the fill");
+            Assert.IsTrue(FloorTileRule.FillsAsOwned(Team(1), Team(1)));
+            Assert.IsFalse(FloorTileRule.FillsAsOwned(Neutral, Team(2)), "a neutral zone being captured");
+            Assert.IsFalse(FloorTileRule.FillsAsOwned(Team(1), Team(2)), "another team's colour on it");
+
+            look.ownerCaptureSpreads = false;
+            Assert.AreEqual(TileState.Neutral, FloorTileRule.LookOf(new Vector2(10f, 0f), zones, 3f, look, theme).State, "unticked: colour changes only when the owner does");
+            look.ownerCaptureSpreads = true;
+            look.ownerWholeSections = false;
+            Assert.AreEqual(TileState.Neutral, FloorTileRule.LookOf(new Vector2(6f, 0f), zones, 3f, look, theme).State, "bands only: no front");
+        }
+
+        [Test]
+        public void TheWholeArenaIsPaintedOnlyWithSectionsAndAnOutline()
+        {
+            Assert.IsTrue(FloorTileRule.PaintsWholeArena(true, true));
+            Assert.IsFalse(FloorTileRule.PaintsWholeArena(true, false), "no outline known: nothing says where the arena ends");
+            Assert.IsFalse(FloorTileRule.PaintsWholeArena(false, true), "unticked: the bands only");
         }
 
         [TearDown]
@@ -96,6 +199,8 @@ namespace Overpower.Tests
             Changes("the band", () => look.ownerBandTiles = 2f);
             Changes("the fill at the zone", () => look.ownerFillInside = 0.5f);
             Changes("the fill at the band's edge", () => look.ownerFillEdge = 0.1f);
+            Changes("whole sections", () => look.ownerWholeSections = !look.ownerWholeSections);
+            Changes("the capture spread", () => look.ownerCaptureSpreads = !look.ownerCaptureSpreads);
             Changes("the neutral line colour", () => theme.arenaNeutralLineColor = new Color(0.5f, 0.2f, 0.2f, 1f));
             Changes("the out-of-play line colour", () => theme.arenaOutOfPlayLineColor = new Color(0.2f, 0.5f, 0.2f, 1f));
             Changes("a team's colour", () => theme.teamShotColors[1] = new Color(0.2f, 0.2f, 0.5f, 1f));

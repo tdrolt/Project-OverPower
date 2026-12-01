@@ -493,9 +493,10 @@ namespace Overpower.Tests
             }
         }
 
-        // A ripple lights whole owned tiles whose centre lies on its ring, only inside its reach; neutral ground on the ring stays unlit
-        // (lit vs. unlit tells neutral from owned) and with the switch off the shader never lights anything. Tiles on the x
-        // axis, or a set that mirrors onto itself: the image may be read upside down.
+        // A ripple lights whole owned tiles whose centre lies on its ring, only inside its reach and only tiles painted in its own colour
+        // (a section-wide ring passes the neighbouring sections: another team's ground must not flash in the new owner's colour); neutral
+        // ground on the ring stays unlit (lit vs. unlit tells neutral from owned) and with the switch off the shader never lights
+        // anything. Tiles on the x axis, or a set that mirrors onto itself: the image may be read upside down.
         [Test]
         public void TheRippleLightsTheTilesOnItsRingInsideTheBandOnly()
         {
@@ -504,14 +505,20 @@ namespace Overpower.Tests
             look.floorGridGlow = 0f;
             var pixels = new Color32[25];
             for (int i = 0; i < pixels.Length; i++)
-                pixels[i] = OwnerTileTexel.Encode(new TileLook(TileState.Owned, Color.black, 0f)); // every tile owned, in black, unfilled
+                pixels[i] = OwnerTileTexel.Encode(new TileLook(TileState.Owned, Color.red, 0f)); // every tile owned by the ripple's team, unfilled
             Vector2Int plain = HexGrid.Texel(new Vector2Int(-1, 0), FloorMin);
             pixels[plain.y * 5 + plain.x] = OwnerTileTexel.Encode(new TileLook(TileState.Plain, Color.black, 0f));
-            var neutralRing = new[] { new Vector2Int(0, 1), new Vector2Int(0, -1), new Vector2Int(1, -1), new Vector2Int(-1, 1) };
+            var neutralRing = new[] { new Vector2Int(0, -1), new Vector2Int(-1, 1) };
             foreach (Vector2Int tile in neutralRing)
             {
                 Vector2Int t = HexGrid.Texel(tile, FloorMin);
                 pixels[t.y * 5 + t.x] = OwnerTileTexel.Encode(new TileLook(TileState.Neutral, Color.black, 0f));
+            }
+            var otherTeamRing = new[] { new Vector2Int(0, 1), new Vector2Int(1, -1) };
+            foreach (Vector2Int tile in otherTeamRing)
+            {
+                Vector2Int t = HexGrid.Texel(tile, FloorMin);
+                pixels[t.y * 5 + t.x] = OwnerTileTexel.Encode(new TileLook(TileState.Owned, Color.blue, 0f));
             }
 
             Vector2 tower = HexGrid.CentreOf(Vector2Int.zero, FloorOrigin, FloorSize);
@@ -534,8 +541,10 @@ namespace Overpower.Tests
                 Assert.Less(Luma(FloorAt(read, tower)), 0.05f, "the tower's own tile is behind the ring");
                 Assert.Less(Luma(FloorAt(read, HexGrid.CentreOf(new Vector2Int(-1, 0), FloorOrigin, FloorSize))), 0.05f,
                     "a tile outside every band stays plain");
-                Assert.Less(Luma(FloorAt(read, HexGrid.CentreOf(new Vector2Int(0, 1), FloorOrigin, FloorSize))), 0.05f,
+                Assert.Less(Luma(FloorAt(read, HexGrid.CentreOf(new Vector2Int(0, -1), FloorOrigin, FloorSize))), 0.05f,
                     "a neutral tile on the ring stays unlit");
+                Assert.Less(FloorAt(read, HexGrid.CentreOf(new Vector2Int(0, 1), FloorOrigin, FloorSize)).r, 0.05f,
+                    "another team's tile on the ring does not flash in the ripple's colour");
                 Assert.Less(Luma(FloorAt(idle, HexGrid.CentreOf(new Vector2Int(1, 0), FloorOrigin, FloorSize))), 0.05f,
                     "with no ripple running nothing lights");
             }

@@ -81,9 +81,10 @@ ArenaOwner ArenaOwnerAt(float2 xz)
     return o;
 }
 
-// --- Flip ripples: a ring of whole tiles (measured at the tile's centre) brightened in the new owner's colour, out to the zone's band edge. ---
+// --- Flip ripples: a ring of whole tiles (measured at the tile's centre) brightened in the new owner's colour, out to the ripple's
+// reach. Only tiles painted in that colour light: a section-wide ring passes other teams' ground. The texel is 8-bit, hence the slack. ---
 
-float3 ArenaRippleGlow(float2 tileCentre)
+float3 ArenaRippleGlow(float2 tileCentre, float3 tileColour)
 {
     float3 glow = 0;
     float width = max(_ArenaRippleLook.x, 0.01);
@@ -91,7 +92,8 @@ float3 ArenaRippleGlow(float2 tileCentre)
     {
         float4 r = _ArenaRipple[i];
         float d = distance(tileCentre, r.xy);
-        float ring = saturate(1.0 - abs(d - r.z) / width) * step(d, _ArenaRippleColour[i].w);
+        float3 off = tileColour - _ArenaRippleColour[i].rgb;
+        float ring = saturate(1.0 - abs(d - r.z) / width) * step(d, _ArenaRippleColour[i].w) * step(dot(off, off), 0.001);
         glow += _ArenaRippleColour[i].rgb * (ring * r.w);
     }
     return glow;
@@ -219,7 +221,7 @@ void ArenaPaint(int surface, float3 positionWS, float3 normalWS, float2 uv, inou
     UNITY_BRANCH if (_ArenaRippleLook.y > 0.5) // uniform: nothing to pay while no zone flipped
     {
         if (o.state > 1.5) // owned tiles only: neutral ground stays unlit
-            s.emission += ArenaRippleGlow(centre);
+            s.emission += ArenaRippleGlow(centre, o.colour);
     }
 #elif defined(_ARENA_WALL) || defined(_ARENA_BLOCK)
     // Side faces: u along the face and level, v up, both in metres, so yawed and stretched pieces keep straight, even stripes.

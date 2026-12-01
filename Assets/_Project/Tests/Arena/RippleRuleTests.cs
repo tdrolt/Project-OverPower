@@ -194,6 +194,19 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void WithSectionsTheRingRunsToTheSectionsFarEdge()
+        {
+            Assert.AreEqual(31f, RippleRule.ReachOf(6f, 2f, 31f), 1e-5f, "a measured section: its farthest floor tile");
+            Assert.AreEqual(8f, RippleRule.ReachOf(6f, 2f, 0f), 1e-5f, "no section measured: the ring plus the band, as before");
+
+            var slots = new Ripple[RippleRule.Slots];
+            ZoneState[] painted = { Zone(-1), Zone(1), Zone(0) };
+            ZoneState[] now = { Zone(-1), Zone(2, radius: 6f), Zone(0) };
+            Assert.AreEqual(1, RippleRule.StartFlips(painted, now, 3, Numbers(2f, 0.5f), theme, slots, 7f, new[] { 0f, 31f, 0f }));
+            Assert.AreEqual(31f, slots[0].Reach, 1e-5f, "the flipped zone's own section reach");
+        }
+
+        [Test]
         public void PackHandsTheRunningRipplesToTheShader()
         {
             var slots = new Ripple[RippleRule.Slots];
