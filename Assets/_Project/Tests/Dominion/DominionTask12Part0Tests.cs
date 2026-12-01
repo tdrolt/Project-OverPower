@@ -409,7 +409,9 @@ namespace Overpower.Tests
 
         [Test] public void TheCameraAndTheSpectatorViewAskTheYawRules()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(CameraTracking), "ResolveTeamYaw", Method(typeof(CameraYawRules), nameof(CameraYawRules.TeamYaw))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CameraTracking), "ResolveTeamYaw", Method(typeof(CameraYawRules), nameof(CameraYawRules.StartYaw))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CameraYawRules), nameof(CameraYawRules.StartYaw), Method(typeof(CameraYawRules), nameof(CameraYawRules.TeamYaw))),
+                "the map's own view when the base is not kept at the bottom");
             Assert.IsTrue(IlWiring.Uses(typeof(CameraTracking), "ResolveTeamYaw", Method(typeof(SceneCameraConfig), nameof(SceneCameraConfig.SceneWantsOwnSpawnOnLeft))));
             Assert.IsTrue(IlWiring.Uses(typeof(SpectatorSeatView), "SpectatorYaw", Method(typeof(CameraYawRules), nameof(CameraYawRules.SpectatorYaw))));
             Assert.IsTrue(IlWiring.Uses(typeof(SpectatorSeatView), "Begin", Method(typeof(SpectatorSeatView), "SpectatorYaw")));

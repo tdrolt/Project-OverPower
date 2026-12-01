@@ -64,6 +64,14 @@ namespace Overpower.Data
         public static float TeamYaw(bool ownSpawnOnLeft, float toOwnSpawnX, float toOwnSpawnZ, float teamYawOffset) =>
             ownSpawnOnLeft ? OwnSpawnLeftYaw(toOwnSpawnX, toOwnSpawnZ) : AngledYaw(toOwnSpawnX, toOwnSpawnZ, teamYawOffset);
 
+        /// <summary>The yaw of a camera that has the own spawn at the BOTTOM of the screen: the top of the screen (sin yaw, cos yaw) points
+        /// straight away from it, so the player pushes up the screen.</summary>
+        public static float OwnSpawnBottomYaw(float toOwnSpawnX, float toOwnSpawnZ) => Mathf.Atan2(-toOwnSpawnX, -toOwnSpawnZ) * Mathf.Rad2Deg;
+
+        /// <summary>The angle a match starts at: the own base at the bottom on every map (CameraTracking.ownBaseAtBottom), else the map's own view.</summary>
+        public static float StartYaw(bool ownBaseAtBottom, bool ownSpawnOnLeft, float toOwnSpawnX, float toOwnSpawnZ, float teamYawOffset) =>
+            ownBaseAtBottom ? OwnSpawnBottomYaw(toOwnSpawnX, toOwnSpawnZ) : TeamYaw(ownSpawnOnLeft, toOwnSpawnX, toOwnSpawnZ, teamYawOffset);
+
         /// <summary>The fixed yaw a spectator (a seat with no body) watches from: Orange's straight view on a map that asks for one, else the theme's one angle.</summary>
         public static float SpectatorYaw(bool ownSpawnOnLeft, float themeAngle, float toOrangeSpawnX, float toOrangeSpawnZ) =>
             ownSpawnOnLeft ? OwnSpawnLeftYaw(toOrangeSpawnX, toOrangeSpawnZ) : themeAngle;

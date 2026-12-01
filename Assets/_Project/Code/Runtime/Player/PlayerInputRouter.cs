@@ -30,7 +30,7 @@ public class PlayerInputRouter : MonoBehaviour
     private InputActionMap gameplayMap;
     private InputAction moveAction, primaryAction, attachmentAction, ultimateAction;
     private InputAction mobilityAction, mapAction, shopAction, scoreboardAction, ventAction;
-    private InputAction turnCameraLeftAction, turnCameraRightAction;
+    private InputAction turnCameraAction;
 
     // Mirrors PlayerLifecycle.IsAlive, updated once per AliveChanged instead of polled per read.
     private bool isAlive = true;
@@ -76,10 +76,10 @@ public class PlayerInputRouter : MonoBehaviour
     public bool UltimateHeld => botDriven ? botUltimate && !InputSuppressed : gameplayMap != null && !InputSuppressed && ultimateAction.IsPressed();
     public bool MobilityHeld => botDriven ? botMobility && !InputSuppressed : gameplayMap != null && !InputSuppressed && mobilityAction.IsPressed();
 
-    /// <summary>Q/E held: -1 turns the camera left, +1 right (CameraTracking asks CameraKeysBlocked first).</summary>
-    public float CameraTurnAxis => gameplayMap != null ? CameraViewRules.TurnAxis(turnCameraLeftAction.IsPressed(), turnCameraRightAction.IsPressed()) : 0f;
+    /// <summary>Q held: moving the mouse turns the camera (CameraTracking asks CameraKeysBlocked first).</summary>
+    public bool CameraTurnHeld => gameplayMap != null && turnCameraAction.IsPressed();
 
-    /// <summary>Typing in chat or a panel holding input stops Q/E turning the camera; being knocked out does not (you may look
+    /// <summary>Typing in chat or a panel holding input stops Q turning the camera; being knocked out does not (you may look
     /// around while you wait).</summary>
     public bool CameraKeysBlocked => gameplayMap == null || IsTypingInChat() || toolFocusOwners.Count > 0;
 
@@ -212,14 +212,14 @@ public class PlayerInputRouter : MonoBehaviour
         mobilityAction = gameplayMap.FindAction("Mobility"); mapAction = gameplayMap.FindAction("ExpandMap");
         shopAction = gameplayMap.FindAction("Shop"); scoreboardAction = gameplayMap.FindAction("Scoreboard");
         ventAction = gameplayMap.FindAction("Vent");
-        turnCameraLeftAction = gameplayMap.FindAction("TurnCameraLeft"); turnCameraRightAction = gameplayMap.FindAction("TurnCameraRight");
+        turnCameraAction = gameplayMap.FindAction("TurnCamera");
 
         if (moveAction == null || primaryAction == null || attachmentAction == null || ultimateAction == null ||
             mobilityAction == null || mapAction == null || shopAction == null || scoreboardAction == null ||
-            ventAction == null || turnCameraLeftAction == null || turnCameraRightAction == null)
+            ventAction == null || turnCameraAction == null)
         {
             Debug.LogError($"[PlayerInputRouter] {name}: Gameplay map is missing one or more of the " +
-                            "eleven expected actions - check OverpowerControls.inputactions.");
+                            "ten expected actions - check OverpowerControls.inputactions.");
             gameplayMap = null; // marks setup as failed; every property above checks it
             return;
         }

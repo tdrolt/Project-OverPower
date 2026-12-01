@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pages:
   - title: Movement and aiming
-    text: "Move with WASD and rotate camera with Q and E.\nYour character aim and
+    text: "Move with WASD. Hold Q and move the mouse to turn the camera. Move the mouse to a screen edge to look further.\nYour character aim and
       shots follow the cursor. The more you move the less accurate you will shoot.
       \nSome movement abilities can go through specific obstacles the arena (example:
       you can dash/zip across short walls)"

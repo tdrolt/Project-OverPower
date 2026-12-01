@@ -87,18 +87,9 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "TurnCameraLeft",
+                    "name": "TurnCamera",
                     "type": "Button",
                     "id": "fad649ab-d34b-4d50-801d-6cf6f3f2dcda",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "TurnCameraRight",
-                    "type": "Button",
-                    "id": "987d4287-3a62-441f-acf4-1831f89a7c93",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -256,18 +247,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "TurnCameraLeft",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "7219dca5-f092-4d56-85c5-640b01b8146b",
-                    "path": "<Keyboard>/e",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "TurnCameraRight",
+                    "action": "TurnCamera",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

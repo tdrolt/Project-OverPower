@@ -23,10 +23,21 @@ public class CameraTracking : MonoBehaviour
              "2 = twice the normal distance. Every match starts here; the wheel zooms in from it. Zooming out also lets " +
              "the cursor reach further from the player, so this limits how far cursor-aimed abilities can be placed.")]
     public float maxZoomMultiplier = 2f;
-    [Tooltip("How fast holding Q or E turns the camera around the player, in degrees per second. 60 = a full circle in " +
-             "six seconds. The height, tilt and distance stay the same; the turn is kept through a respawn and starts " +
-             "again from the team's angle each match.")]
-    public float turnDegreesPerSecond = 65f;
+    [Tooltip("How far the camera turns around the player when you hold Q and move the mouse across the whole width of the " +
+             "screen, in degrees. 240 = two thirds of a circle for one full sweep, so a fast flick turns a lot and a slow " +
+             "drag a little. A negative number turns the other way. Letting go of Q keeps the angle; the turn is kept " +
+             "through a respawn and starts again from the team's angle each match.")]
+    public float turnDegreesPerScreenWidth = 240f;
+
+    [Header("Edge pan")]
+    [Tooltip("How far the view slides when the mouse is at the very edge of the screen, in metres at the normal camera " +
+             "distance. It grows with the zoom (the wheel, Scope), so it always covers the same share of the screen. 0 = off.")]
+    [Min(0f)] public float edgePanMetres = 4f;
+    [Tooltip("How close to a screen edge the mouse must be before the view starts to slide, as a share of the screen: " +
+             "0.12 = the outer 12% on each side. The slide grows from nothing at the inner border to its full length at the edge.")]
+    [Range(0f, 0.45f)] public float edgePanZone = 0.12f;
+    [Tooltip("How long the view takes to slide its full length and back, in seconds. Shorter is snappier.")]
+    [Min(0f)] public float edgePanSeconds = 0.25f;
 
     [Header("Per-team orientation")]
     // Every team should see the arena from the same relative angle, so that "toward the centre"
@@ -37,11 +48,18 @@ public class CameraTracking : MonoBehaviour
     // sit where you want them on screen; 0 leaves the team whose spawn is due north looking
     // exactly as the camera did before.
     public float teamYawOffset = 0f;
+    [Tooltip("Ticked: every match starts with your own base at the bottom of the screen, so you push up the screen and " +
+             "enemies come from the top half, on every map. Unticked: each map's own older view (the arena's angled one " +
+             "set by Team Yaw Offset, the lane's with your spawn on the left).")]
+    public bool ownBaseAtBottom = true;
 
+    private Vector2 edgePan;        // the eased slide, in metres along the screen's right and up
+    private Vector3 lastPointer;    // last frame's mouse position, for the Q turn
+    private bool hasLastPointer;
     private Vector3 currentOffset;
     private float currentZoom = 1f; // Default zoom level (1 = baseOffset)
     private float yaw = 0f;         // the team's starting angle around the player
-    private float turnDegrees = 0f; // the player's own Q/E turn, on top of yaw
+    private float turnDegrees = 0f; // the player's own turn (Q held, mouse moved), on top of yaw
     private PlayerInputRouter turnKeys;
     private bool teamYawResolved = false;
     // Which team teamYawResolved was resolved FOR, so ResolveTeamYaw can tell a body that moved onto another team
@@ -152,20 +170,40 @@ public class CameraTracking : MonoBehaviour
 
         ResolveTeamYaw();
 
-        // Q/E are read from the local player's own body: the followed one, or yawSource while watching someone else.
+        // Q is read from the local player's own body: the followed one, or yawSource while watching someone else.
         Transform own = yawSource != null ? yawSource : target;
         if (turnKeys == null || turnKeys.transform != own)
             turnKeys = own.GetComponent<PlayerInputRouter>();
         bool keysBlocked = turnKeys == null || turnKeys.CameraKeysBlocked;
-        if (CameraViewRules.TurnsWithKeys(fixedYaw.HasValue, keysBlocked))
-            turnDegrees = CameraViewRules.Turned(turnDegrees, turnKeys.CameraTurnAxis, turnDegreesPerSecond, Time.unscaledDeltaTime);
+        bool turnHeld = turnKeys != null && turnKeys.CameraTurnHeld;
+        Vector3 pointer = Input.mousePosition;
+        // The pointer's own travel since last frame, in pixels: the same on a desktop and in a browser, and it needs no locked cursor.
+        float pointerDeltaX = hasLastPointer ? pointer.x - lastPointer.x : 0f;
+        lastPointer = pointer;
+        hasLastPointer = true;
+        bool turning = false;
+        if (CameraViewRules.TurnsWithMouse(turnHeld, fixedYaw.HasValue, keysBlocked))
+        {
+            turning = true;
+            turnDegrees = CameraViewRules.TurnedByMouse(turnDegrees, pointerDeltaX, Screen.width, turnDegreesPerScreenWidth);
+        }
 
         // Scroll clamp, then every active extra-zoom multiplier (CameraZoomStack), then rotation.
-        Vector3 zoomedOffset = CameraZoomStack.ApplyZoom(baseOffset, currentZoom, CameraZoomStack.Product(zoomMultipliers.Values));
+        float extraZoom = CameraZoomStack.Product(zoomMultipliers.Values);
+        Vector3 zoomedOffset = CameraZoomStack.ApplyZoom(baseOffset, currentZoom, extraZoom);
         currentOffset = Quaternion.AngleAxis(Yaw, Vector3.up) * zoomedOffset;
+
+        var pointer01 = new Vector2(Screen.width > 0 ? pointer.x / Screen.width : 0.5f, Screen.height > 0 ? pointer.y / Screen.height : 0.5f);
+        bool pointerInside = pointer01.x >= 0f && pointer01.x <= 1f && pointer01.y >= 0f && pointer01.y <= 1f;
+        Vector2 panTarget = Vector2.zero;
+        if (CameraViewRules.PansAtEdges(Application.isFocused, pointerInside, fixedYaw.HasValue, turning))
+            panTarget = CameraViewRules.EdgePan(pointer01, edgePanZone, edgePanMetres);
+        edgePan = CameraViewRules.PanStep(edgePan, panTarget, edgePanMetres, edgePanSeconds, Time.unscaledDeltaTime);
 
         transform.position = target.position + currentOffset;
         transform.LookAt(target);
+        // Slid after LookAt, so the view moves without tilting; grown with the zoom so Scope and the wheel keep its share of the screen.
+        transform.position += CameraViewRules.PanWorld(edgePan, Yaw, currentZoom * extraZoom);
         if (shakeStartedAt >= 0f)
         {
             // Moved after LookAt, along its own right and up, so the view slides without turning.
@@ -214,7 +252,7 @@ public class CameraTracking : MonoBehaviour
         if (!CameraYawRules.ToSpawnFromCentre(room.teamSpawnPoints, team.teamID, out Vector2 toSpawn))
             return;
 
-        yaw = CameraYawRules.TeamYaw(SceneCameraConfig.SceneWantsOwnSpawnOnLeft(), toSpawn.x, toSpawn.y, teamYawOffset); // the straight lane view, or the arena's angled one
+        yaw = CameraYawRules.StartYaw(ownBaseAtBottom, SceneCameraConfig.SceneWantsOwnSpawnOnLeft(), toSpawn.x, toSpawn.y, teamYawOffset);
         teamYawResolved = true;
         teamYawResolvedForTeam = team.teamID;
 
