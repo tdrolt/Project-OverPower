@@ -163,6 +163,36 @@ namespace Overpower.UI
                  "not tell they had missed. Opaque so it reads as 'closed' regardless of what is under it.")]
         public Color ventBandMissColor = new Color(0.3f, 0.3f, 0.3f, 1f);
 
+        [Header("Vent prompt (the big key by the player)")]
+        [Tooltip("Whether a big key prompt shows by the player while their weapon is locked by overheat: the key, a frame closing in on it, then the words below. Untick to keep only the band on the overheat bar.")]
+        public bool ventPromptShown = true;
+        [Tooltip("Where the prompt sits, from the middle of the screen (where the player stands), in HUD units: x to the right, y up. Below the player keeps it clear of the health bar above them.")]
+        public Vector2 ventPromptOffset = new Vector2(0f, -200f);
+        [Tooltip("How big the key box of the prompt is, in HUD units.")]
+        [Min(16f)] public float ventPromptKeySize = 110f;
+        [Tooltip("How big the words under the key are.")]
+        [Min(8f)] public float ventPromptTextSize = 46f;
+        [Tooltip("How many seconds before the window opens the frame starts closing in on the key. The frame lands on the key exactly as the window opens, so a player can time the press by eye. Longer gives more warning.")]
+        [Min(0f)] public float ventPromptLeadSeconds = 1.2f;
+        [Tooltip("How many times bigger than the key box the closing frame starts.")]
+        [Min(1f)] public float ventPromptFrameStartScale = 3f;
+        [Tooltip("How thick the closing frame's lines are, in HUD units.")]
+        [Min(1f)] public float ventPromptFrameWidth = 7f;
+        [Tooltip("The key shown in the box. Change it if the vent key is ever rebound.")]
+        public string ventPromptKeyText = "R";
+        [Tooltip("The words under the key while the window is still coming.")]
+        public string ventPromptReadyText = "WAIT";
+        [Tooltip("The words under the key while the window is open.")]
+        public string ventPromptPressText = "PRESS R NOW";
+        [Tooltip("The words shown when the press landed in the window.")]
+        public string ventPromptHitText = "VENTED";
+        [Tooltip("The words shown when the press was early or late, or the window passed.")]
+        public string ventPromptMissText = "MISSED";
+        [Tooltip("The colour of the key, frame and words while the window is still coming. The open and hit colours are the vent band's above, so the prompt and the bar always match.")]
+        public Color ventPromptReadyColor = new Color(1f, 1f, 1f, 0.75f);
+        [Tooltip("The colour of the key and the word for a miss. Not the band's dark grey: that is unreadable as writing over the dark floor.")]
+        public Color ventPromptMissColor = new Color(1f, 0.5f, 0.42f, 1f);
+
         [Header("HUD slots")]
         [Tooltip("Width of one weapon/ability slot box, in canvas units - sized so the longest short names " +
                  "(Raybeam, Shotgun, Baseline) and the longest key label (SPACE) both fit at Body Text Size. " +

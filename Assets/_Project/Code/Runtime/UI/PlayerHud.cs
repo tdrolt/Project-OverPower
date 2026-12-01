@@ -55,6 +55,7 @@ namespace Overpower.UI
         private Image overheatFill;
         private RectTransform overheatTickRect; // Repositioned live (UpdateOverheat).
         private Image ventBandImage; // The Vent window band, repositioned/recoloured live (UpdateVentBand).
+        private VentPromptView ventPrompt;
         private Image armorFill;
         private RectTransform armorTrackRect; // The drawn armour track; off while the player can hold no armour.
         private BarDividers healthLines;
@@ -564,6 +565,9 @@ namespace Overpower.UI
             if (look == VentBandLook.Hit && Time.unscaledTime >= ventHitFlashHideAtTime)
                 look = VentBandLook.Hidden; // flash ran its course - the bar itself already halved, that's the read
 
+            // The big prompt by the player shows the same look as the band, so the two never disagree.
+            ventPrompt.Apply(VentPromptRule.For(theme.ventPromptShown, look, playerOverheat.SecondsToVentWindow, theme.ventPromptLeadSeconds), theme);
+
             if (look == VentBandLook.Hidden)
             {
                 if (ventBandImage.gameObject.activeSelf)
@@ -937,6 +941,7 @@ namespace Overpower.UI
             overheatFill = BuildBar(panel.transform, "Overheat Bar", theme.barWidth, theme.overheatBarHeight, theme.overheatColor, out Image overheatTrack);
             overheatTickRect = BuildOverheatTick(overheatTrack.transform);
             ventBandImage = BuildVentBand(overheatTrack.transform);
+            ventPrompt = VentPromptView.Build(canvasGo.transform, theme);
             armorFill = BuildArmorBar(panel.transform, out armorTrackRect);
             armorLines = new BarDividers(armorFill.rectTransform, theme.hudBarSegmentLineWidth, theme.barSegmentLineColor);
             armorNumber = BuildBarNumber(armorTrackRect);

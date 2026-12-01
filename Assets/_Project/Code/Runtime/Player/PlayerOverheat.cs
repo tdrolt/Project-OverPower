@@ -52,6 +52,8 @@ public class PlayerOverheat : MonoBehaviour
 
     public bool IsVentWindowOpen => overheat.IsVentWindowOpen;
 
+    public float SecondsToVentWindow => overheat.SecondsToVentWindow;
+
     public VentOutcome VentOutcome => overheat.Outcome;
 
     /// <summary>Heat fraction the fill sits at when the vent window opens: the band's upper edge.</summary>

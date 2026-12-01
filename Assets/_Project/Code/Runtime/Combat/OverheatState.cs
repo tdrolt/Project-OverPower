@@ -113,6 +113,9 @@ namespace Overpower.Combat
         /// [ventDelay, ventDelay + ventWindow], both ends inclusive. A 0 window never opens.</summary>
         public bool IsVentWindowOpen => IsSilenced && WindowOpenAt(silenceClock);
 
+        /// <summary>Seconds until this silence's vent window opens; 0 once it has, and while not silenced.</summary>
+        public float SecondsToVentWindow => IsSilenced ? Mathf.Max(0f, currentVentDelay - silenceClock) : 0f;
+
         /// <summary>currentVentDelay + ventWindow + WindowCloseSlack: the window's closing instant. One
         /// shared property so WindowOpenAt and Outcome cannot drift apart on where the window ends.</summary>
         private float WindowCloseEdge => currentVentDelay + ventWindow + WindowCloseSlack;

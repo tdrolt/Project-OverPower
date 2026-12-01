@@ -61,6 +61,20 @@ MonoBehaviour:
   ventBandHitColor: {r: 0.4, g: 1, b: 0.55, a: 1}
   ventHitFlashSeconds: 0.25
   ventBandMissColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+  ventPromptShown: 1
+  ventPromptOffset: {x: 0, y: -200}
+  ventPromptKeySize: 110
+  ventPromptTextSize: 46
+  ventPromptLeadSeconds: 1.2
+  ventPromptFrameStartScale: 3
+  ventPromptFrameWidth: 7
+  ventPromptKeyText: R
+  ventPromptReadyText: WAIT
+  ventPromptPressText: PRESS R NOW
+  ventPromptHitText: VENTED
+  ventPromptMissText: MISSED
+  ventPromptReadyColor: {r: 1, g: 1, b: 1, a: 0.75}
+  ventPromptMissColor: {r: 1, g: 0.5, b: 0.42, a: 1}
   slotWidth: 140
   hudSlotSpacing: 10
   slotIconBoxHeight: 104
