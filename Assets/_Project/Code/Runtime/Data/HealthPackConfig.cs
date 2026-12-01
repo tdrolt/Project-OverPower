@@ -134,6 +134,32 @@ namespace Overpower.Data
         [Tooltip("The colour of an ultimate charge pack's floating icosahedron and pad edge: the ultimate meter's yellow by default.")]
         [SerializeField] private Color ultimatePackColour = new Color(1f, 0.85f, 0.25f, 1f);
 
+        [Header("Ultimate charge packs: the words")]
+        [Tooltip("Whether an ultimate charge pack shows a line of words above it when you are near: what it gives, that your meter is full, or when it comes back.")]
+        [SerializeField] private bool ultimateLabelShown = true;
+        [Tooltip("How close you must be to an ultimate charge pack for its words to show, in metres.")]
+        [SerializeField, Min(0f)] private float ultimateLabelWithinMetres = 14f;
+        [Tooltip("How high above the ground the words float, in metres. Above the turning shape.")]
+        [SerializeField, Min(0f)] private float ultimateLabelHeightMetres = 3.1f;
+        [Tooltip("How big the words above the pack are.")]
+        [SerializeField, Min(0.5f)] private float ultimateLabelFontSize = 6f;
+        [Tooltip("The words on a ready pack. {0} becomes the share of the meter it gives, in percent.")]
+        [SerializeField] private string ultimateLabelReadyFormat = "ULTIMATE +{0}%";
+        [Tooltip("The words on a ready pack while your own meter is full, so you see why walking over it does nothing.")]
+        [SerializeField] private string ultimateLabelFullText = "ULTIMATE FULL";
+        [Tooltip("The words on a pack someone took. {0} becomes the seconds until it is back.")]
+        [SerializeField] private string ultimateLabelReturningFormat = "BACK IN {0}";
+        [Tooltip("Whether words pop up and rise from the pack for the player who takes it.")]
+        [SerializeField] private bool ultimatePopShown = true;
+        [Tooltip("The words that pop up for the taker. {0} becomes the share of the meter gained, in percent.")]
+        [SerializeField] private string ultimatePopFormat = "+{0}% ULTIMATE";
+        [Tooltip("How long the popped-up words rise and stay readable before they are gone, in seconds.")]
+        [SerializeField, Min(0.1f)] private float ultimatePopSeconds = 1.4f;
+        [Tooltip("How far the popped-up words rise, in metres.")]
+        [SerializeField, Min(0f)] private float ultimatePopRiseMetres = 2.2f;
+        [Tooltip("How big the popped-up words are.")]
+        [SerializeField, Min(0.5f)] private float ultimatePopFontSize = 8f;
+
         [System.Serializable]
         public sealed class PackSpotSet
         {
@@ -158,6 +184,18 @@ namespace Overpower.Data
         public float UltimateChargeFraction => ultimateChargeFraction;
         public int UltimateRespawnMs => Mathf.RoundToInt(ultimateRespawnSeconds * 1000f);
         public Color UltimatePackColour => ultimatePackColour;
+        public bool UltimateLabelShown => ultimateLabelShown;
+        public float UltimateLabelWithinMetres => ultimateLabelWithinMetres;
+        public float UltimateLabelHeightMetres => ultimateLabelHeightMetres;
+        public float UltimateLabelFontSize => ultimateLabelFontSize;
+        public string UltimateLabelReadyFormat => ultimateLabelReadyFormat;
+        public string UltimateLabelFullText => ultimateLabelFullText;
+        public string UltimateLabelReturningFormat => ultimateLabelReturningFormat;
+        public bool UltimatePopShown => ultimatePopShown;
+        public string UltimatePopFormat => ultimatePopFormat;
+        public float UltimatePopSeconds => ultimatePopSeconds;
+        public float UltimatePopRiseMetres => ultimatePopRiseMetres;
+        public float UltimatePopFontSize => ultimatePopFontSize;
         public string[] SpotSceneNames
         {
             get

@@ -45,6 +45,18 @@ MonoBehaviour:
   ultimateChargeFraction: 0.3
   ultimateRespawnSeconds: 30
   ultimatePackColour: {r: 1, g: 0.85, b: 0.25, a: 1}
+  ultimateLabelShown: 1
+  ultimateLabelWithinMetres: 14
+  ultimateLabelHeightMetres: 3.1
+  ultimateLabelFontSize: 6
+  ultimateLabelReadyFormat: ULTIMATE +{0}%
+  ultimateLabelFullText: ULTIMATE FULL
+  ultimateLabelReturningFormat: BACK IN {0}
+  ultimatePopShown: 1
+  ultimatePopFormat: "+{0}% ULTIMATE"
+  ultimatePopSeconds: 1.4
+  ultimatePopRiseMetres: 2.2
+  ultimatePopFontSize: 8
   spotSets:
   - sceneName: Game Scene
     healAmount: 50

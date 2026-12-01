@@ -48,6 +48,10 @@ namespace Overpower.Match
             public Vector3 centre;         // the pack's ground point
             public GameObject root;
             public HealthPackView view;
+            // The words above an ultimate pack; rebuilt only when their state or the seconds change.
+            public PackPopView label;
+            public PackLabelState labelState;
+            public int labelSeconds = -1;
             // Asking side (every client)
             public bool hasOutstanding;
             public float requestSentAt;
@@ -199,6 +203,7 @@ namespace Overpower.Match
                 Show(pack, inPlay, available);
                 if (inPlay)
                     pack.view.Animate(Time.time);
+                UpdateCallout(pack, inPlay, available, now);
             }
 
             TryRequestLocal(now, match);
@@ -325,6 +330,33 @@ namespace Overpower.Match
                 pack.root.SetActive(inPlay);
             if (inPlay)
                 pack.view.SetReady(available);
+        }
+
+        /// <summary>The words above an ultimate pack for this client's own player (PackCalloutRule): what it gives, a full meter, or its return.</summary>
+        private void UpdateCallout(Pack pack, bool inPlay, bool available, int now)
+        {
+            if (!pack.ultimate)
+                return;
+            if (pack.label == null)
+                pack.label = PackPopView.CreateLabel(pack.root.transform, config, theme != null ? theme.font : null);
+
+            float distance = localHealth != null ? FlatDistance(BodyPosition(localHealth), pack.centre) : float.MaxValue;
+            bool meterFull = localUltimate != null && localUltimate.IsFull;
+            PackLabelState state = PackCalloutRule.LabelFor(true, config.UltimateLabelShown, inPlay, available, meterFull, distance,
+                                                            config.UltimateLabelWithinMetres);
+            int seconds = 0;
+            if (state == PackLabelState.Returning)
+            {
+                int[] value = ReadRoomValue(pack.key);
+                if (value != null && value.Length >= HealthPackRules.ValueLength)
+                    seconds = PackCalloutRule.SecondsLeft(value[HealthPackRules.TakenUntilIndex], now);
+            }
+            if (state == pack.labelState && seconds == pack.labelSeconds)
+                return;
+            pack.labelState = state;
+            pack.labelSeconds = seconds;
+            pack.label.SetLabel(PackCalloutRule.LabelText(state, config.UltimateChargeFraction, seconds, config.UltimateLabelReadyFormat,
+                                                          config.UltimateLabelFullText, config.UltimateLabelReturningFormat));
         }
 
         // ---- asking (every client, for its own player) ---------------------------------------------
@@ -554,6 +586,8 @@ namespace Overpower.Match
                 {
                     ultimate.AddFraction(config.UltimateChargeFraction);
                     UltimateGrantsApplied++;
+                    if (PackCalloutRule.ShowsPop(config.UltimatePopShown, health == localHealth))
+                        PackPopView.Play(pack.centre, config, theme != null ? theme.font : null);
                 }
             }
             else if (health.Heal(pack.healAmount) > 0f)
