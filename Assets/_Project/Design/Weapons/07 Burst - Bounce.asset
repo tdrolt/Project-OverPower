@@ -18,7 +18,7 @@ MonoBehaviour:
   parent: {fileID: 11400000, guid: b52e9c7b32723bf4a8dcd0d813187443, type: 2}
   icon: {fileID: 21300000, guid: 97badf23662e3cd4fa118b85db32fba0, type: 3}
   goldCost: 1664
-  damage: 4
+  damage: 3.4
   fireInterval: 0.38
   projectilesPerShot: 3
   simultaneous: 0
@@ -36,7 +36,7 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 4
   movingBloomPerSecond: 4
-  overheatPerShot: 9
+  overheatPerShot: 8
   overheatRefundOnHit: 0
   canCharge: 0
   maxChargeSeconds: 0

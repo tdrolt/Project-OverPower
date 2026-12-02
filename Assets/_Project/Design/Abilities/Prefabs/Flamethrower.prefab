@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cooldownSeconds: 13
   charges: 1
-  burnDamagePerSecond: 7
+  burnDamagePerSecond: 6
   burnSeconds: 5
   coneAngle: 60
   coneRange: 6
