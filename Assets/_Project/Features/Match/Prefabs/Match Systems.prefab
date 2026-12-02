@@ -620,9 +620,9 @@ MonoBehaviour:
   zoomSpeed: 5
   minZoomMultiplier: 0.5
   maxZoomMultiplier: 2
-  turnDegreesPerScreenWidth: 240
+  turnDegreesPerScreenWidth: 312
   edgePanMetres: 4
-  edgePanZone: 0.12
+  edgePanZone: 0.17
   edgePanSeconds: 0.25
   teamYawOffset: 120
   ownBaseAtBottom: 1

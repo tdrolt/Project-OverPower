@@ -62,12 +62,12 @@ MonoBehaviour:
   ventHitFlashSeconds: 0.25
   ventBandMissColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   ventPromptShown: 1
-  ventPromptOffset: {x: 0, y: -200}
-  ventPromptKeySize: 110
-  ventPromptTextSize: 46
+  ventPromptOffset: {x: 0, y: -185}
+  ventPromptKeySize: 44
+  ventPromptTextSize: 30
   ventPromptLeadSeconds: 1.2
   ventPromptFrameStartScale: 3
-  ventPromptFrameWidth: 7
+  ventPromptFrameWidth: 3
   ventPromptKeyText: R
   ventPromptReadyText: WAIT
   ventPromptPressText: PRESS R NOW

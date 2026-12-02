@@ -167,17 +167,17 @@ namespace Overpower.UI
         [Tooltip("Whether a big key prompt shows by the player while their weapon is locked by overheat: the key, a frame closing in on it, then the words below. Untick to keep only the band on the overheat bar.")]
         public bool ventPromptShown = true;
         [Tooltip("Where the prompt sits, from the middle of the screen (where the player stands), in HUD units: x to the right, y up. Below the player keeps it clear of the health bar above them.")]
-        public Vector2 ventPromptOffset = new Vector2(0f, -200f);
+        public Vector2 ventPromptOffset = new Vector2(0f, -185f);
         [Tooltip("How big the key box of the prompt is, in HUD units.")]
-        [Min(16f)] public float ventPromptKeySize = 110f;
+        [Min(16f)] public float ventPromptKeySize = 44f;
         [Tooltip("How big the words under the key are.")]
-        [Min(8f)] public float ventPromptTextSize = 46f;
+        [Min(8f)] public float ventPromptTextSize = 30f;
         [Tooltip("How many seconds before the window opens the frame starts closing in on the key. The frame lands on the key exactly as the window opens, so a player can time the press by eye. Longer gives more warning.")]
         [Min(0f)] public float ventPromptLeadSeconds = 1.2f;
         [Tooltip("How many times bigger than the key box the closing frame starts.")]
         [Min(1f)] public float ventPromptFrameStartScale = 3f;
         [Tooltip("How thick the closing frame's lines are, in HUD units.")]
-        [Min(1f)] public float ventPromptFrameWidth = 7f;
+        [Min(1f)] public float ventPromptFrameWidth = 3f;
         [Tooltip("The key shown in the box. Change it if the vent key is ever rebound.")]
         public string ventPromptKeyText = "R";
         [Tooltip("The words under the key while the window is still coming.")]

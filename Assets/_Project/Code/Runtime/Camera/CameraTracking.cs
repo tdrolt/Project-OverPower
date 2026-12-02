@@ -24,18 +24,18 @@ public class CameraTracking : MonoBehaviour
              "the cursor reach further from the player, so this limits how far cursor-aimed abilities can be placed.")]
     public float maxZoomMultiplier = 2f;
     [Tooltip("How far the camera turns around the player when you hold Q and move the mouse across the whole width of the " +
-             "screen, in degrees. 240 = two thirds of a circle for one full sweep, so a fast flick turns a lot and a slow " +
+             "screen, in degrees. 312 = most of a circle for one full sweep, so a fast flick turns a lot and a slow " +
              "drag a little. A negative number turns the other way. Letting go of Q keeps the angle; the turn is kept " +
              "through a respawn and starts again from the team's angle each match.")]
-    public float turnDegreesPerScreenWidth = 240f;
+    public float turnDegreesPerScreenWidth = 312f;
 
     [Header("Edge pan")]
     [Tooltip("How far the view slides when the mouse is at the very edge of the screen, in metres at the normal camera " +
              "distance. It grows with the zoom (the wheel, Scope), so it always covers the same share of the screen. 0 = off.")]
     [Min(0f)] public float edgePanMetres = 4f;
     [Tooltip("How close to a screen edge the mouse must be before the view starts to slide, as a share of the screen: " +
-             "0.12 = the outer 12% on each side. The slide grows from nothing at the inner border to its full length at the edge.")]
-    [Range(0f, 0.45f)] public float edgePanZone = 0.12f;
+             "0.17 = the outer 17% on each side. The slide grows from nothing at the inner border to its full length at the edge.")]
+    [Range(0f, 0.45f)] public float edgePanZone = 0.17f;
     [Tooltip("How long the view takes to slide its full length and back, in seconds. Shorter is snappier.")]
     [Min(0f)] public float edgePanSeconds = 0.25f;
 
