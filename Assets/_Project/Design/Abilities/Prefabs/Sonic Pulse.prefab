@@ -51,6 +51,8 @@ MonoBehaviour:
   knockbackSpeed: 14
   selfPushDistance: 4
   collisionStunSeconds: 4
+  openSlowFraction: 0
+  openSlowSeconds: 0
   coneRange: 5
   coneAngle: 60
   detectionMask:

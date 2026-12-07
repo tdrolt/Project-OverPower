@@ -56,6 +56,17 @@ MonoBehaviour:
   fullAutoForm: {fileID: 0}
   sprayConeDegrees: 60
   sprayStackEverySeconds: 1
+  level1Seconds: 0
+  level2Seconds: 0
+  level1Damage: 0
+  level2Damage: 0
+  level1HopMetres: 0
+  level2HopMetres: 0
+  hopSpeed: 14
+  piercesFromLevel: 0
+  level1Sfx: {fileID: 0}
+  level2Sfx: {fileID: 0}
+  hopSfx: {fileID: 0}
   muzzleVfx: {fileID: 0}
   fireSfx: {fileID: 8300000, guid: 334ee4d9f5e96474c8068e8d7733e185, type: 3}
   impactVfx: {fileID: 0}

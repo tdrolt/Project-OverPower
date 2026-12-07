@@ -289,6 +289,8 @@ namespace Overpower.UI
         [Tooltip("Text shown over the Ultimate slot while the meter is empty but the key still does something - " +
                  "the Heal Zone can be thrown to the cursor once. Same colour as the READY text.")]
         public string ultimateRecastText = "THROW";
+        [Tooltip("The same for Charge Charlie's Sky beam: while it burns, the key steers it toward the cursor.")]
+        public string ultimateSteerText = "STEER";
         [Tooltip("Text shown over the Ultimate slot once its meter is full.")]
         public string ultimateReadyText = "READY";
         [Tooltip("Text shown over the Ultimate slot while no ultimate is equipped (the meter keeps filling underneath).")]
@@ -895,6 +897,13 @@ namespace Overpower.UI
         public float minimapNeutralLinkWidth = 2f;
         [Tooltip("Thickness of the centre scan's red ring on the minimap, in canvas units.")]
         public float minimapScanRingWidth = 2.5f;
+        [Tooltip("Charge Charlie's drone aim: the colour of the ring round you on the minimap (how far the drone can go) and of the hint " +
+                 "under the map while you choose its spot.")]
+        public Color minimapAimColor = new Color(0.45f, 0.9f, 1f, 0.9f);
+        [Tooltip("The hint under the minimap while you choose where the drone goes.")]
+        public string minimapAimHint = "Click the map to send the drone - right click cancels";
+        [Tooltip("The size of that hint's text.")]
+        public float minimapAimHintFontSize = 15f;
         [Tooltip("The text of the countdown above the centre tower. {0} is the whole seconds left until the next centre scan, " +
                  "e.g. \"Scan {0}\" reads \"Scan 12\". Its height and on/off are on the Vision Config; its size is below.")]
         public string scanCountdownFormat = "Scan {0}";
@@ -1047,6 +1056,12 @@ namespace Overpower.UI
         public float chargeRingStepTickLength = 0.3f;
         [Tooltip("Thickness of a step tick, in metres.")]
         public float chargeRingStepTickWidth = 0.05f;
+        [Tooltip("Charge Charlie: the ring round the end of his gun once a hold reaches level 1, in metres. Only he sees it, with the tone.")]
+        public float chargeLevel1GunRingRadius = 0.22f;
+        [Tooltip("Charge Charlie: the bigger, brighter ring round the end of his gun at level 2, in metres.")]
+        public float chargeLevel2GunRingRadius = 0.36f;
+        [Tooltip("Charge Charlie: how long the flash lasts when a level is reached (the gun ring and the floor ring swell, then settle), in seconds.")]
+        public float chargeLevelFlashSeconds = 0.18f;
 
         [Header("Stand-still ring (Lazer Larry)")]
         [Tooltip("Distance from the player's centre to the middle of the ring that fills at Lazer Larry's feet while he stands " +

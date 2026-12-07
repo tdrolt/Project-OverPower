@@ -69,6 +69,8 @@ namespace Overpower.Weapons
         private PlayerInputRouter input;
         private PlayerStatusEffects statusEffects;
         private AbilityRunner abilities;
+        private PlayerMotor motor;
+        private PlayerDisplacement displacement;
 
         private WeaponDefinition weapon;
         private float nextFireTime;
@@ -203,6 +205,8 @@ namespace Overpower.Weapons
             input = GetComponent<PlayerInputRouter>();
             statusEffects = GetComponent<PlayerStatusEffects>();
             abilities = GetComponent<AbilityRunner>();
+            motor = GetComponent<PlayerMotor>();
+            displacement = GetComponent<PlayerDisplacement>();
             buildingMask = LayerMask.GetMask("Building");
 
             // A silent null here would leave this player unable to fire at all, or - worse - able
@@ -459,11 +463,38 @@ namespace Overpower.Weapons
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
                            direction, targetPoint, coneAngle, seed, chargeFraction,
                            shotDamageMultiplier, rangeMultiplier);
+            HopOnRelease(fired, chargeFraction);
             LastShotTime = Time.time;
             LastShotInterval = interval;
             RaiseShotShown(interval);
             return true;
         }
+
+        /// <summary>Charge Charlie's hop: a level shot moves him the way he is walking, after the shot has left (so a peek-and-step-back
+        /// fires from the corner). Owner only, through the one body mover, so a wall cuts it short and a knockback refuses it. Not an
+        /// ability: Grounded does not stop it.</summary>
+        private void HopOnRelease(WeaponDefinition fired, float chargeFraction)
+        {
+            if (fired == null || !fired.HasChargeLevels)
+                return;
+
+            int level = ChargeLevelOf(fired, chargeFraction);
+            Vector3 move = motor != null ? motor.MovementInput() : Vector3.zero;
+            bool held = statusEffects != null && statusEffects.IsHeld;
+            float metres = ChargeLevelRule.HopMetres(level, fired.Level1HopMetres, fired.Level2HopMetres, move, held);
+            if (metres <= 0f || displacement == null)
+                return;
+
+            if (displacement.DisplaceVoluntary(ChargeLevelRule.HopDirection(move), metres, fired.HopSpeed, null) &&
+                fired.HopSfx != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(fired.HopSfx, transform.position);
+        }
+
+        /// <summary>The level a hold reached, from the charge fraction that crosses the wire: the same on every client.</summary>
+        public static int ChargeLevelOf(WeaponDefinition weapon, float chargeFraction) =>
+            weapon == null || !weapon.HasChargeLevels
+                ? 0
+                : ChargeLevelRule.Level(ChargeLevelRule.HeldSeconds(chargeFraction, weapon.MaxChargeSeconds), weapon.Level1Seconds, weapon.Level2Seconds);
 
         private CastBlock ActorBlock()
         {
@@ -762,13 +793,15 @@ namespace Overpower.Weapons
                                            weapon.ChargeSteps, chargeFraction);
         }
 
-        /// <summary>Damage ramps smoothly (not stepped) towards Charge Damage Multiplier, since
-        /// nothing asked for readable damage stages the way the projectile count needs them - only
-        /// the count is a number a player can visibly count leaving the barrel.</summary>
+        /// <summary>Damage ramps smoothly towards Charge Damage Multiplier, except for a weapon with charge levels (Charge Charlie),
+        /// which deals each level's own number.</summary>
         private static float ChargedDamage(WeaponDefinition weapon, float chargeFraction)
         {
             if (!weapon.CanCharge)
                 return weapon.Damage;
+
+            if (weapon.HasChargeLevels)
+                return ChargeLevelRule.Damage(ChargeLevelOf(weapon, chargeFraction), weapon.Damage, weapon.Level1Damage, weapon.Level2Damage);
 
             return weapon.Damage * Mathf.Lerp(1f, weapon.ChargeDamageMultiplier, Mathf.Clamp01(chargeFraction));
         }

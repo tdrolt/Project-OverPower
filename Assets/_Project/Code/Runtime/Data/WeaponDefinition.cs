@@ -275,6 +275,56 @@ namespace Overpower.Data
         [SerializeField] private float sprayStackEverySeconds = 1f;
         public float SprayStackEverySeconds => sprayStackEverySeconds;
 
+        [Header("Charge levels (Charge Charlie)")]
+        [Min(0f), Tooltip("Level 1 after: hold the trigger this many seconds (after the gun is ready again) and the shot becomes a level 1 " +
+                 "shot. 0 = no levels (every other weapon; a charging weapon then grows smoothly). Max Charge Seconds should equal Level 2 After.")]
+        [SerializeField] private float level1Seconds = 0f;
+        public float Level1Seconds => level1Seconds;
+
+        [Min(0f), Tooltip("Level 2 after: hold this many seconds for the full shot. A shorter hold fires what it reached.")]
+        [SerializeField] private float level2Seconds = 0f;
+        public float Level2Seconds => level2Seconds;
+
+        [Min(0f), Tooltip("Damage of a level 1 shot. A tap (released before level 1) deals Damage above.")]
+        [SerializeField] private float level1Damage = 0f;
+        public float Level1Damage => level1Damage;
+
+        [Min(0f), Tooltip("Damage of a level 2 shot.")]
+        [SerializeField] private float level2Damage = 0f;
+        public float Level2Damage => level2Damage;
+
+        [Min(0f), Tooltip("How far he hops on releasing a level 1 shot, in metres, the way he is moving. Standing still = no hop; a wall " +
+                 "cuts it short. Not a movement ability: Grounded does not stop it (a trap's hold does).")]
+        [SerializeField] private float level1HopMetres = 0f;
+        public float Level1HopMetres => level1HopMetres;
+
+        [Min(0f), Tooltip("How far he hops on releasing a level 2 shot, in metres.")]
+        [SerializeField] private float level2HopMetres = 0f;
+        public float Level2HopMetres => level2HopMetres;
+
+        [Min(0.1f), Tooltip("How fast the hop travels, in metres a second: high reads as a snap step, low as a slide.")]
+        [SerializeField] private float hopSpeed = 14f;
+        public float HopSpeed => hopSpeed;
+
+        [Min(0), Tooltip("From this level on the shot passes through every enemy it hits, damaging each. 0 = never pierces.")]
+        [SerializeField] private int piercesFromLevel = 0;
+        public int PiercesFromLevel => piercesFromLevel;
+
+        [Tooltip("The tone heard the moment a hold reaches level 1 (only by the one holding the trigger).")]
+        [SerializeField] private AudioClip level1Sfx;
+        public AudioClip Level1Sfx => level1Sfx;
+
+        [Tooltip("The higher tone heard the moment a hold reaches level 2.")]
+        [SerializeField] private AudioClip level2Sfx;
+        public AudioClip Level2Sfx => level2Sfx;
+
+        [Tooltip("The short whoosh of the hop, heard by everyone near.")]
+        [SerializeField] private AudioClip hopSfx;
+        public AudioClip HopSfx => hopSfx;
+
+        /// <summary>True for a charging weapon whose hold steps through levels (Charge Charlie's shot).</summary>
+        public bool HasChargeLevels => canCharge && level1Seconds > 0f;
+
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +
                  "muzzle effect.")]

@@ -1,0 +1,72 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
+  m_Name: 19 Charge Shot - Charlie
+  m_EditorClassIdentifier: 
+  id: 19
+  displayName: Charge Shot
+  description: 'Hold to charge, release to fire. Two charge steps: each hits harder
+    and hops you the way you move; the second goes through every enemy in its line.'
+  parent: {fileID: 0}
+  icon: {fileID: 21300000, guid: 26533126148292545a0562c9507091d5, type: 3}
+  goldCost: 0
+  soldInShop: 0
+  damage: 12
+  fireInterval: 0.35
+  projectilesPerShot: 1
+  simultaneous: 0
+  sequentialDelay: 0.07
+  spreadDegrees: 0
+  windupSeconds: 0
+  projectilePrefab: {fileID: 1623706127264014633, guid: 8c70f002cb357ef4988d987b81f06104, type: 3}
+  projectileSpeed: 70
+  projectileRadius: 0.1
+  maxRange: 18
+  minConeAngle: 0.8
+  maxConeAngle: 6
+  bloomPerShot: 1.5
+  recoveryPerSecond: 1.5
+  standingStillMultiplier: 1.5
+  movingSpreadDegrees: 2
+  movingBloomPerSecond: 3
+  overheatPerShot: 12
+  overheatRefundOnHit: 0
+  canCharge: 1
+  maxChargeSeconds: 1.2
+  chargeSteps: 0
+  chargeDamageMultiplier: 1
+  chargeRangeMultiplier: 1
+  chargeMaxProjectiles: 0
+  markWindowSeconds: 0
+  markedDamageMultiplier: 1
+  revealOnHitSeconds: 0
+  throughWallsAfterStanding: {fileID: 0}
+  standSeconds: 1.5
+  standStepTolerance: 0.1
+  lineShownThroughFog: 0
+  fullAutoForm: {fileID: 0}
+  sprayConeDegrees: 0
+  sprayStackEverySeconds: 1
+  level1Seconds: 0.5
+  level2Seconds: 1.2
+  level1Damage: 28
+  level2Damage: 48
+  level1HopMetres: 1
+  level2HopMetres: 1.5
+  hopSpeed: 14
+  piercesFromLevel: 2
+  level1Sfx: {fileID: 8300000, guid: d085acdd609d4a44ca11110cead7192f, type: 3}
+  level2Sfx: {fileID: 8300000, guid: 3181cc9c689e35248ae116962519a2e2, type: 3}
+  hopSfx: {fileID: 8300000, guid: ddffcee14a2760a4d91d7f0a1ba5d2e6, type: 3}
+  muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
+  fireSfx: {fileID: 8300000, guid: 0f6cda870b7b96e4aa50c27db4529500, type: 3}
+  impactVfx: {fileID: 2356996099442292127, guid: d66c4ff4c0fce7c46bf42e7935b0f157, type: 3}

@@ -1,4 +1,6 @@
 using Overpower.Abilities;
+using Overpower.Combat;
+using Overpower.Data;
 using Overpower.Match;
 using Overpower.Net;
 using Overpower.UI;
@@ -31,6 +33,8 @@ public class ChargeRingView : MonoBehaviourPun
     private const float TrackBelowBand = 0.01f;
     private const float TicksAboveBand = 0.005f;
     private const int MaxTicks = 8;
+    private const int GunRingSegments = 24;
+    private const float TapBandAlpha = 0.45f;
 
     private WeaponFiring weaponFiring;
     private PlayerLifecycle lifecycle;
@@ -43,6 +47,11 @@ public class ChargeRingView : MonoBehaviourPun
     private Vector3[] bandPoints;
     private readonly Vector3[] tickPoints = new Vector3[2];
     private int segments;
+
+    private LineRenderer gunRing;
+    private Vector3[] gunPoints;
+    private int shownLevel;
+    private float levelReachedAt;
 
     private void Awake()
     {
@@ -98,6 +107,11 @@ public class ChargeRingView : MonoBehaviourPun
             ticks[i] = CreateLine($"Charge Ring Tick {i + 1}", theme.chargeRingStepTickWidth);
             ticks[i].positionCount = 2;
         }
+
+        gunPoints = new Vector3[GunRingSegments];
+        gunRing = CreateLine("Charge Level Gun Ring", theme.chargeRingStepTickWidth * 1.2f);
+        gunRing.loop = true;
+        gunRing.positionCount = GunRingSegments;
     }
 
     private LineRenderer CreateLine(string childName, float width)
@@ -167,6 +181,9 @@ public class ChargeRingView : MonoBehaviourPun
         track.enabled = true;
 
         float fill = weaponFiring.CurrentChargeFraction;
+        int level = WeaponFiring.ChargeLevelOf(weapon, fill);
+        if (weapon.HasChargeLevels)
+            ShowLevel(weapon, level);
         int count = CaptureRingGeometry.ArcPointCount(fill, segments);
         if (count > 0)
         {
@@ -175,6 +192,8 @@ public class ChargeRingView : MonoBehaviourPun
             band.positionCount = count;
             band.SetPositions(bandPoints); // uses only the first positionCount points
             Color fillColor = fill >= 1f ? theme.chargeRingFullColor : theme.chargeRingFillColor;
+            if (weapon.HasChargeLevels && level == 0)
+                fillColor.a *= TapBandAlpha; // a tap's band is faint: the first level is where the shot starts to pay
             band.startColor = fillColor;
             band.endColor = fillColor;
             band.enabled = true;
@@ -189,7 +208,8 @@ public class ChargeRingView : MonoBehaviourPun
         // closed ring itself, and a weapon with no steps (weapon 6's smooth burst charge) gets none.
         Vector3 tickCentre = new Vector3(centre.x, centre.y + TicksAboveBand, centre.z);
         float half = theme.chargeRingStepTickLength * 0.5f;
-        int wanted = Mathf.Clamp(weapon.ChargeSteps - 1, 0, MaxTicks);
+        // A weapon with charge levels has one tick, where level 1 is reached; level 2 is the closed ring.
+        int wanted = weapon.HasChargeLevels ? 1 : Mathf.Clamp(weapon.ChargeSteps - 1, 0, MaxTicks);
         for (int i = 0; i < MaxTicks; i++)
         {
             if (i >= wanted)
@@ -198,7 +218,9 @@ public class ChargeRingView : MonoBehaviourPun
                 continue;
             }
 
-            float degrees = ChargeCountRule.StepFraction(i + 1, weapon.ChargeSteps) * 360f;
+            float degrees = (weapon.HasChargeLevels
+                ? ChargeLevelRule.StepFraction(weapon.Level1Seconds, weapon.MaxChargeSeconds)
+                : ChargeCountRule.StepFraction(i + 1, weapon.ChargeSteps)) * 360f;
             tickPoints[0] = CaptureRingGeometry.PointOnRing(tickCentre, radius - half, startYaw, degrees);
             tickPoints[1] = CaptureRingGeometry.PointOnRing(tickCentre, radius + half, startYaw, degrees);
             ticks[i].SetPositions(tickPoints);
@@ -214,5 +236,43 @@ public class ChargeRingView : MonoBehaviourPun
         band.enabled = value;
         for (int i = 0; i < ticks.Length; i++)
             ticks[i].enabled = value;
+        if (!value)
+        {
+            gunRing.enabled = false;
+            shownLevel = 0;
+        }
+    }
+
+    /// <summary>Charge Charlie's two steps on the gun: a ring round the muzzle that appears at level 1 and grows at level 2, each step
+    /// flashing once with its own rising tone (the weapon's Level 1 / Level 2 sounds).</summary>
+    private void ShowLevel(WeaponDefinition weapon, int level)
+    {
+        if (level > shownLevel)
+        {
+            levelReachedAt = Time.time;
+            AudioClip tone = level >= 2 ? weapon.Level2Sfx : weapon.Level1Sfx;
+            if (tone != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(tone, transform.position);
+        }
+        shownLevel = level;
+        if (level <= 0)
+        {
+            gunRing.enabled = false;
+            return;
+        }
+
+        float flash = theme.chargeLevelFlashSeconds > 0f ? 1f - Mathf.Clamp01((Time.time - levelReachedAt) / theme.chargeLevelFlashSeconds) : 0f;
+        float radius = (level >= 2 ? theme.chargeLevel2GunRingRadius : theme.chargeLevel1GunRingRadius) * (1f + 0.6f * flash);
+        Vector3 muzzle = weaponFiring.MuzzlePosition;
+        float step = CaptureRingGeometry.ArcStepDegrees(GunRingSegments);
+        for (int i = 0; i < GunRingSegments; i++)
+            gunPoints[i] = CaptureRingGeometry.PointOnRing(muzzle, radius, 0f, step * i);
+        gunRing.SetPositions(gunPoints);
+        Color colour = level >= 2 ? theme.chargeRingFullColor : theme.chargeRingFillColor;
+        colour = Color.Lerp(colour, Color.white, flash * 0.7f);
+        gunRing.startColor = colour;
+        gunRing.endColor = colour;
+        gunRing.widthMultiplier = 1f + flash;
+        gunRing.enabled = true;
     }
 }

@@ -26,6 +26,10 @@ namespace Overpower.Combat
         public static DamageInfo FuseBlast(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Splash, false, at, abilityId, effectPlacedMs: placedMs);
 
+        /// <summary>A burn of Charlie's Sky beam on an enemy inside its circle; it remembers when the beam was called.</summary>
+        public static DamageInfo SkyBeamBurn(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
+            new DamageInfo(amount, actor, team, -1, DamageSource.Zone, false, at, abilityId, effectPlacedMs: placedMs);
+
         public static DamageInfo StatusBurn(float amount, int actor, int team, Vector3 at, int abilityId, int appliedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: appliedMs);
 

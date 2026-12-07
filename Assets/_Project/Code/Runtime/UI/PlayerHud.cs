@@ -762,7 +762,7 @@ namespace Overpower.UI
             if (showReady != lastUltimateReady || recast != lastUltimateRecast || noUltimate != lastUltimateNone)
             {
                 ui.readyLabel.gameObject.SetActive(showReady || recast || noUltimate);
-                ui.readyLabel.text = noUltimate ? theme.ultimateNoneText : recast ? theme.ultimateRecastText : theme.ultimateReadyText;
+                ui.readyLabel.text = noUltimate ? theme.ultimateNoneText : recast ? RecastText() : theme.ultimateReadyText;
                 lastUltimateReady = showReady;
                 lastUltimateRecast = recast;
                 lastUltimateNone = noUltimate;
@@ -772,6 +772,10 @@ namespace Overpower.UI
             // frame, not on change: a loadout swap re-enables the name via ApplyIconOrFallback and this undoes it next frame.
             ui.fallbackNameText.enabled = !ui.readyLabel.gameObject.activeSelf && !ui.icon.enabled;
         }
+
+        // What pressing the ultimate again does: steer Charlie's Sky beam, else throw (the Heal Zone).
+        private string RecastText() =>
+            abilityRunner != null && abilityRunner.StatusFor(AbilitySlot.Ultimate) is SkyBeamAbility ? theme.ultimateSteerText : theme.ultimateRecastText;
 
         private static string BlockReasonLabel(CastBlock block)
         {

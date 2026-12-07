@@ -31,6 +31,15 @@ namespace Overpower.UI
             return new Vector2((world.x - worldCentreXZ.x) * scale, (world.z - worldCentreXZ.y) * scale);
         }
 
+        /// <summary>WorldToMap backwards: the world point (at height y) under a map-space point - where a click on the map lands.</summary>
+        public static Vector3 MapToWorld(Vector2 mapPoint, Vector2 worldCentreXZ, float worldSizeMetres, float mapSize, float y)
+        {
+            if (mapSize <= 0f)
+                return new Vector3(worldCentreXZ.x, y, worldCentreXZ.y);
+            float metresPerUnit = worldSizeMetres / mapSize;
+            return new Vector3(worldCentreXZ.x + mapPoint.x * metresPerUnit, y, worldCentreXZ.y + mapPoint.y * metresPerUnit);
+        }
+
         /// <summary>The picture's size in canvas units. The triangle arena's frame is a square of <paramref name="cornerSize"/>; a rectangular frame (a map
         /// that is much longer than it is wide) is the map's own shape with its LONGER side at cornerSize, so the map fills the frame and the scale is the same on
         /// both axes. The picture shows worldWidthMetres along X and worldDepthMetres along Z.</summary>

@@ -45,6 +45,13 @@ namespace Overpower.Abilities
                  "whatever it collided with too if that is an enemy of the caster.")]
         private float collisionStunSeconds = 2f;
 
+        [SerializeField, Range(0f, 0.9f), Tooltip("An enemy pushed its whole way without hitting anything is slowed by this share of " +
+                 "their speed when they land (0.3 = 30% slower). 0 = no slow (today's pulse).")]
+        private float openSlowFraction = 0f;
+
+        [SerializeField, Min(0f), Tooltip("How long that open-ground slow lasts, in seconds.")]
+        private float openSlowSeconds = 0f;
+
         [Header("Cone")]
         [SerializeField, Tooltip("How far the pulse reaches, in metres, measured on the ground plane " +
                  "from the caster's own body. Tudor's spec: 4.")]
@@ -218,14 +225,23 @@ namespace Overpower.Abilities
         /// </summary>
         private void HandlePushEnd(DisplaceEnd end, IDamageable victim, int casterActor, int casterTeam)
         {
-            if (end.Blocker == null)
+            PulseEnding ending = SonicPulseRule.Ending(end.Blocker != null, end.Outcome == DisplaceOutcome.Completed,
+                                                       openSlowFraction, openSlowSeconds);
+            if (ending == PulseEnding.Nothing)
                 return;
+
+            IStatusReceiver victimReceiver = (victim as Component)?.GetComponentInParent<IStatusReceiver>();
+            if (ending == PulseEnding.Slow)
+            {
+                victimReceiver?.ApplyStatus(new StatusEffectSpec { kind = StatusKind.Slow, duration = openSlowSeconds, magnitude = openSlowFraction,
+                                                                   abilityId = Definition.Id }, casterActor);
+                return;
+            }
 
             var stun = new StatusEffectSpec { kind = StatusKind.Stun, duration = collisionStunSeconds, abilityId = Definition.Id };
 
             // The victim is stunned by ANY blocker - a wall, cover, or a player, teammate or not.
             // Only the SECOND stun (on whatever the victim hit) depends on who that is.
-            IStatusReceiver victimReceiver = (victim as Component)?.GetComponentInParent<IStatusReceiver>();
             victimReceiver?.ApplyStatus(stun, casterActor);
 
             IDamageable blockerDamageable = end.Blocker.GetComponentInParent<IDamageable>();
@@ -246,6 +262,9 @@ namespace Overpower.Abilities
         public override string ShopStatsText() =>
             ShopNumberFormat.Lines($"Knockback {ShopNumberFormat.Compact(knockbackDistance)}m",
                                    $"Range {ShopNumberFormat.Compact(coneRange)}m · {ShopNumberFormat.Compact(coneAngle)}° cone",
-                                   $"Wall or ally hit stuns {ShopNumberFormat.Compact(collisionStunSeconds)}s");
+                                   $"Wall or ally hit stuns {ShopNumberFormat.Compact(collisionStunSeconds)}s",
+                                   openSlowFraction > 0f && openSlowSeconds > 0f
+                                       ? $"In the open: {ShopNumberFormat.Compact(openSlowFraction * 100f)}% slower for {ShopNumberFormat.Compact(openSlowSeconds)}s"
+                                       : null);
     }
 }

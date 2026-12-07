@@ -508,6 +508,7 @@ namespace Overpower.Vision
                     scopeSight.SightConeAngleDegrees, scopeSight.SightConeLength, scopeSight.SightCircleChange)
                 : shape; // no Scope reference: a scoped player sees as normal
             SightEyes.Build(candidates, localTeam, mode, watchedTeam, shape, scopedShape, eyes);
+            DroneSight.AppendEyes(SightEyes.FriendlyTeam(mode, localTeam, watchedTeam), Time.time, eyes);
         }
 
         private bool LocalHoldingScope()

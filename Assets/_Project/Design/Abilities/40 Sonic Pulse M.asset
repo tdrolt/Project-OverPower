@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 40 Sonic Pulse M
+  m_EditorClassIdentifier: 
+  id: 40
+  displayName: Sonic Pulse
+  description: Knock enemies in front of you back and yourself a little the other
+    way. Into a wall they are stunned; in the open they are slowed.
+  slot: 3
+  icon: {fileID: 21300000, guid: 42597a0c515d03c458e0554d4c6ce63d, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 1
+  modulePrefab: {fileID: 4275577269441808119, guid: 9cdf4852c851e794d97a9e73714318ae, type: 3}

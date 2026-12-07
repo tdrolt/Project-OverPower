@@ -16,15 +16,17 @@ MonoBehaviour:
   displayName: Charge Charlie
   role: Offensive sniper, scout
   icon: {fileID: 0}
-  weapon: {fileID: 11400000, guid: 1cc7a1fcf33f46542806a7fbf6a4c310, type: 2}
-  weaponLine: 'Charged shot: hold to charge; on release you fire and hop the way
+  weapon: {fileID: 11400000, guid: 9fca5c40da614144b83f497233b0109f, type: 2}
+  weaponLine: 'Charged shot: a tap deals 12; hold 0.5 s for 28 and a 1 m hop, 1.2
+    s for 48, a 1.5 m hop and a shot through every enemy in line. You hop the way
     you move.'
-  secondary: {fileID: 11400000, guid: f691ddec9713d8a45aabc56f07dd9dfb, type: 2}
-  secondaryLine: 'Scout drone: click the minimap; after a moment a drone shows that
-    area to your team.'
-  shift: {fileID: 11400000, guid: cda13ec1718a61b4da8f687c6f0d8a04, type: 2}
-  shiftLine: 'Sonic Pulse: knock enemies back; into a wall it stuns, in the open
-    it slows.'
-  ultimate: {fileID: 11400000, guid: f06398ca97ce34d4fa89271c58865d1b, type: 2}
-  ultimateLine: 'Sky beam: a beam from the sky burns a circle; recast to steer it.'
-  playable: 0
+  secondary: {fileID: 11400000, guid: 35e6f419518c98743bb0bce522e90eec, type: 2}
+  secondaryLine: 'Scout drone: right click, then click the minimap (up to 30 m away);
+    after 1.5 s your team sees 6 m round it for 4 s. Enemies see the circle at once.'
+  shift: {fileID: 11400000, guid: a9ed0fbd2f5969f4f86ae756f82196aa, type: 2}
+  shiftLine: 'Sonic Pulse: knocks enemies back and you away; into a wall they are
+    stunned 2 s, in the open slowed 30% for 2 s.'
+  ultimate: {fileID: 11400000, guid: 8248377822a99b647b555c3a30e54e7d, type: 2}
+  ultimateLine: 'Sky beam: a 4 m circle up to 15 m away burns 3 times for 30, 1 s
+    apart; press again to steer it toward your cursor.'
+  playable: 1

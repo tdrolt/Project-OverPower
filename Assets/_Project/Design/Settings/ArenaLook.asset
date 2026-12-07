@@ -88,6 +88,15 @@ MonoBehaviour:
   - abilityId: 38
     shape: 25
     family: 1
+  - abilityId: 39
+    shape: 26
+    family: 1
+  - abilityId: 40
+    shape: 27
+    family: 3
+  - abilityId: 41
+    shape: 28
+    family: 6
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -292,6 +301,20 @@ MonoBehaviour:
   fullAutoRingWidth: 0.16
   fullAutoRingRadius: 0.9
   fullAutoRingGlow: 2
+  droneRingWidth: 0.14
+  droneWaitAlpha: 0.45
+  droneSeeingGlow: 2
+  droneHoverHeight: 4
+  droneSize: 0.7
+  droneDeploySound: {fileID: 8300000, guid: 2f54165428363c64ca678860e794d21b, type: 3}
+  droneScanSound: {fileID: 8300000, guid: c23dec839c7228442877466cf60e22db, type: 3}
+  skyBeamRingWidth: 0.18
+  skyBeamCoreShare: 0.3
+  skyBeamHeight: 10
+  skyBeamGlow: 3
+  skyBeamFlashSeconds: 0.35
+  skyBeamWarnSound: {fileID: 8300000, guid: f5529900eecc6644097a12bb972c5c96, type: 3}
+  skyBeamTickSound: {fileID: 8300000, guid: 40ef9306399b83d4e9e87c0e74b60bcd, type: 3}
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

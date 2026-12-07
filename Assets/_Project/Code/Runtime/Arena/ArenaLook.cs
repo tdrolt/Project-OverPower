@@ -460,6 +460,37 @@ namespace Overpower.Arena
         [Tooltip("How much the Full Auto ring glows in Bruno's team colour: 1 is the plain colour, more blooms.")]
         [Min(0f)] public float fullAutoRingGlow = 2f;
 
+        [Header("Charge Charlie")]
+        [Tooltip("How wide the line of a Scout drone's circle on the floor is, in metres. Everyone sees the circle from the moment it is placed.")]
+        [Min(0.01f)] public float droneRingWidth = 0.14f;
+        [Tooltip("How see-through the drone's circle is while the drone is still on its way: it fills round once over the wait. 1 is solid.")]
+        [Range(0f, 1f)] public float droneWaitAlpha = 0.45f;
+        [Tooltip("How much the drone's circle glows while it shows the area to his team: 1 is the plain team colour, more blooms.")]
+        [Min(0f)] public float droneSeeingGlow = 2f;
+        [Tooltip("How high above the floor the drone hovers over its circle, in metres (the little craft everyone sees).")]
+        [Min(0.5f)] public float droneHoverHeight = 4f;
+        [Tooltip("How big the drone craft is, in metres across.")]
+        [Min(0.1f)] public float droneSize = 0.7f;
+        [Tooltip("Heard where Charlie's drone arrives over its circle, by everyone near: a soft whirr.")]
+        public AudioClip droneDeploySound;
+        [Tooltip("Heard by Charlie's team when the drone starts showing its circle: a scan ping.")]
+        public AudioClip droneScanSound;
+        [Tooltip("How wide the line of the Sky beam's circle on the floor is, in metres.")]
+        [Min(0.01f)] public float skyBeamRingWidth = 0.18f;
+        [Tooltip("How wide the beam from the sky is at its core, as a share of the circle it burns: it swells on every tick.")]
+        [Range(0.05f, 1f)] public float skyBeamCoreShare = 0.3f;
+        [Tooltip("How high the beam reaches up toward the camera, in metres. Much higher and its top passes close to the camera and " +
+                 "floods the screen; it thins toward the top so it reads as coming from far above.")]
+        [Min(2f)] public float skyBeamHeight = 10f;
+        [Tooltip("How much the Sky beam glows on a tick: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float skyBeamGlow = 3f;
+        [Tooltip("How long a tick's flash lasts, in seconds.")]
+        [Min(0.05f)] public float skyBeamFlashSeconds = 0.35f;
+        [Tooltip("Heard where the Sky beam's circle appears, by everyone near: a rising charge from above.")]
+        public AudioClip skyBeamWarnSound;
+        [Tooltip("Heard where the Sky beam burns, on each tick.")]
+        public AudioClip skyBeamTickSound;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

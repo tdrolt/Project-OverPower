@@ -44,18 +44,20 @@ namespace Overpower.Tests
             var abilities = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>("Assets/_Project/Design/Abilities/AbilityCatalogue.asset");
             Assert.NotNull(weapons, "WeaponCatalogue moved? Update the path.");
             Assert.NotNull(abilities, "AbilityCatalogue moved? Update the path.");
-            var owners = new Dictionary<Sprite, string>();
+            var owners = new Dictionary<Sprite, (string Item, System.Type Kind)>();
             var shared = new List<string>();
-            void Add(string item, Sprite icon)
+            // kind: the same ability in another slot (Charlie's Shift Sonic Pulse is today's Pulse) wears its picture.
+            void Add(string item, Sprite icon, System.Type kind)
             {
                 if (icon == null) return; // a missing icon is the tests above
-                if (owners.TryGetValue(icon, out string first)) shared.Add($"{first} and {item} ({icon.name})");
-                else owners[icon] = item;
+                if (owners.TryGetValue(icon, out var first)) { if (kind == null || first.Kind != kind) shared.Add($"{first.Item} and {item} ({icon.name})"); }
+                else owners[icon] = (item, kind);
             }
             foreach (WeaponDefinition weapon in weapons.Weapons)
-                if (weapon != null && weapon.SoldInShop) Add(weapon.name, weapon.Icon); // a kit-only weapon (Larry's Mark) is today's Mark and wears its picture
+                if (weapon != null && weapon.SoldInShop) Add(weapon.name, weapon.Icon, null); // a kit-only weapon (Larry's Mark) is today's Mark and wears its picture
             foreach (AbilityDefinition ability in abilities.Abilities)
-                if (ability != null && ability.Id < 900) Add(ability.name, ability.Icon);
+                if (ability != null && ability.Id < 900)
+                    Add(ability.name, ability.Icon, ability.ModulePrefab != null ? ability.ModulePrefab.GetComponent<Overpower.Abilities.AbilityModule>()?.GetType() : null);
             Assert.IsEmpty(shared, "Items drawn with the same picture: " + string.Join(", ", shared));
         }
 
