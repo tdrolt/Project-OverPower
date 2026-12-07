@@ -24,6 +24,10 @@ namespace Overpower.Weapons
                  "barrier (GDD p.29) - see BuildMask.")]
         private LayerMask hitMask = ~0;
 
+        [SerializeField, Tooltip("Ticked on the Hook only: the projectile stops on Heal Herbert's Dome wall like on a wall. " +
+                 "Every other shot passes the wall and crawls while inside the dome.")]
+        private bool stopsAtDomeWall;
+
         [SerializeField, Tooltip("Hard cap in seconds on how long a projectile may exist, whatever " +
                  "else happens. Max Range is what normally ends a shot; this is the backstop so a " +
                  "mistake in the range maths can never leak a permanent object the way the old " +
@@ -84,6 +88,9 @@ namespace Overpower.Weapons
         /// <summary>True until this projectile has been told to go away. Flips at the very start of Despawn, before OnExpired and the Destroy, so a
         /// caller driving Step() directly (an edit-mode test; Update never needs this) can stop instead of ticking a finished projectile.</summary>
         public bool IsAlive { get; private set; } = true;
+
+        /// <summary>True once any part of this projectile's flight was inside a slowing zone (a rocket then ends on its flight time).</summary>
+        public bool WasSlowed { get; private set; }
 
         // Everything this projectile flies through: the shooter, teammates, and anything a pierce
         // behaviour waves past.
@@ -187,7 +194,11 @@ namespace Overpower.Weapons
                 return;
             }
 
-            float step = range.Consume(speed * deltaTime);
+            // Inside a Dome the shot covers only part of its distance this frame (ProjectileSlowZones); the range budget counts metres flown.
+            float travel = ProjectileSlowZones.Travel(transform.position, direction, speed * deltaTime, out bool slowedNow);
+            if (slowedNow)
+                WasSlowed = true;
+            float step = range.Consume(travel);
             if (step <= 0f)
             {
                 Despawn(false, transform.position);
@@ -392,11 +403,12 @@ namespace Overpower.Weapons
                 DestroyImmediate(gameObject);
         }
 
-        /// <summary>The designer's layer choices, minus the three invariants HitMasks enforces for
-        /// every shot - see HitMasks.StripNonNegotiableLayers.</summary>
+        /// <summary>The designer's layer choices, minus the invariants HitMasks enforces for every shot - see
+        /// HitMasks.StripNonNegotiableLayers - plus the Dome's wall for a projectile that stops on it (the Hook).</summary>
         private int BuildMask()
         {
-            return HitMasks.StripNonNegotiableLayers(hitMask);
+            int built = HitMasks.StripNonNegotiableLayers(hitMask);
+            return stopsAtDomeWall ? built | Overpower.Arena.ArenaLayers.Dome : built;
         }
     }
 }

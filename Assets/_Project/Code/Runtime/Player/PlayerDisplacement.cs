@@ -86,7 +86,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
         lifecycle = GetComponent<PlayerLifecycle>();
         effectShield = GetComponent<Overpower.Dominion.IEffectShield>();
         statusEffects = GetComponent<PlayerStatusEffects>();
-        voluntaryBlockMask = LayerMask.GetMask("Default", "Building");
+        voluntaryBlockMask = LayerMask.GetMask("Default", "Building") | ArenaLayers.Dome; // a dash or zip stops at a Dome wall
         forcedBlockMask = ArenaLayers.BodiesWallsAndBarriers;
         capsule = GetComponent<CapsuleCollider>();
         if (capsule == null)
@@ -103,12 +103,13 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
             lifecycle.AliveChanged += HandleAliveChanged;
     }
 
-    /// <summary>A copy only follows its owner, whose body already obeys barriers on its own machine; a copy that
-    /// collided with one would stall on screen while its owner hopped over it. Set once, here, never touched again.</summary>
+    /// <summary>A copy only follows its owner, whose body already obeys barriers and Dome walls on its own machine; a copy that
+    /// collided with one would stall on screen while its owner hopped over it (or was shoved out from under a landing dome).
+    /// Set once, here, never touched again.</summary>
     private void Start()
     {
         if (rb != null && !photonView.IsMine)
-            rb.excludeLayers |= ArenaLayers.Barrier;
+            rb.excludeLayers |= ArenaLayers.Barrier | ArenaLayers.Dome;
     }
 
     /// <summary>

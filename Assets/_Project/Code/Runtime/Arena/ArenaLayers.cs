@@ -13,7 +13,11 @@ namespace Overpower.Arena
     {
         public const string BarrierLayerName = "Barrier";
 
+        /// <summary>Heal Herbert's Dome wall: stops a walking body, a dash, a zip, a knockback and a pull, never a shot or a blink.</summary>
+        public const string DomeLayerName = "Dome";
+
         private static int barrierBit = -1; // -1 = not yet resolved
+        private static int domeBit = -1;
         private static int wallsAndBarriers = -1;
         private static int bodiesWallsAndBarriers = -1;
         private static bool loggedMissing;
@@ -24,46 +28,56 @@ namespace Overpower.Arena
             get
             {
                 if (barrierBit < 0)
-                    barrierBit = Resolve();
+                    barrierBit = Resolve(BarrierLayerName);
                 return barrierBit;
             }
         }
 
-        /// <summary>Building + Barrier: what a Forced shove (a knockback) stops at, like a wall. Being shoved isn't
+        /// <summary>The Dome layer's own bit, or 0 if the layer doesn't exist.</summary>
+        public static int Dome
+        {
+            get
+            {
+                if (domeBit < 0)
+                    domeBit = Resolve(DomeLayerName);
+                return domeBit;
+            }
+        }
+
+        /// <summary>Building + Barrier + Dome: what a Forced shove (a knockback, a pull) stops at, like a wall. Being shoved isn't
         /// the player's own move, so a shoved player stops against a barrier rather than being carried over it (Q10).</summary>
         public static int WallsAndBarriers
         {
             get
             {
                 if (wallsAndBarriers < 0)
-                    wallsAndBarriers = LayerMask.GetMask("Building") | Barrier;
+                    wallsAndBarriers = LayerMask.GetMask("Building") | Barrier | Dome;
                 return wallsAndBarriers;
             }
         }
 
-        /// <summary>Default + Building + Barrier: every layer a player's own body can be blocked by at once - a
+        /// <summary>Default + Building + Barrier + Dome: every layer a player's own body can be blocked by at once - a
         /// blink or portal's fit check, a dummy's knockback sweep.</summary>
         public static int BodiesWallsAndBarriers
         {
             get
             {
                 if (bodiesWallsAndBarriers < 0)
-                    bodiesWallsAndBarriers = LayerMask.GetMask("Default", "Building") | Barrier;
+                    bodiesWallsAndBarriers = LayerMask.GetMask("Default", "Building") | Barrier | Dome;
                 return bodiesWallsAndBarriers;
             }
         }
 
-        private static int Resolve()
+        private static int Resolve(string layerName)
         {
-            int layer = LayerMask.NameToLayer(BarrierLayerName);
+            int layer = LayerMask.NameToLayer(layerName);
             if (layer >= 0)
                 return 1 << layer;
 
             if (!loggedMissing)
             {
-                Debug.LogError($"[ArenaLayers] The '{BarrierLayerName}' layer does not exist (arena step 4a's " +
-                                "TagManager change should have added it at layer 8) - every barrier check falls " +
-                                "back to no bit at all.");
+                Debug.LogError($"[ArenaLayers] The '{layerName}' layer does not exist (ProjectSettings/TagManager.asset: Barrier is " +
+                                "layer 8, Dome layer 9) - every check on it falls back to no bit at all.");
                 loggedMissing = true;
             }
             return 0;

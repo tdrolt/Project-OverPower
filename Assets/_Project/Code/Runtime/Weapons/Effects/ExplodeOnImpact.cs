@@ -75,6 +75,8 @@ namespace Overpower.Weapons
         private readonly HashSet<IDamageable> caught = new HashSet<IDamageable>();
 
         private ProjectileContext context;
+        private ProjectileMotor flying;
+        private float secondsFlown;
 
         /// A rocket must detonate exactly once. OnExpired ALWAYS runs after a hit despawns the
         /// projectile, so without this flag every impact would explode twice: once from OnHit and
@@ -107,8 +109,22 @@ namespace Overpower.Weapons
         public void OnSpawned(ProjectileMotor motor, ProjectileContext shot)
         {
             context = shot;
+            flying = motor;
+            secondsFlown = 0f;
             detonated = false;
             caught.Clear();
+        }
+
+        /// <summary>A rocket slowed by a Dome would otherwise fly on long after its normal flight: once it has flown as long as its
+        /// whole range takes at full speed it is spent where it is, so the motor retires it and OnExpired airbursts it there
+        /// (DetonateAtCursor's way of ending a rocket without touching the motor).</summary>
+        private void Update()
+        {
+            if (flying == null || detonated || context == null)
+                return;
+            secondsFlown += Time.deltaTime;
+            if (ProjectileSlowRule.FlightTimeOver(secondsFlown, flying.WasSlowed, context.MaxRange, context.ProjectileSpeed))
+                flying.Range.Consume(flying.Range.MaxRange);
         }
 
         /// <summary>Struck something, so detonate here. Returning Despawn is what ends the shot;

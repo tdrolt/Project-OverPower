@@ -21,8 +21,19 @@ namespace Overpower.Tests
                 "a player's body (Default) must collide with the Barrier layer - only a living player's body does");
 
             Assert.AreEqual(1 << layer, ArenaLayers.Barrier);
-            Assert.AreEqual(LayerMask.GetMask("Building") | ArenaLayers.Barrier, ArenaLayers.WallsAndBarriers);
-            Assert.AreEqual(LayerMask.GetMask("Default", "Building") | ArenaLayers.Barrier, ArenaLayers.BodiesWallsAndBarriers);
+            Assert.AreEqual(LayerMask.GetMask("Building") | ArenaLayers.Barrier | ArenaLayers.Dome, ArenaLayers.WallsAndBarriers);
+            Assert.AreEqual(LayerMask.GetMask("Default", "Building") | ArenaLayers.Barrier | ArenaLayers.Dome, ArenaLayers.BodiesWallsAndBarriers);
+        }
+
+        [Test]
+        public void TheDomeLayerExistsBlocksBodiesAndStopsEveryShoveButNoShot()
+        {
+            int layer = LayerMask.NameToLayer(ArenaLayers.DomeLayerName);
+            Assert.GreaterOrEqual(layer, 0, "Heal Herbert's Dome wall needs its own layer");
+            Assert.AreEqual(1 << layer, ArenaLayers.Dome);
+            Assert.IsFalse(Physics.GetIgnoreLayerCollision(LayerMask.NameToLayer("Default"), layer), "a walking body stops at the wall");
+            Assert.AreNotEqual(0, ArenaLayers.WallsAndBarriers & ArenaLayers.Dome, "a knockback or a pull stops at the wall");
+            Assert.AreEqual(0, HitMasks.StripNonNegotiableLayers(~0) & ArenaLayers.Dome, "shots and beams pass the wall (they are slowed inside instead)");
         }
 
         [Test]

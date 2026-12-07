@@ -285,6 +285,7 @@ MonoBehaviour:
   hitMask:
     serializedVersion: 2
     m_Bits: 9
+  stopsAtDomeWall: 1
   maxLifetimeSeconds: 5
   fallbackImpactVfx: {fileID: 7520184254590907587, guid: e92f71356cab71642af94f2670e22b5e, type: 3}
   impactSfx: {fileID: 8300000, guid: ae99b39063a9c8b4a9fcd71ad4d0a62b, type: 3}

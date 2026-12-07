@@ -331,6 +331,28 @@ namespace Overpower.Arena
         [Tooltip("How long the hook head is drawn, as a multiple of the width of what it can hit: 1 spans exactly the hit. Its point sits at the front of the hit.")]
         [Range(0.5f, 3f)] public float hookHeadSize = 1.8f;
 
+        [Header("Dome")]
+        [Tooltip("How much brighter the Dome's edge is than the middle of its glass: 1 leaves the middle almost clear, so whoever is inside reads plainly and the team-coloured rim says whose it is.")]
+        [Range(0f, 1f)] public float domeRim = 0.92f;
+        [Tooltip("How bright Heal Herbert's Dome glows overall. Low keeps it a clear bubble rather than a solid ball.")]
+        [Min(0f)] public float domeIntensity = 0.7f;
+        [Tooltip("How many faint scan-lines drift up the Dome's glass per metre. 0 turns them off.")]
+        [Min(0f)] public float domeScanDensity = 2.5f;
+        [Tooltip("How wide the bright ring on the floor along the Dome's wall is, in metres: the line nobody walks through.")]
+        [Min(0.01f)] public float domeRingWidth = 0.14f;
+        [Tooltip("How opaque the floor ring along the Dome wall is: 1 is solid colour, lower lets the floor show through it.")]
+        [Range(0f, 1f)] public float domeRingAlpha = 0.9f;
+        [Tooltip("How wide the shockwave ring is that snaps out when the Dome lands and shoves enemies out, in metres.")]
+        [Min(0.01f)] public float domeLandRingWidth = 0.3f;
+        [Tooltip("How long the Dome takes to pop at the end of its life, in seconds: it swells a little and fades.")]
+        [Min(0.01f)] public float domePopSeconds = 0.22f;
+        [Tooltip("How much bigger the Dome swells while it pops, as a share of its size (0.15 = 15% bigger).")]
+        [Range(0f, 1f)] public float domePopGrowth = 0.15f;
+        [Tooltip("Heard where the Dome lands: a heavy thump with a rising shimmer as it shoves enemies out.")]
+        public AudioClip domeLandSound;
+        [Tooltip("Heard where the Dome pops at the end of its life.")]
+        public AudioClip domePopSound;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

@@ -9,13 +9,14 @@ namespace Overpower.Weapons
     /// </summary>
     public static class HitMasks
     {
-        /// <summary>The designer's layer choices, minus three that are never negotiable: Bullet (bullets must not collide with each other),
-        /// DeadPlayer (a corpse must not block shots) and Barrier (GDD p.29: a jersey barrier blocks movement only, so every projectile passes it,
-        /// including Stun Gun Bullet and Raybeam, whose own hitMask ticks every layer). Correctness invariants rather than tuning, so they are
+        /// <summary>The designer's layer choices, minus four that are never negotiable: Bullet (bullets must not collide with each other),
+        /// DeadPlayer (a corpse must not block shots), Barrier (GDD p.29: a jersey barrier blocks movement only, so every projectile passes it,
+        /// including Stun Gun Bullet and Raybeam, whose own hitMask ticks every layer) and Dome (Heal Herbert's Dome slows shots instead of
+        /// stopping them; only the Hook asks for it back, ProjectileMotor.BuildMask). Correctness invariants rather than tuning, so they are
         /// stripped here instead of trusted to the Inspector dropdown.</summary>
         public static int StripNonNegotiableLayers(LayerMask designerMask)
         {
-            return designerMask.value & ~LayerBit("Bullet") & ~LayerBit("DeadPlayer") & ~ArenaLayers.Barrier;
+            return designerMask.value & ~LayerBit("Bullet") & ~LayerBit("DeadPlayer") & ~ArenaLayers.Barrier & ~ArenaLayers.Dome;
         }
 
         private static int LayerBit(string layerName)

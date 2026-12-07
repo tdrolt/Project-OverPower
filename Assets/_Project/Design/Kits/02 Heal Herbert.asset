@@ -18,12 +18,12 @@ MonoBehaviour:
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 27983484f42c6eb409acf1c5d0d8e823, type: 2}
   weaponLine: 'SMG: fast, light, less accurate.'
-  secondary: {fileID: 11400000, guid: b816fdb581ae1c7478158614e4501c67, type: 2}
-  secondaryLine: 'Dome: throw a bubble that pushes enemies out; shots crawl through
-    its wall.'
+  secondary: {fileID: 11400000, guid: 50ab5d13668965d49a2b2c333f89ae97, type: 2}
+  secondaryLine: 'Dome: throw a bubble that pushes enemies out; nobody walks through
+    its wall and shots inside crawl.'
   shift: {fileID: 11400000, guid: 6fe3d4b091b7faf47b861df9dbb7fb82, type: 2}
   shiftLine: 'Sprint: run faster at the cost of heat.'
   ultimate: {fileID: 11400000, guid: b29e4ff381e327c45997b558263bb6b1, type: 2}
   ultimateLine: 'Heal Zone: a healing aura that follows you and heals your team inside
     it.'
-  playable: 0
+  playable: 1
