@@ -712,5 +712,58 @@ namespace Overpower.Tests
             Assert.IsFalse(s.IsVentWindowOpen);
             Assert.AreEqual(VentResult.Late, s.TryVent());
         }
+            // Tudor, 7 Dec: a 130 limit; below it heat drains 37.5 a second, during a lockout still 25.
+        private static OverheatState TwoRates() => new OverheatState(
+            max: 130f, decayDelay: 0.5f, decayPerSecond: 37.5f, warningThreshold: 104f,
+            ventDelay: 2f, ventWindow: 0.3f, lockoutDecayPerSecond: 25f);
+
+        [Test]
+        public void BelowTheLimitHeatDrainsAtTheNormalRate()
+        {
+            var s = TwoRates();
+            s.Add(65f);
+            s.Tick(0.5f);
+            s.Tick(1f);
+
+            Assert.AreEqual(27.5f, s.Heat, 0.001f);
+        }
+
+        [Test]
+        public void DuringALockoutHeatDrainsAtTheLockoutRate()
+        {
+            var s = TwoRates();
+            s.Add(130f);
+            s.Tick(0.5f);
+            s.Tick(1f);
+
+            Assert.AreEqual(105f, s.Heat, 0.001f);
+        }
+
+        [Test]
+        public void AFullLockoutAtTheLockoutRateLastsAboutFivePointSevenSeconds()
+        {
+            var s = TwoRates();
+            s.Add(130f);
+            s.Tick(0.5f);
+            s.Tick(5.19f);
+            Assert.IsTrue(s.IsSilenced, "130 heat at 25 a second after the 0.5 s wait is 5.7 s");
+
+            s.Tick(0.02f);
+            Assert.IsFalse(s.IsSilenced);
+        }
+
+        [Test]
+        public void TheVentBandIsProjectedWithTheLockoutRate()
+        {
+            var twoRates = new OverheatState(max: 100f, decayDelay: 0.5f, decayPerSecond: 37.5f, warningThreshold: 80f,
+                ventDelay: 2f, ventWindow: 0.3f, lockoutDecayPerSecond: 25f);
+            var oneRate = new OverheatState(max: 100f, decayDelay: 0.5f, decayPerSecond: 25f, warningThreshold: 80f,
+                ventDelay: 2f, ventWindow: 0.3f);
+            twoRates.Add(100f);
+            oneRate.Add(100f);
+
+            Assert.AreEqual(oneRate.VentBandHighFraction, twoRates.VentBandHighFraction, 0.0001f);
+            Assert.AreEqual(oneRate.VentBandLowFraction, twoRates.VentBandLowFraction, 0.0001f);
+        }
     }
 }

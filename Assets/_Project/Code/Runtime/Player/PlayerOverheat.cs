@@ -83,7 +83,8 @@ public class PlayerOverheat : MonoBehaviour
             gameplayConfig != null ? gameplayConfig.VentRandomDelayMax : 3f,
             // Heat is owner-only, so UnityEngine.Random is as local as everything else here.
             // OverheatState never calls UnityEngine itself; this is the source injected into it.
-            () => UnityEngine.Random.value);
+            () => UnityEngine.Random.value,
+            gameplayConfig != null ? gameplayConfig.OverheatLockoutDecayPerSecond : 25f);
     }
 
     private void Update()

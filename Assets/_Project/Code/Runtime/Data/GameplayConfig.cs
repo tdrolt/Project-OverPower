@@ -118,7 +118,7 @@ namespace Overpower.Data
         [Tooltip("The heat level at which a player is silenced and cannot fire until heat falls " +
                  "again. Divide this by a weapon's Overheat Per Shot to see how many shots that " +
                  "weapon gets before it locks up.")]
-        [SerializeField] private float overheatMax = 100f;
+        [SerializeField] private float overheatMax = 130f;
         public float OverheatMax => overheatMax;
 
         [Tooltip("Seconds after the last shot before heat starts falling at all. Firing again " +
@@ -126,10 +126,18 @@ namespace Overpower.Data
         [SerializeField] private float overheatDecayDelay = 1.5f;
         public float OverheatDecayDelay => overheatDecayDelay;
 
-        [Tooltip("How many heat points drain away each second once the decay delay has passed. " +
-                 "At 25 a fully heated weapon sitting at 100 heat takes four seconds to clear.")]
-        [SerializeField] private float overheatDecayPerSecond = 25f;
+        [Tooltip("How many heat points drain away each second once the decay delay has passed, while the " +
+                 "player is NOT locked out. Higher lets a player who stops short of the limit cool off sooner. " +
+                 "At 37.5, half of a 130 bar is gone in under 2 seconds.")]
+        [SerializeField] private float overheatDecayPerSecond = 37.5f;
         public float OverheatDecayPerSecond => overheatDecayPerSecond;
+
+        [Tooltip("How many heat points drain away each second during a lockout (after the decay delay). " +
+                 "This sets how long a full lockout lasts: delay + limit / this, so 0.5 + 130 / 25 = 5.7 seconds, " +
+                 "and a Vent on time about 3.85. Kept apart from the drain above so cooling off early can be " +
+                 "quick while overheating stays a real punishment.")]
+        [SerializeField] private float overheatLockoutDecayPerSecond = 25f;
+        public float OverheatLockoutDecayPerSecond => overheatLockoutDecayPerSecond;
 
         [Tooltip("The heat level at which the HUD starts warning the player. Keep it below " +
                  "Overheat Max so the warning arrives in time to act on, rather than landing " +

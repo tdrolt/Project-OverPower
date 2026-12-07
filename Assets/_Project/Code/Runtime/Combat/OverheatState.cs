@@ -47,6 +47,7 @@ namespace Overpower.Combat
         private readonly float max;
         private readonly float decayDelay;
         private readonly float decayPerSecond;
+        private readonly float lockoutDecayPerSecond;
         private readonly float warningThreshold;
         private readonly float ventDelay;
         private readonly float ventWindow;
@@ -180,21 +181,23 @@ namespace Overpower.Combat
         private float HeatAtSilenceTime(float t)
         {
             float decayingTime = Mathf.Max(0f, t - decayDelay);
-            return Mathf.Max(0f, bandOriginHeat - decayPerSecond * decayingTime);
+            return Mathf.Max(0f, bandOriginHeat - lockoutDecayPerSecond * decayingTime);
         }
 
         /// <summary>
+        /// lockoutDecayPerSecond is the drain while silenced; below zero means the same as decayPerSecond.
         /// ventRandomTiming/ventRandomDelayMin/ventRandomDelayMax/randomSource are optional, so fixed
         /// mode needs none of them. randomSource returns 0..1 (e.g. () =&gt; UnityEngine.Random.value);
         /// injected rather than read directly so this stays deterministically testable plain C#.
         /// </summary>
         public OverheatState(float max, float decayDelay, float decayPerSecond, float warningThreshold,
             float ventDelay, float ventWindow, bool ventRandomTiming = false, float ventRandomDelayMin = 0f,
-            float ventRandomDelayMax = 0f, System.Func<float> randomSource = null)
+            float ventRandomDelayMax = 0f, System.Func<float> randomSource = null, float lockoutDecayPerSecond = -1f)
         {
             this.max = max;
             this.decayDelay = decayDelay;
             this.decayPerSecond = decayPerSecond;
+            this.lockoutDecayPerSecond = lockoutDecayPerSecond >= 0f ? lockoutDecayPerSecond : decayPerSecond;
             this.warningThreshold = warningThreshold;
             this.ventDelay = ventDelay;
             this.ventWindow = ventWindow;
@@ -275,7 +278,7 @@ namespace Overpower.Combat
             // boundary would wrongly decay for its *entire* deltaTime instead of just the part
             // of it that occurs once the delay is over.
             float decayTime = timeSinceLastAdd - Mathf.Max(previousElapsed, decayDelay);
-            Heat = Mathf.Max(0f, Heat - decayPerSecond * decayTime);
+            Heat = Mathf.Max(0f, Heat - (IsSilenced ? lockoutDecayPerSecond : decayPerSecond) * decayTime);
 
             if (Heat <= 0f)
             {
