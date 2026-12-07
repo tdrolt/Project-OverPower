@@ -58,6 +58,12 @@ MonoBehaviour:
   - abilityId: 28
     shape: 0
     family: 0
+  - abilityId: 29
+    shape: 16
+    family: 3
+  - abilityId: 30
+    shape: 17
+    family: 6
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -95,6 +101,13 @@ MonoBehaviour:
   stunArcGlow: 1
   stunArcCoreWidth: 0.4
   stunArcCoreGlow: 3
+  groundedSparkCount: 4
+  groundedSparkRadius: 0.75
+  groundedSparkHeight: 0.12
+  groundedSparkWidth: 0.09
+  groundedSparkRate: 12
+  groundedSparkGlow: 3
+  groundedSound: {fileID: 8300000, guid: d3f6c60235c1e0d4fa3959b065d85a9e, type: 3}
   stunFlashSeconds: 0.18
   stunFlashRayCount: 8
   stunFlashReach: 0.9
@@ -191,6 +204,11 @@ MonoBehaviour:
   zipChevronSpeed: 8
   abilityShotGlow: 0.6
   zipHarpoonSize: 1.5
+  hookChain: {fileID: 2100000, guid: 07f4005aa0383a7458af3233567dec38, type: 2}
+  hookChainWidth: 0.26
+  hookLinkLength: 0.42
+  hookReelSpeed: 14
+  hookHeadSize: 1.8
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

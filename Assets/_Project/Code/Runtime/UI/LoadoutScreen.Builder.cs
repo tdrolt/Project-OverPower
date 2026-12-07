@@ -408,7 +408,7 @@ namespace Overpower.UI
                 }
 
                 List<AbilityDefinition> slotAbilities = abilities.ForSlot(slot);
-                slotAbilities.RemoveAll(a => a == null || a.Id >= 900); // Debug abilities stay in F1 only.
+                slotAbilities.RemoveAll(a => a == null || a.Id >= 900 || !a.SoldInShop); // Debug abilities stay in F1 only; kit-only ones come with their kit.
                 slotAbilities.Sort((a, b) => a.Id.CompareTo(b.Id));
 
                 GameObject grid = new GameObject($"{slot} Ability Grid", typeof(RectTransform));

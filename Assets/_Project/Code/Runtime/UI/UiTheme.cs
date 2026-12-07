@@ -233,6 +233,11 @@ namespace Overpower.UI
                  "empty/not-ready slot. Brighter than it was as a full-square fill (HUD step 2): three canvas " +
                  "units of mid-grey has to work harder than a hundred and forty did.")]
         public Color slotBlockedColor = new Color(0.45f, 0.45f, 0.45f, 0.95f);
+        [Tooltip("The chain drawn over an ability slot while Grounded blocks it (Shotgun Silviu's Fence): the player sees at a " +
+                 "glance why Shift does nothing. The slot also greys and reads \"grounded\" under it.")]
+        public Sprite groundedChainIcon;
+        [Tooltip("Tint of that chain over the greyed slot. White shows the picture's own colours.")]
+        public Color groundedChainColor = Color.white;
 
         [Tooltip("Colour of a teleport portal's disc, rim, diamond and stem while its pair cannot be used (the owner's " +
                  "charge is recharging). Only the colour is used; each part keeps its own opacity.")]

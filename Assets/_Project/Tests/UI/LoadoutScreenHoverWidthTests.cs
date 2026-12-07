@@ -179,7 +179,7 @@ namespace Overpower.Tests
 
             foreach (AbilityDefinition ability in abilities.Abilities)
             {
-                if (ability == null || ability.Id >= 900) continue;
+                if (ability == null || ability.Id >= 900 || !ability.SoldInShop) continue; // a kit-only ability has no shop card
                 screen.ShowPage(Overpower.Match.ShopPage.AbilitiesAndArmor);
                 HoverItem($"Ability Card {ability.Id}");
                 Assert.IsTrue(screen.TooltipVisible, $"pop-up for ability '{ability.name}'");

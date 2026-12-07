@@ -170,6 +170,9 @@ namespace Overpower.UI
             // real gate; UltimateCharge.Normalised is read directly instead.
             public Image ultimateChargeFill;
             public TextMeshProUGUI readyLabel;
+
+            // Ability slots only: the chain shown over the icon while Grounded blocks the slot.
+            public Image groundedChain;
         }
 
         private SlotUi weaponSlotUi;
@@ -710,6 +713,8 @@ namespace Overpower.UI
                     ui.background.color = SlotTintRule.BorderColor(active, block, theme.slotActiveGlowColor,
                                                                     theme.slotBlockedColor, theme.slotReadyColor);
                     ui.blockReasonText.text = SlotTintRule.ShowsBlockReason(active, block) ? BlockReasonLabel(block) : "";
+                    if (ui.groundedChain != null)
+                        ui.groundedChain.enabled = block == CastBlock.Grounded && ui.groundedChain.sprite != null;
                     lastActive[i] = active;
                     lastBlock[i] = block;
                 }
@@ -767,6 +772,7 @@ namespace Overpower.UI
                 case CastBlock.Silenced: return "silenced";
                 case CastBlock.Recharging: return "recharging";
                 case CastBlock.NotReady: return "not ready";
+                case CastBlock.Grounded: return "grounded";
                 default: return "";
             }
         }
@@ -1551,6 +1557,21 @@ namespace Overpower.UI
                 ui.cooldownCover.fillOrigin = (int)Image.OriginVertical.Bottom;
                 ui.cooldownCover.fillAmount = 0f;
                 ui.cooldownCover.raycastTarget = false;
+
+                // Over the cover, under the key strip: the chain that says Grounded blocks this slot.
+                GameObject chainGo = new GameObject("Grounded Chain", typeof(RectTransform));
+                chainGo.transform.SetParent(contentBox.transform.parent, false);
+                RectTransform chainRt = chainGo.GetComponent<RectTransform>();
+                chainRt.anchorMin = Vector2.zero;
+                chainRt.anchorMax = Vector2.one;
+                chainRt.offsetMin = new Vector2(theme.slotBorderWidth, theme.slotBorderWidth);
+                chainRt.offsetMax = new Vector2(-theme.slotBorderWidth, -theme.slotKeyRowHeight);
+                ui.groundedChain = chainGo.AddComponent<Image>();
+                ui.groundedChain.sprite = theme.groundedChainIcon;
+                ui.groundedChain.color = theme.groundedChainColor;
+                ui.groundedChain.preserveAspect = true;
+                ui.groundedChain.raycastTarget = false;
+                ui.groundedChain.enabled = false;
 
                 // Pip row and block-reason text sit BELOW the icon box, in the Slot Cooldown Area Height band; positions
                 // derive from Slot Icon Box Height so they never drift from it.

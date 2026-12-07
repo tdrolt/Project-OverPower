@@ -93,7 +93,9 @@ namespace Overpower.Abilities
             bool alive = lifecycle == null || lifecycle.IsAlive;
             bool stunned = status != null && status.IsStunned;
             bool silenced = overheat != null && overheat.IsSilenced;
-            bool canAct = CastGate.ForActor(alive, stunned, silenced) == CastBlock.None;
+            bool grounded = status != null && status.IsGrounded;
+            // Walking through a portal moves its user, so Grounded stops it like the owner's own portal (AbilityDefinition.MovesUser).
+            bool canAct = CastGate.ForMovement(CastGate.ForActor(alive, stunned, silenced), grounded, movesUser: true) == CastBlock.None;
 
             TryJoinPendingGroupTrip();
 

@@ -61,6 +61,16 @@ namespace Overpower.Data
         [SerializeField] private int goldCost;
         public int GoldCost => goldCost;
 
+        [Tooltip("On: the free-buy shop offers this ability. Off for an ability that only comes with a kit (Silviu's Hook), " +
+                 "so the old version's shop stays as it was.")]
+        [SerializeField] private bool soldInShop = true;
+        public bool SoldInShop => soldInShop;
+
+        [Tooltip("On for an ability that moves the player who uses it (Blink, Dash, Sprint, Zip, the portal). A Grounded " +
+                 "player cannot use it, and one already running stops the moment Grounded lands.")]
+        [SerializeField] private bool movesUser;
+        public bool MovesUser => movesUser;
+
         [Header("Behaviour")]
         [Tooltip("The prefab that actually does the ability, and that holds all of its numbers - " +
                  "cooldowns, damage, radius, duration. To retune this ability, open this prefab; " +

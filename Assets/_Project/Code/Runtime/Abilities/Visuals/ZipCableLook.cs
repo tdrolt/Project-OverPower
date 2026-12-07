@@ -38,12 +38,20 @@ namespace Overpower.Abilities
         {
             if (line == null || look == null)
                 return;
-            if (look.zipCable != null)
-                line.sharedMaterial = look.zipCable;
-            line.widthMultiplier = look.zipCableWidth;
+            ConfigureCable(line, look.zipCable, look.zipCableWidth, look.zipChevronSpacing);
+        }
+
+        /// <summary>The same line set up with another cable's material, width and pattern length (the Hook's chain).</summary>
+        public static void ConfigureCable(LineRenderer line, Material material, float width, float tileMetres)
+        {
+            if (line == null)
+                return;
+            if (material != null)
+                line.sharedMaterial = material;
+            line.widthMultiplier = width;
             line.widthCurve = AnimationCurve.Constant(0f, 1f, 1f);
             line.textureMode = LineTextureMode.Tile;
-            line.textureScale = new Vector2(1f / Mathf.Max(0.05f, look.zipChevronSpacing), 1f);
+            line.textureScale = new Vector2(1f / Mathf.Max(0.05f, tileMetres), 1f);
             line.alignment = LineAlignment.View;
             line.numCapVertices = 0;
             line.numCornerVertices = 0;

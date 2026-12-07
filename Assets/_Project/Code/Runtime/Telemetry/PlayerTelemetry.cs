@@ -84,7 +84,7 @@ namespace Overpower.Telemetry
         // Index-matched to their enums (Combat/DamageInfo.cs, Combat/StatusEffectState.cs): avoids a ToString()/ToLowerInvariant()
         // allocation on every hit/dot/status line. NameFor falls back to ToString() only if an enum grows past these arrays.
         private static readonly string[] DamageSourceNames = { "Projectile", "Splash", "Burn", "Zone", "Contact", "SuddenDeath" };
-        private static readonly string[] StatusKindNames = { "burn", "slow", "stun", "vulnerability", "invulnerability" };
+        private static readonly string[] StatusKindNames = { "burn", "slow", "stun", "vulnerability", "invulnerability", "grounded" };
 
         private static string NameFor(DamageSource source)
         {

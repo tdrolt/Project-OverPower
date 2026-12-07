@@ -18,11 +18,12 @@ MonoBehaviour:
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 92f073324e7eb0243ba8c161975de076, type: 2}
   weaponLine: 'Shotgun: a wide blast of pellets, deadly up close.'
-  secondary: {fileID: 11400000, guid: 0ae70cae337abde4fae081583b04bb8f, type: 2}
-  secondaryLine: 'Hook: throw a hook that pulls the first enemy it hits to you.'
+  secondary: {fileID: 11400000, guid: 8f6f937049aeca445802e795b97cbf07, type: 2}
+  secondaryLine: 'Hook: throw a hook that drags the first enemy it hits to just in
+    front of you.'
   shift: {fileID: 11400000, guid: eb7e5df75e9512c48bed6766e4e6d997, type: 2}
   shiftLine: 'Zip: fire a cable and reel yourself to what it hits.'
-  ultimate: {fileID: 11400000, guid: d8d5ee1b6edd5044dae466f49e2d9c1d, type: 2}
-  ultimateLine: 'Electric Fence: a ring that shocks; enemies it hurts cannot use
-    movement abilities for 3 s.'
-  playable: 0
+  ultimate: {fileID: 11400000, guid: 379e25cdcbcc16040a0b1101b2cdab5e, type: 2}
+  ultimateLine: 'Grounding Fence: an electric ring; enemies it hurts cannot use movement
+    abilities for 3 s.'
+  playable: 1

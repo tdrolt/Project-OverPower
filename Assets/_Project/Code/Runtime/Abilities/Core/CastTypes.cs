@@ -111,7 +111,10 @@ namespace Overpower.Abilities
         Silenced,
 
         /// <summary>The module is about to be destroyed because the loadout swapped it out.</summary>
-        Unequipped
+        Unequipped,
+
+        /// <summary>Owner only: Grounded landed, sent only to an ability that moves its user (AbilityDefinition.MovesUser).</summary>
+        Grounded
     }
 
     /// <summary>

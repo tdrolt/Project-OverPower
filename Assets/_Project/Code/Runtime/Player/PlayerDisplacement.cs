@@ -24,6 +24,12 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
     private PlayerMotor motor;
     private PlayerLifecycle lifecycle;
     private Overpower.Dominion.IEffectShield effectShield; // Dominion respawn shield: stops an enemy's push while it is up (null in a scene without Dominion)
+    private PlayerStatusEffects statusEffects;
+
+    // The pull running now (PullTo's answer), 0 when the move running is not a pull. Lets the one who started a pull end
+    // only that pull, never a knockback that has since replaced it.
+    private int activePullId;
+    private int pullCounter;
 
     // Not a design tunable: a dash tunable into walls would break the arena. Default is level geometry plus every
     // living player (a corpse's collider is off, see PlayerLifecycle); Building is the walls. Only forcedBlockMask
@@ -79,6 +85,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
         motor = GetComponent<PlayerMotor>();
         lifecycle = GetComponent<PlayerLifecycle>();
         effectShield = GetComponent<Overpower.Dominion.IEffectShield>();
+        statusEffects = GetComponent<PlayerStatusEffects>();
         voluntaryBlockMask = LayerMask.GetMask("Default", "Building");
         forcedBlockMask = ArenaLayers.BodiesWallsAndBarriers;
         capsule = GetComponent<CapsuleCollider>();
@@ -200,6 +207,45 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
         StartMove(DisplaceKind.Forced, direction, distance, speed, onEnd);
     }
 
+    // ---- Pulls: a player dragged to a point, by someone else -------------------------------
+
+    /// <summary>
+    /// Drags this player along the ground to <paramref name="point"/> in <paramref name="seconds"/> (PullRule.Plan): a Forced
+    /// move, so walls, Cover, barriers and other bodies stop it where they stand, the player cannot walk, dash or blink
+    /// meanwhile, and nothing is left on them after it. Refused (0) when the player is dead, invulnerable or inside an enemy-proof
+    /// respawn bubble (PullRule.Accepts), or already at the point. Returns the pull's id for EndPull. Owner only: call it on
+    /// the machine that runs this body. Users: the Hook (to a point in front of the caster); later two players pulled
+    /// together (PullRule.TowardEachOther) and a pull to a wall point.
+    /// </summary>
+    public int PullTo(Vector3 point, float seconds, int sourceActor, Action<DisplaceEnd> onEnd)
+    {
+        Overpower.Dominion.RespawnShield.NoteMyEffectOnCopy(photonView, sourceActor);
+        if (!photonView.IsMine || rb == null)
+            return 0;
+
+        bool alive = lifecycle == null || lifecycle.IsAlive;
+        bool invulnerable = statusEffects != null && statusEffects.IsInvulnerable;
+        bool shielded = effectShield != null && effectShield.StopsEnemyEffectFrom(sourceActor);
+        if (!PullRule.Accepts(alive, invulnerable, shielded))
+            return 0;
+
+        if (!PullRule.Plan(rb.position, point, seconds, out Vector3 pullDirection, out float distance, out float pullSpeed))
+            return 0;
+
+        StartMove(DisplaceKind.Forced, pullDirection, distance, pullSpeed, onEnd);
+        activePullId = ++pullCounter;
+        return activePullId;
+    }
+
+    /// <summary>Ends the pull PullTo returned this id for, if it is still the move running (a caster who died mid-pull). Owner only.</summary>
+    public void EndPull(int pullId)
+    {
+        if (!photonView.IsMine || pullId == 0 || pullId != activePullId || activeKind == null)
+            return;
+
+        Finish(DisplaceOutcome.Cancelled, null, rb.position);
+    }
+
     // ---- Voluntary and instant moves, for abilities that shove THIS player around ----------
 
     /// <summary>
@@ -290,6 +336,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
             Finish(DisplaceOutcome.Cancelled, null, rb.position);
 
         activeKind = kind;
+        activePullId = 0;
         this.direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
         remainingDistance = Mathf.Max(0f, distance);
         this.speed = Mathf.Max(0.01f, speed);
@@ -319,6 +366,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
         Action<DisplaceEnd> callback = onEnd;
 
         activeKind = null;
+        activePullId = 0;
         onEnd = null;
         remainingDistance = 0f;
 
@@ -372,6 +420,7 @@ public class PlayerDisplacement : MonoBehaviour, IDisplaceable
     private void ReleaseAllBarrierAndMotionState()
     {
         activeKind = null;
+        activePullId = 0;
         onEnd = null;
         remainingDistance = 0f;
         settlePending = false;

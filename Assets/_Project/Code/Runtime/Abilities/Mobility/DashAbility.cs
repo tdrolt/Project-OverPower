@@ -105,7 +105,7 @@ namespace Overpower.Abilities
 
         public override void Interrupt(InterruptReason reason)
         {
-            if (reason != InterruptReason.Stunned && reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
+            if (reason != InterruptReason.Stunned && reason != InterruptReason.Grounded && reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
                 return; // Silenced does not stop a dash - it is not a weapon and spends no heat.
 
             // Guarded on travelling: if a Forced move (knockback) had already pre-empted this dash it is false already,

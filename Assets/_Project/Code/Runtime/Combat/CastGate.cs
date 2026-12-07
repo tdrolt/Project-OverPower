@@ -13,7 +13,8 @@ namespace Overpower.Combat
         Stunned,
         Silenced,
         Recharging,
-        NotReady
+        NotReady,
+        Grounded
     }
 
     /// <summary>
@@ -38,6 +39,18 @@ namespace Overpower.Combat
             if (silenced)
                 return CastBlock.Silenced;
             return CastBlock.None;
+        }
+
+        /// <summary>
+        /// The actor-wide block for one ability, with Grounded added for an ability that moves its user
+        /// (AbilityDefinition.MovesUser). The actor-wide reasons still come first; Grounded then goes before the
+        /// ability's own gates, so a grounded slot says "grounded" even while it also recharges.
+        /// </summary>
+        public static CastBlock ForMovement(CastBlock actorBlock, bool grounded, bool movesUser)
+        {
+            if (actorBlock != CastBlock.None)
+                return actorBlock;
+            return grounded && movesUser ? CastBlock.Grounded : CastBlock.None;
         }
 
         /// <summary>

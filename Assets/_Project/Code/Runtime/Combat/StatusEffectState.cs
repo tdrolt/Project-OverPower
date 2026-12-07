@@ -3,7 +3,8 @@ using UnityEngine;
 
 namespace Overpower.Combat
 {
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability }
+    /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded }
 
     public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll }
 
@@ -45,6 +46,7 @@ namespace Overpower.Combat
     ///   Vulnerability   - StackToCapRefreshAll: magnitudes add, clamped to vulnerabilityCap; every new stack sets every stack's
     ///                     time back to the new one's, so they all end together (the Raybeam's stacks, Tudor 31 Oct).
     ///   Invulnerability - LongestWins: only the longest remaining duration survives.
+    ///   Grounded        - Refresh: each new hit starts the full time again (the grounding Fence, card B1).
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -130,6 +132,12 @@ namespace Overpower.Combat
             stacksByKind.Clear();
         }
 
+        /// <summary>Ends one kind at once, leaving the others running.</summary>
+        public void Clear(StatusKind kind)
+        {
+            stacksByKind.Remove(kind);
+        }
+
         public bool IsActive(StatusKind kind)
         {
             return stacksByKind.TryGetValue(kind, out var stacks) && stacks.Count > 0;
@@ -197,6 +205,7 @@ namespace Overpower.Combat
                 case StatusKind.Stun: return StackRule.LongestWins;
                 case StatusKind.Vulnerability: return StackRule.StackToCapRefreshAll;
                 case StatusKind.Invulnerability: return StackRule.LongestWins;
+                case StatusKind.Grounded: return StackRule.Refresh;
                 default: return StackRule.Refresh;
             }
         }

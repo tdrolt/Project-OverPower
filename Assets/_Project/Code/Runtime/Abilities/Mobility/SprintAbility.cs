@@ -127,12 +127,13 @@ namespace Overpower.Abilities
         {
             announced = false;
 
-            if (reason == InterruptReason.Silenced)
+            if (reason == InterruptReason.Silenced || reason == InterruptReason.Grounded)
             {
-                // A toggled sprint must not resume by surprise the instant heat decays back down. Hold mode needs
-                // nothing here: `held` already reads false the moment silence makes canAct false (OwnerTick).
+                // A toggled sprint must not resume by surprise the instant heat decays (or Grounded wears off). Hold mode
+                // needs nothing here: `held` already reads false the moment canAct goes false (OwnerTick).
                 toggledOn = false;
-                LogSilenced();
+                if (reason == InterruptReason.Silenced)
+                    LogSilenced();
             }
 
             if (!active)

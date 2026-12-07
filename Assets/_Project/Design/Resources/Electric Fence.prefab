@@ -223,6 +223,7 @@ MonoBehaviour:
   perTargetCooldownSeconds: 1
   slowMagnitude: 0.5
   slowSeconds: 1.5
+  groundedSeconds: 0
   followsCaster: 0
   detectionMask:
     serializedVersion: 2

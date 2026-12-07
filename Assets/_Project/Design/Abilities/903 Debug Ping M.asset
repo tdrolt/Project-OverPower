@@ -17,4 +17,6 @@ MonoBehaviour:
   slot: 3
   icon: {fileID: 0}
   goldCost: 0
+  soldInShop: 1
+  movesUser: 0
   modulePrefab: {fileID: 7331915370302574098, guid: 88458486442ce11438482dd604d7c655, type: 3}

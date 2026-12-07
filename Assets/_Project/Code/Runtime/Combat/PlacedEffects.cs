@@ -24,5 +24,8 @@ namespace Overpower.Combat
         /// <summary>The slow a mine or a fence puts on an enemy; it remembers when the mine or fence was set up.</summary>
         public static StatusEffectSpec PlacedSlow(float duration, float magnitude, int abilityId, int placedMs) =>
             new StatusEffectSpec { kind = StatusKind.Slow, duration = duration, magnitude = magnitude, abilityId = abilityId, effectPlacedMs = placedMs };
+
+        public static StatusEffectSpec PlacedGrounded(float duration, int abilityId, int placedMs) =>
+            new StatusEffectSpec { kind = StatusKind.Grounded, duration = duration, abilityId = abilityId, effectPlacedMs = placedMs };
     }
 }

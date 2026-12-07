@@ -75,6 +75,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
     // switches ON, not on every frame it stays on.
     private bool wasStunned;
     private bool wasSilenced;
+    private bool wasGrounded;
 
     // A bad cast RPC (wrong slot for its id, unknown id) is reported once per session, not per packet;
     // a stale build on the other end would otherwise fill the log every cast.
@@ -165,7 +166,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         InterruptOnStunOrSilence();
 
         CastBlock actorBlock = ActorBlock();
-        bool canAct = actorBlock == CastBlock.None;
+        bool grounded = IsGrounded();
 
         for (int i = 0; i < SlotCount; i++)
         {
@@ -177,6 +178,10 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
             // buffered press.
             module.TickCooldown(deltaTime);
 
+            // Grounded joins the actor-wide reasons for an ability that moves its user only: it cannot be cast, held or
+            // keep running (a held Sprint reads canAct false through OwnerTick).
+            CastBlock slotBlock = CastGate.ForMovement(actorBlock, grounded, module.Definition.MovesUser);
+
             if (LockedByAnother(i))
             {
                 // A press during another ability's channel (the Raybeam's) is dropped, not saved for after.
@@ -184,7 +189,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
                     pressBuffers[i].TryConsume(now, window);
             }
             else if (pressBuffers[i].IsPending(now, window) &&
-                CastGate.ForAbility(actorBlock, module.HasChargeGate, module.HasCharge, module.IsReady) == CastBlock.None)
+                CastGate.ForAbility(slotBlock, module.HasChargeGate, module.HasCharge, module.IsReady) == CastBlock.None)
             {
                 bool cast = TryCast(module);
 
@@ -198,8 +203,8 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
 
             // held is true only while the player can act, so a channel or sprint ends the instant a
             // stun, silence or death lands (AbilityModule.OwnerTick).
-            bool held = canAct && IsHeld(SlotFromIndex(i));
-            module.OwnerTick(deltaTime, held, actorBlock);
+            bool held = slotBlock == CastBlock.None && IsHeld(SlotFromIndex(i));
+            module.OwnerTick(deltaTime, held, slotBlock);
         }
     }
 
@@ -466,7 +471,8 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         if (module == null)
             return CastBlock.NotReady;
 
-        return CastGate.ForAbility(ActorBlock(), module.HasChargeGate, module.HasCharge, module.IsReady);
+        CastBlock slotBlock = CastGate.ForMovement(ActorBlock(), IsGrounded(), module.Definition.MovesUser);
+        return CastGate.ForAbility(slotBlock, module.HasChargeGate, module.HasCharge, module.IsReady);
     }
 
     /// <summary>F1's "Reset Cooldowns". Registered for the local human's body only.</summary>
@@ -506,7 +512,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         ForEachModule(module => module.OnRespawned());
     }
 
-    /// <summary>Owner only - stun and overheat are owner-only state. Interrupts on the frame each
+    /// <summary>Owner only - stun, grounded and overheat are owner-only state. Interrupts on the frame each
     /// one switches on; a module that shows something must send its own "cancelled" phase.</summary>
     private void InterruptOnStunOrSilence()
     {
@@ -518,9 +524,22 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         if (silenced && !wasSilenced)
             ForEachModule(module => module.Interrupt(InterruptReason.Silenced));
 
+        // Grounded ends a movement ability already running (a Sprint, a Dash in flight); the others carry on.
+        bool grounded = IsGrounded();
+        if (grounded && !wasGrounded)
+            ForEachModule(module =>
+            {
+                if (module.Definition.MovesUser)
+                    module.Interrupt(InterruptReason.Grounded);
+            });
+
         wasStunned = stunned;
         wasSilenced = silenced;
+        wasGrounded = grounded;
     }
+
+    /// <summary>Owner only, like stun: statuses live on the victim's own machine.</summary>
+    private bool IsGrounded() => owner.Status != null && owner.Status.IsGrounded;
 
     /// <summary>The same actor-wide rule as WeaponFiring.TryFire, so weapon and abilities cannot
     /// disagree about whether this player may act.</summary>

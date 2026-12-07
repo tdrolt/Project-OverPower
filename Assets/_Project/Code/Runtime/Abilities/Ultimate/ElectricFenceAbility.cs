@@ -58,7 +58,8 @@ namespace Overpower.Abilities
             return ShopNumberFormat.Lines(
                 $"Radius {ShopNumberFormat.Compact(fence.Radius)}m · {ShopNumberFormat.Compact(fence.DamagePerPass)} damage per pass",
                 $"Slows {ShopNumberFormat.Compact(fence.SlowMagnitude * 100f)}% for {ShopNumberFormat.Compact(fence.SlowSeconds)}s" +
-                (fence.LifetimeSeconds > 0f ? $" · lasts {ShopNumberFormat.Compact(fence.LifetimeSeconds)}s" : ""));
+                (fence.LifetimeSeconds > 0f ? $" · lasts {ShopNumberFormat.Compact(fence.LifetimeSeconds)}s" : ""),
+                fence.GroundedSeconds > 0f ? $"Grounds for {ShopNumberFormat.Compact(fence.GroundedSeconds)}s" : "");
         }
     }
 }

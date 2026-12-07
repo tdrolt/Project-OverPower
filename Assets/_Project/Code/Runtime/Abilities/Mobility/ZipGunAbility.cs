@@ -144,7 +144,7 @@ namespace Overpower.Abilities
 
         public override void Interrupt(InterruptReason reason)
         {
-            if (reason != InterruptReason.Stunned && reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
+            if (reason != InterruptReason.Stunned && reason != InterruptReason.Grounded && reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
                 return; // Silenced does not stop this - it is not a weapon and spends no heat, matching Dash.
 
             // Guarded on pulling: a Forced move (knockback) that pre-empted this pull, or PlayerDisplacement's own death

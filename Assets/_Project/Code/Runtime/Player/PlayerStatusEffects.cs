@@ -87,6 +87,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     private int publishedTotalMs;
     private bool publishedOnce;
 
+    // The Grounded end last published (GroundedProperty), 0 = none.
+    private int publishedGroundedEndMs;
+
     public bool IsStunned => state.IsActive(StatusKind.Stun);
     /// <summary>Stunned as every client sees it: IsStunned is true on the owner only, a remote copy knows the stun from the label the
     /// owner publishes.</summary>
@@ -99,6 +102,31 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         }
     }
     public bool IsInvulnerable => state.IsActive(StatusKind.Invulnerability);
+
+    /// <summary>Owner only, like IsStunned: an ability that moves its user cannot be used (AbilityDefinition.MovesUser).</summary>
+    public bool IsGrounded => state.IsActive(StatusKind.Grounded);
+
+    /// <summary>Grounded as every client sees it, for the sparks at the feet: the owner's real state, the published end on a copy.
+    /// False while dead.</summary>
+    public bool ShowsGrounded
+    {
+        get
+        {
+            if (lifecycle != null && !lifecycle.IsAlive)
+                return false;
+            if (photonView.IsMine)
+                return IsGrounded;
+            Photon.Realtime.Player owner = photonView.Owner;
+            return owner != null && owner.CustomProperties != null
+                   && owner.CustomProperties.TryGetValue(GroundedProperty.Key, out object raw)
+                   && GroundedProperty.TryDecode(raw, out int endMs)
+                   && GroundedProperty.Shows(endMs, PhotonNetwork.ServerTimestamp);
+        }
+    }
+
+    /// <summary>What every harmful status's length is multiplied by as it lands (StatusDurationRule). 1 today; the hook for an
+    /// item that shortens statuses. Owner only, like the statuses themselves.</summary>
+    public float HarmfulDurationMultiplier { get; set; } = 1f;
 
     /// <summary>0..1 - what PlayerHealth multiplies incoming damage by.</summary>
     public float Vulnerability => state.Magnitude(StatusKind.Vulnerability);
@@ -122,6 +150,25 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             gameplayConfig != null ? gameplayConfig.SlowCap : 0f,
             gameplayConfig != null ? gameplayConfig.VulnerabilityCap : 0f);
         reductionStack = new DamageReductionStack();
+
+        // Awake, not Start: PlayerLifecycle's Start can already raise AliveChanged (as AbilityRunner).
+        if (lifecycle != null)
+            lifecycle.AliveChanged += HandleAliveChanged;
+    }
+
+    private void OnDestroy()
+    {
+        if (lifecycle != null)
+            lifecycle.AliveChanged -= HandleAliveChanged;
+    }
+
+    /// <summary>Death ends Grounded at once (the card's rule); the other statuses still wait for the respawn's ClearAll.</summary>
+    private void HandleAliveChanged(bool alive)
+    {
+        if (alive || photonView == null || !photonView.IsMine)
+            return;
+        state.Clear(StatusKind.Grounded);
+        PublishGrounded();
     }
 
     private void Start()
@@ -133,6 +180,26 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         CapsuleCollider body = GetComponent<CapsuleCollider>();
         Overpower.Abilities.StunArcsView.TryCreate(transform, this, photonView,
             playerHealth != null ? playerHealth.Theme : null, body != null ? body.center.y : 1f);
+        // Sparks at the feet while Grounded, on every copy, read from ShowsGrounded.
+        float feetBelowRoot = body != null
+            ? AbilityVisualGeometry.RootAboveFeet(body.center.y, body.height, transform.lossyScale.y)
+            : 0f;
+        Overpower.Abilities.GroundedSparksView.TryCreate(transform, this, photonView,
+            playerHealth != null ? playerHealth.Theme : null, feetBelowRoot);
+    }
+
+    /// <summary>Owner only: publishes Grounded's end when it lands, restarts or is cleared.</summary>
+    private void PublishGrounded()
+    {
+        if (!PhotonNetwork.InRoom || photonView.Owner == null)
+            return;
+        int endMs = IsGrounded
+            ? GroundedProperty.Encode(unchecked(PhotonNetwork.ServerTimestamp + Mathf.RoundToInt(state.Remaining(StatusKind.Grounded) * 1000f)))
+            : GroundedProperty.None();
+        if (endMs == publishedGroundedEndMs)
+            return;
+        publishedGroundedEndMs = endMs;
+        PlayerProps.Set(photonView.Owner, new Hashtable { { GroundedProperty.Key, endMs } });
     }
 
     /// <summary>The label this player wears, its time left and its starting length (for the bar). The
@@ -266,8 +333,12 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             burnAppliedMs = PhotonNetwork.ServerTimestamp;
         }
 
-        state.Apply(spec);
+        StatusEffectSpec landed = spec;
+        landed.duration = StatusDurationRule.Effective(spec.kind, spec.duration, HarmfulDurationMultiplier);
+        state.Apply(landed);
         ApplyStunToMotor(); // freeze at once so the stun and the movement it blocks read as the same frame
+        if (landed.kind == StatusKind.Grounded)
+            PublishGrounded();
 
         Overpower.Arena.ArenaLook look = playerHealth != null && playerHealth.Theme != null ? playerHealth.Theme.arenaLook : null;
         if (look != null && StunShakeRule.ShakesOnApply(spec.kind, BodyRole.IsLocalHuman(photonView), look.stunShakeOn, look.stunShakeStrength)
@@ -275,7 +346,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             CameraTracking.Instance.Shake(look.stunShakeSeconds, look.stunShakeStrength, look.stunShakeFrequency);
 
         // Both raw numbers for every kind, not one picked per kind.
-        StatusApplied?.Invoke(spec.kind, sourceActorNumber, spec.abilityId, spec.duration, spec.magnitude);
+        StatusApplied?.Invoke(landed.kind, sourceActorNumber, landed.abilityId, landed.duration, landed.magnitude);
     }
 
     /// <summary>The human at this keyboard did it: the screen-only events are theirs, never a bot's the host plays.</summary>
@@ -431,7 +502,10 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         ApplySlowToMotor(); // slow is now 0: drop the motor's multiplier
         ApplyStunToMotor(); // same for stun: no freeze left behind
         if (photonView != null && photonView.IsMine)
+        {
             PublishStatusLabel(); // a respawn wipes the label off every client at once (death is covered by TryGetStatusLabel's alive check)
+            PublishGrounded();
+        }
     }
 
     public float Remaining(StatusKind kind) => state.Remaining(kind);

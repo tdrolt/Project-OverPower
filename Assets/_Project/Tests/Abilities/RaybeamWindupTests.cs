@@ -289,8 +289,12 @@ namespace Overpower.Tests
             var at = IlWiring.CallOffsets(update, withBlock);
             Assert.AreEqual(1, at.Count, "the runner's frame ticks each module with the block, so an overheat can differ from a stun");
             byte[] il = update.GetMethodBody().GetILAsByteArray();
+            // The block handed over is this frame's ActorBlock, with Grounded added for a movement ability (CastGate.ForMovement).
             int blockLocal = StoredLocal(il, IlWiring.CallOffsets(update, typeof(AbilityRunner).GetMethod("ActorBlock", Any))[0] + 5);
-            Assert.IsTrue(blockLocal >= 0 && LoadsLocal(il, at[0], blockLocal), "the block handed over is this frame's ActorBlock");
+            var forMovementAt = IlWiring.CallOffsets(update, typeof(CastGate).GetMethod(nameof(CastGate.ForMovement)));
+            Assert.AreEqual(1, forMovementAt.Count);
+            int slotLocal = StoredLocal(il, forMovementAt[0] + 5);
+            Assert.IsTrue(blockLocal >= 0 && slotLocal >= 0 && LoadsLocal(il, at[0], slotLocal), "the block handed over is this frame's ActorBlock plus Grounded");
         }
 
         private static MethodInfo OwnerTickWithBlock(System.Type type) =>

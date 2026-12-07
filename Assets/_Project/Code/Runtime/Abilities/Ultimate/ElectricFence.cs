@@ -44,6 +44,11 @@ namespace Overpower.Abilities
         [SerializeField, Tooltip("How many seconds the slow lasts. Claude's number: 1.5.")]
         private float slowSeconds = 1.5f;
 
+        [SerializeField, Tooltip("Grounded time: how many seconds every enemy this fence hurts cannot use an ability that moves " +
+                 "them (Blink, Dash, Sprint, Zip, a portal). Each new hit from the fence starts it again. 0 grounds nobody " +
+                 "(today's Fence). Tudor's number for Shotgun Silviu's fence: 3.")]
+        private float groundedSeconds = 0f;
+
         [Header("Anchor")]
         [SerializeField, Tooltip("If checked, the fence follows the caster instead of staying where " +
                  "it was cast. Tudor's spec: the fence stays put, so this defaults OFF - flip it to " +
@@ -90,6 +95,7 @@ namespace Overpower.Abilities
         public float DamagePerPass => damagePerPass;
         public float SlowMagnitude => slowMagnitude;
         public float SlowSeconds => slowSeconds;
+        public float GroundedSeconds => groundedSeconds;
 
         /// <summary>Ring Thickness, read-only - FenceCageView draws the floor band exactly this wide.</summary>
         public float RingThickness => ringThickness;
@@ -102,6 +108,7 @@ namespace Overpower.Abilities
             perTargetCooldownSeconds = Mathf.Max(0f, perTargetCooldownSeconds);
             slowMagnitude = Mathf.Clamp01(slowMagnitude);
             slowSeconds = Mathf.Max(0f, slowSeconds);
+            groundedSeconds = Mathf.Max(0f, groundedSeconds);
         }
 
         protected override void OnPlaced(object[] data, PhotonMessageInfo info)
@@ -203,6 +210,13 @@ namespace Overpower.Abilities
 
                 StatusEffectSpec slow = PlacedEffects.PlacedSlow(slowSeconds, slowMagnitude, AbilityId, PlacedServerTimestampMs);
                 (target as IStatusReceiver)?.ApplyStatus(slow, OwnerActor);
+
+                // A player's IDamageable (PlayerHealth) is not its IStatusReceiver: the statuses live on PlayerStatusEffects beside it.
+                IStatusReceiver receiver = target as IStatusReceiver;
+                if (receiver == null && targetComponent.TryGetComponent(out IStatusReceiver onBody))
+                    receiver = onBody;
+                if (groundedSeconds > 0f && receiver != null)
+                    receiver.ApplyStatus(PlacedEffects.PlacedGrounded(groundedSeconds, AbilityId, PlacedServerTimestampMs), OwnerActor);
             }
 
             foreach (IDamageable destroyed in pruneBuffer)

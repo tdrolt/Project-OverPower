@@ -88,6 +88,22 @@ namespace Overpower.Arena
         [Range(0f, 1f)] public float stunArcCoreWidth = 0.4f;
         [Tooltip("How brightly the line down the middle of each arc glows in the stun's own electric blue: above 1 it blooms. The blue stays blue however high this goes, because only its blue part grows.")]
         [Min(0f)] public float stunArcCoreGlow = 3f;
+
+        [Header("Grounded")]
+        [Tooltip("How many short electric sparks crackle on the floor round a Grounded player's feet (Shotgun Silviu's Fence). They say: this player cannot use a movement ability right now.")]
+        [Range(1, 6)] public int groundedSparkCount = 4;
+        [Tooltip("How far from the middle of a Grounded player's feet the sparks sit, in metres: a little wider than the body, so they show round it from above.")]
+        [Min(0.1f)] public float groundedSparkRadius = 0.75f;
+        [Tooltip("How high the sparks round a Grounded player's feet jump, in metres. Low keeps them on the floor, apart from the stun's arcs round the body.")]
+        [Min(0f)] public float groundedSparkHeight = 0.12f;
+        [Tooltip("How thick each spark round a Grounded player's feet is, in metres.")]
+        [Min(0.005f)] public float groundedSparkWidth = 0.09f;
+        [Tooltip("How many times a second the sparks round a Grounded player's feet jump to a new shape (from the server clock, so everyone sees the same).")]
+        [Min(1f)] public float groundedSparkRate = 12f;
+        [Tooltip("How brightly the sparks round a Grounded player's feet glow in their electric blue: above 1 they bloom.")]
+        [Min(0f)] public float groundedSparkGlow = 3f;
+        [Tooltip("The short electric clamp heard at a player's feet the moment they become Grounded (not on each restart).")]
+        public AudioClip groundedSound;
         [Tooltip("How long the flash of electric spikes lasts where a Stun Gun bolt strikes a player, in seconds.")]
         [Min(0.01f)] public float stunFlashSeconds = 0.18f;
         [Tooltip("How many electric spikes burst out of the point where a Stun Gun bolt strikes a player.")]
@@ -302,6 +318,18 @@ namespace Overpower.Arena
         [Min(0f)] public float abilityShotGlow = 0.6f;
         [Tooltip("How long the Zip Gun's harpoon is drawn, as a multiple of the width of what it can hit: 1 spans exactly the hit, 1.5 draws it half as long again (it then reads bigger than the hit). Its point always sits at the front of the hit, so it touches a target exactly when it hooks it.")]
         [Range(0.5f, 3f)] public float zipHarpoonSize = 1.5f;
+
+        [Header("Hook")]
+        [Tooltip("Shotgun Silviu's Hook chain, in flight and while it drags the victim in: a row of links. Its colour (the Hook's row in the look table) is put on each chain while playing, so this file is never changed while playing.")]
+        public Material hookChain;
+        [Tooltip("How wide the Hook's chain is drawn, in metres.")]
+        [Min(0.01f)] public float hookChainWidth = 0.26f;
+        [Tooltip("How long one pair of links of the Hook's chain is (one seen flat, one edge-on), in metres. Shorter reads as a finer chain.")]
+        [Min(0.05f)] public float hookLinkLength = 0.42f;
+        [Tooltip("How fast the links run back toward Silviu while the chain drags the victim in, in metres per second. 0 holds them still.")]
+        [Min(0f)] public float hookReelSpeed = 14f;
+        [Tooltip("How long the hook head is drawn, as a multiple of the width of what it can hit: 1 spans exactly the hit. Its point sits at the front of the hit.")]
+        [Range(0.5f, 3f)] public float hookHeadSize = 1.8f;
 
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
