@@ -153,6 +153,11 @@ namespace Overpower.UI
         private RectTransform panelRect;
         private GameObject weaponsPageRoot;
         private GameObject abilitiesPageRoot;
+        private GameObject tabRow;
+        private GameObject abilityColumns;
+
+        /// <summary>The kit version (GameplayConfig has a kit catalogue): the kit owns the gun and the abilities, so the shop sells armour only.</summary>
+        private bool SellsGunsAndAbilities => KitRules.ShopSellsGunsAndAbilities(gameplayConfig != null && gameplayConfig.Kits != null);
         private Image weaponsTabImage;
         private Image abilitiesTabImage;
         private ShopPage shownPage = ShopPage.Weapons;
@@ -329,6 +334,8 @@ namespace Overpower.UI
             // limits, so they pick a build before spawning; a rejoiner keeps what they had.
             if (!BodyRole.IsLocalHuman(photonView) || photonView.Owner == null || photonView.Owner.HasRejoined || !ShopPricing.DominionLive())
                 return;
+            if (!SellsGunsAndAbilities)
+                return; // the kit version: a late joiner picks a kit on the kit screen, there is no gun to pick here
             DominionDirector director = DominionDirector.Instance;
             if (director == null)
                 return;
@@ -1109,7 +1116,7 @@ namespace Overpower.UI
             if (weaponsPageRoot == null || abilitiesPageRoot == null)
                 return;
 
-            pageMemory.Remember(page);
+            pageMemory.Remember(SellsGunsAndAbilities ? page : ShopPage.AbilitiesAndArmor);
             shownPage = pageMemory.Last;
             weaponsPageRoot.SetActive(shownPage == ShopPage.Weapons);
             abilitiesPageRoot.SetActive(shownPage == ShopPage.AbilitiesAndArmor);

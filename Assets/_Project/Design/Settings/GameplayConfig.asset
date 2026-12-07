@@ -27,6 +27,7 @@ MonoBehaviour:
   spawnSlotClearRadius: 1.5
   killHeight: -10
   matchStartCountdownSeconds: 5
+  kits: {fileID: 11400000, guid: d8f8b33453a3f9741857e7d6ab431104, type: 2}
   outOfCombatSeconds: 6
   shopOutOfCombatSeconds: 5
   overheatMax: 130

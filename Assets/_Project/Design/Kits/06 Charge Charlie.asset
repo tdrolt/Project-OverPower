@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
+  m_Name: 06 Charge Charlie
+  m_EditorClassIdentifier: 
+  id: 6
+  displayName: Charge Charlie
+  role: Offensive sniper, scout
+  icon: {fileID: 0}
+  weapon: {fileID: 11400000, guid: 1cc7a1fcf33f46542806a7fbf6a4c310, type: 2}
+  weaponLine: 'Charged shot: hold to charge; on release you fire and hop the way
+    you move.'
+  secondary: {fileID: 11400000, guid: f691ddec9713d8a45aabc56f07dd9dfb, type: 2}
+  secondaryLine: 'Scout drone: click the minimap; after a moment a drone shows that
+    area to your team.'
+  shift: {fileID: 11400000, guid: cda13ec1718a61b4da8f687c6f0d8a04, type: 2}
+  shiftLine: 'Sonic Pulse: knock enemies back; into a wall it stuns, in the open
+    it slows.'
+  ultimate: {fileID: 11400000, guid: f06398ca97ce34d4fa89271c58865d1b, type: 2}
+  ultimateLine: 'Sky beam: a beam from the sky burns a circle; recast to steer it.'
+  playable: 0

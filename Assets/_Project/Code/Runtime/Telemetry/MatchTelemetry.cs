@@ -348,6 +348,8 @@ namespace Overpower.Telemetry
             // doesn't need it: whichever client logged the join has it.
             if (eventName == TelemetryKeys.Join)
                 line.String(TelemetryKeys.Nick, player.NickName ?? "");
+            if (eventName == TelemetryKeys.Join && !(player is BotPlayer))
+                line.Int(TelemetryKeys.Kit, KitClaims.KitOf(player));
             if (player is BotPlayer bot)
             {
                 line.Bool(TelemetryKeys.Bot, true);

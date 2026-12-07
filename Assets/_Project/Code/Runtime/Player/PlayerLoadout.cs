@@ -3,6 +3,7 @@ using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
 using Overpower.Data;
+using Overpower.Match;
 using Overpower.Net;
 using Overpower.UI;
 using Overpower.Weapons;
@@ -48,6 +49,15 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
     // missing or unreadable.
     private int startingWeaponId = LoadoutProperties.Empty;
 
+    // The kit this machine last equipped for its own human player, so a room update that does not change it re-equips nothing.
+    private int appliedKitId = KitRules.NoKit;
+
+    /// <summary>The kit version is on (GameplayConfig has a kit catalogue) and this body is the local human's: bots keep their builds.</summary>
+    private bool TakesKits => gameplayConfig != null && gameplayConfig.Kits != null && BodyRole.IsLocalHuman(photonView);
+
+    /// <summary>The kit the room says this body's player holds, or null (no kit version, a bot, or nothing picked yet).</summary>
+    private KitDefinition HeldKit() => TakesKits ? KitClaims.KitDefinitionOf(photonView.Owner, gameplayConfig.Kits) : null;
+
     private void Awake()
     {
         weaponFiring = GetComponent<WeaponFiring>();
@@ -80,6 +90,7 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
             // A REJOINED player keeps their loadout (D21): the room kept their Player Properties, so this is
             // the late joiner's read, never the starting-kit publish below, which would overwrite what they bought.
             ApplyFromProperties(photonView.Owner.CustomProperties, onlyKeysPresent: false);
+            appliedKitId = KitClaims.KitOf(photonView.Owner);
         }
         else if (photonView.IsMine)
         {
@@ -106,6 +117,9 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
 
             PlayerProps.Set(photonView.Owner, props);
             LogLoadout();
+
+            // A kit already held (picked before this body spawned) replaces the starting loadout at once.
+            FollowHeldKit();
         }
         else if (photonView.Owner != null)
         {
@@ -130,7 +144,7 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
         return abilityRunner != null ? abilityRunner.StartingId(slot) : LoadoutProperties.Empty;
     }
 
-    /// <summary>The fresh start at match-live puts EVERY slot back to the starter kit: the weapon and all
+    /// <summary>The fresh start at match-live puts EVERY slot back to the starter kit (in the kit version: to the held kit): the weapon and all
     /// three ability slots (to StartingAbilityId). The prefab ships every ability slot empty, so the first
     /// pick into Mobility or Attachment is free again, like a brand new player (ShopRules.AbilityPrice).
     /// Armour drops to level 0/0 too: PlayerLifecycle.ResetForMatchStart calls this BEFORE
@@ -143,15 +157,9 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
 
         var props = new Hashtable();
 
-        if (startingWeaponId != LoadoutProperties.Empty && weaponFiring != null && weaponFiring.SetWeapon(startingWeaponId))
-            props[LoadoutProperties.WeaponKey] = startingWeaponId;
-
-        foreach (AbilitySlot slot in AbilitySlots)
-        {
-            int startingId = StartingAbilityId(slot);
-            ApplyAbility(slot, startingId);
-            props[LoadoutProperties.KeyFor(slot)] = EquippedAbilityId(slot);
-        }
+        // The kit version: a held kit is the loadout, its ultimate included (owned from the first second; the meter still fills).
+        // No kit yet (the pick lands a moment after going live, or none is playable): the starter kit, and the kit follows on its echo.
+        EquipKitOrStarter(HeldKit(), props);
 
         if (playerHealth != null)
         {
@@ -161,6 +169,42 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
         }
 
         PlayerProps.Set(photonView.Owner, props);
+        LogLoadout();
+    }
+
+    // ---- kits ------------------------------------------------------------------------------------
+
+    /// <summary>Owner only. Equips a kit's weapon and three abilities here, or the starter kit when kit is null, and adds them to the
+    /// caller's one publish, so every other machine and a late joiner read the kit from the player's properties like any loadout.</summary>
+    private void EquipKitOrStarter(KitDefinition kit, Hashtable props)
+    {
+        int weaponId = kit != null ? kit.WeaponId : startingWeaponId;
+        if (weaponId != LoadoutProperties.Empty && weaponFiring != null && weaponFiring.SetWeapon(weaponId))
+            props[LoadoutProperties.WeaponKey] = weaponId;
+        foreach (AbilitySlot slot in AbilitySlots)
+        {
+            ApplyAbility(slot, kit != null ? kit.AbilityId(slot) : StartingAbilityId(slot));
+            props[LoadoutProperties.KeyFor(slot)] = EquippedAbilityId(slot);
+        }
+        appliedKitId = kit != null ? kit.Id : KitRules.NoKit;
+    }
+
+    /// <summary>The room's kit claims changed (or the body just spawned): equip the kit this player now holds (a pick, a swap in the
+    /// warm-up, the default at the countdown's end, a late joiner's pick). A claim that went away (moved team, became a spectator)
+    /// puts the starter kit back.</summary>
+    private void FollowHeldKit()
+    {
+        if (!TakesKits || !photonView.IsMine)
+            return;
+        KitDefinition kit = HeldKit();
+        if ((kit != null ? kit.Id : KitRules.NoKit) == appliedKitId)
+            return;
+
+        var props = new Hashtable();
+        EquipKitOrStarter(kit, props);
+        PlayerProps.Set(photonView.Owner, props);
+        if (kit != null)
+            Debug.Log($"[KIT] actor={photonView.OwnerActorNr} equipped kit {kit.Id} ({kit.DisplayName})");
         LogLoadout();
     }
 
@@ -298,9 +342,20 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
                   $"isMine={photonView.IsMine}");
     }
 
+    public void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged)
+    {
+        foreach (object key in propertiesThatChanged.Keys)
+        {
+            if (KitRules.TryParseClaimKey(key, out _, out _))
+            {
+                FollowHeldKit();
+                return;
+            }
+        }
+    }
+
     // Unused IInRoomCallbacks members.
     public void OnPlayerEnteredRoom(Player newPlayer) { }
     public void OnPlayerLeftRoom(Player otherPlayer) { }
-    public void OnRoomPropertiesUpdate(Hashtable propertiesThatChanged) { }
     public void OnMasterClientSwitched(Player newMasterClient) { }
 }

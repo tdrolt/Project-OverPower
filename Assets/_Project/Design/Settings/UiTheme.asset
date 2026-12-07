@@ -940,6 +940,41 @@ MonoBehaviour:
   warmupBarButtonText: END WARM-UP
   warmupBarBlockedFormat: '{0} has no player'
   warmupBarCountdownInfo: Everything resets when it goes live
+  kitScreenTitleText: PICK A KIT
+  kitScreenWarmupTimerText: WARM-UP
+  kitScreenLateJoinTimerFormat: PICK WITHIN {0}
+  kitScreenPickInfoText: Pick one kit. Your team cannot take the same kit twice;
+    other teams can.
+  kitScreenHeldFormat: You play {0}. Swap freely until the match starts.
+  kitScreenLockedFormat: You play {0}, locked for the whole match.
+  kitScreenNoneReadyText: 'No kit is ready yet: you keep the starting loadout.'
+  kitScreenTakenFormat: TAKEN BY {0}
+  kitScreenMineText: YOUR KIT
+  kitScreenComingText: COMING SOON
+  kitScreenSlotKeys:
+  - LMB
+  - RMB
+  - SHIFT
+  - SPACE
+  kitScreenChipFormat: "KIT: {0}  \xB7  CHANGE"
+  kitScreenChipNoneText: PICK A KIT
+  kitScreenTopOffset: 250
+  kitScreenCardSize: {x: 400, y: 300}
+  kitScreenCardGap: 15
+  kitScreenColumns: 4
+  kitScreenPadding: {x: 30, y: 18}
+  kitScreenTitleSize: 40
+  kitScreenNameSize: 27
+  kitScreenRoleSize: 18
+  kitScreenLineSize: 15
+  kitScreenKeyWidth: 68
+  kitScreenIconSize: 60
+  kitScreenCardColor: {r: 0.149, g: 0.161, b: 0.196, a: 1}
+  kitScreenMineColor: {r: 0.42, g: 0.247, b: 0.749, a: 1}
+  kitScreenGreyAlpha: 0.4
+  kitScreenBorderWidth: 1.5
+  kitScreenTickPulse: 1.3
+  kitScreenChipSize: {x: 360, y: 54}
   chatPanelAlpha: 0.38
   chatPanelSize: {x: 630, y: 360}
   chatPanelMargin: {x: 72, y: 54}

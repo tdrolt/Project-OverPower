@@ -99,6 +99,13 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float matchStartCountdownSeconds = 5f;
         public float MatchStartCountdownSeconds => matchStartCountdownSeconds;
 
+        [Header("Kits")]
+        [Tooltip("The kit version's kits and pick timing. Set = the kit version: players pick a kit in the warm-up, the host's start " +
+                 "runs the kit catalogue's Pick seconds instead of the countdown above, and the shop sells armour only. Empty = the old " +
+                 "free-buy shop with the countdown above.")]
+        [SerializeField] private KitCatalogue kits;
+        public KitCatalogue Kits => kits;
+
         [Header("Combat state")]
         [Tooltip("Seconds you must go without dealing or taking any damage before you count as " +
                  "out of combat. Three separate systems read this one timer: armor begins " +

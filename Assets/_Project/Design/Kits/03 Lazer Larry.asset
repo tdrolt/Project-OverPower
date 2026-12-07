@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
+  m_Name: 03 Lazer Larry
+  m_EditorClassIdentifier: 
+  id: 3
+  displayName: Lazer Larry
+  role: Defensive sniper
+  icon: {fileID: 0}
+  weapon: {fileID: 11400000, guid: c43b3d099d51da145806adeaa5733630, type: 2}
+  weaponLine: 'Mark laser: marks and cashes in; stand still 1.5 s and it shoots through
+    walls.'
+  secondary: {fileID: 11400000, guid: f691ddec9713d8a45aabc56f07dd9dfb, type: 2}
+  secondaryLine: 'Scope: hold to see and shoot further down a tighter cone.'
+  shift: {fileID: 11400000, guid: a4dc0d20b786da349a8d729d4a14a3a1, type: 2}
+  shiftLine: 'Trap: toss a trap that holds the first enemy on it and shows them to
+    your team.'
+  ultimate: {fileID: 11400000, guid: f06398ca97ce34d4fa89271c58865d1b, type: 2}
+  ultimateLine: 'Motion Sight: enemies moving near you are outlined through walls
+    for your team.'
+  playable: 0

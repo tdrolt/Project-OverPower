@@ -47,6 +47,7 @@ namespace Overpower.UI
         private ModeInfoPanel modeInfo;
         private HowToPlayPanel howToPlay;
         private WarmupBar warmupBar;
+        private KitScreen kitScreen;
 
         private Screen current = Screen.Name;
         private bool enterListWhenConnected;
@@ -65,6 +66,7 @@ namespace Overpower.UI
         public ModeInfoPanel ModeInfo => modeInfo;
         public HowToPlayPanel HowToPlay => howToPlay;
         public WarmupBar Warmup => warmupBar;
+        public KitScreen Kits => kitScreen;
 
         /// <summary>The name in the box (what Find a lobby would use).</summary>
         public string TypedName => nameInput != null ? nameInput.text : "";
@@ -91,6 +93,7 @@ namespace Overpower.UI
             create = CreateLobbyPanel.Create(canvas.transform, kit, roomManager);
             room = LobbyRoomPanel.Create(canvas.transform, kit, roomManager);
             warmupBar = WarmupBar.Create(canvas.transform, kit);
+            kitScreen = KitScreen.Create(canvas.transform, kit);
             modeInfo = ModeInfoPanel.Create(canvas.transform, kit);
             howToPlay = HowToPlayPanel.Create(canvas.transform, kit);
 

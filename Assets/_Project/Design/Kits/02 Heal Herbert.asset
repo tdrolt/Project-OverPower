@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
+  m_Name: 02 Heal Herbert
+  m_EditorClassIdentifier: 
+  id: 2
+  displayName: Heal Herbert
+  role: Support
+  icon: {fileID: 0}
+  weapon: {fileID: 11400000, guid: 27983484f42c6eb409acf1c5d0d8e823, type: 2}
+  weaponLine: 'SMG: fast, light, less accurate.'
+  secondary: {fileID: 11400000, guid: b816fdb581ae1c7478158614e4501c67, type: 2}
+  secondaryLine: 'Dome: throw a bubble that pushes enemies out; shots crawl through
+    its wall.'
+  shift: {fileID: 11400000, guid: 6fe3d4b091b7faf47b861df9dbb7fb82, type: 2}
+  shiftLine: 'Sprint: run faster at the cost of heat.'
+  ultimate: {fileID: 11400000, guid: b29e4ff381e327c45997b558263bb6b1, type: 2}
+  ultimateLine: 'Heal Zone: a healing aura that follows you and heals your team inside
+    it.'
+  playable: 0

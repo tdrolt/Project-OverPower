@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
+  m_Name: 07 Missile Marcel
+  m_EditorClassIdentifier: 
+  id: 7
+  displayName: Missile Marcel
+  role: Long range, artillery and control
+  icon: {fileID: 0}
+  weapon: {fileID: 11400000, guid: 85ac3ad0d95bfab43b34c74c383d3b62, type: 2}
+  weaponLine: 'Guided rocket: faster, stronger and wider the further it flies; press
+    again to send it to the cursor.'
+  secondary: {fileID: 11400000, guid: 0ae70cae337abde4fae081583b04bb8f, type: 2}
+  secondaryLine: 'Link: mark two things; if both land they are pulled together and
+    stunned.'
+  shift: {fileID: 11400000, guid: 4641354ad41ac4846aa078660734338a, type: 2}
+  shiftLine: 'Blink: teleport at once to your cursor, through walls.'
+  ultimate: {fileID: 11400000, guid: 024753a0f5459e2488a760bd92b90611, type: 2}
+  ultimateLine: 'Shield: get hit right after the cast and you are invulnerable for
+    a few seconds.'
+  playable: 0

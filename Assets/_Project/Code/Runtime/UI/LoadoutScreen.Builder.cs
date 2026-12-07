@@ -383,6 +383,7 @@ namespace Overpower.UI
 
             GameObject columns = new GameObject("Ability Columns", typeof(RectTransform));
             columns.transform.SetParent(page, false);
+            abilityColumns = columns;
             HorizontalLayoutGroup columnsLayout = columns.AddComponent<HorizontalLayoutGroup>();
             columnsLayout.spacing = theme.loadoutAbilityColumnGap;
             columnsLayout.childAlignment = TextAnchor.UpperCenter;
@@ -565,6 +566,13 @@ namespace Overpower.UI
             BuildArmorSection(abilitiesPageRoot.transform);
             BuildAbilitiesUi(abilitiesPageRoot.transform);
 
+            // The kit version: the armour page alone, no tabs, no ability cards (the kit owns the gun and the abilities).
+            if (!SellsGunsAndAbilities)
+            {
+                tabRow.SetActive(false);
+                if (abilityColumns != null) abilityColumns.SetActive(false);
+            }
+
             ShowPage(pageMemory.Last);
             FitPanelToCanvas();
         }
@@ -592,6 +600,7 @@ namespace Overpower.UI
         {
             GameObject row = new GameObject("Tab Row", typeof(RectTransform));
             row.transform.SetParent(parent, false);
+            tabRow = row;
             HorizontalLayoutGroup layout = row.AddComponent<HorizontalLayoutGroup>();
             layout.spacing = theme.loadoutNodeSpacing;
             layout.childAlignment = TextAnchor.MiddleLeft;

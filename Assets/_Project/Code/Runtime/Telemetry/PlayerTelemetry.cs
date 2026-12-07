@@ -1018,6 +1018,7 @@ namespace Overpower.Telemetry
             line.Bool(TelemetryKeys.UnderAttackSpawn, !freshStart && lifecycle != null && lifecycle.LastRespawnWasUnderAttackSpawn);
             if (freshStart)
                 line.Bool(TelemetryKeys.Fresh, true);
+            WriteKit();
             Emit();
         }
 
@@ -1071,6 +1072,13 @@ namespace Overpower.Telemetry
             line.Int(useDeathKeys ? TelemetryKeys.LoadoutUltimate : TelemetryKeys.Ultimate, ultimateId);
             line.Int(TelemetryKeys.AbsorbLevel, playerHealth != null ? playerHealth.AbsorbLevel : 0);
             line.Int(TelemetryKeys.RechargeLevel, playerHealth != null ? playerHealth.RechargeLevel : 0);
+            WriteKit();
+        }
+
+        private void WriteKit()
+        {
+            if (botActor == 0)
+                line.Int(TelemetryKeys.Kit, KitClaims.KitOf(photonView.Owner));
         }
     }
 }

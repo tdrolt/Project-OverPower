@@ -212,6 +212,9 @@ namespace Overpower.Telemetry
         public const string LoadoutAttachment = "leq";
         public const string LoadoutMobility = "lmob";
         public const string LoadoutUltimate = "lult";
+        /// <summary>The kit version: the id of the kit the player holds (KitDefinition.Id, -1 = none yet), on `join`, `respawn`, `sample`
+        /// and `death`, so a match log says who played which kit. Bots take no kit and write none.</summary>
+        public const string Kit = "kit";
         /// <summary>A short string state reused by every event that needs one: overheat's "silenced"/"recovered", capture's
         /// "started"/"paused"/"resumed"/"completed"/"drainStarted"/"neutralised"/"drainPaused", overpower's "triggered"/"ended" (Reason
         /// "distance"/"death" alongside "ended"), underAttack's "start"/"end". The exact strings are each hook's own choice, not

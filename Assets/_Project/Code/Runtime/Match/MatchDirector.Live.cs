@@ -69,8 +69,7 @@ namespace Overpower.Match
         /// sourced here from CountdownConfig() (the same getter StartCountdown uses: this player's own body's
         /// GameplayConfig, else the RoomManager's, so a spectator seat has it too - it needs no server clock).</summary>
         public int CountdownSecondsShown =>
-            MatchStartRules.CountdownSecondsShown(PhotonNetwork.ServerTimestamp, LiveAtMs,
-                CountdownConfig()?.MatchStartCountdownSeconds ?? 0f);
+            MatchStartRules.CountdownSecondsShown(PhotonNetwork.ServerTimestamp, LiveAtMs, CountdownSeconds(CountdownConfig()));
 
         /// <summary>The teams fixed into the match (Decision 4), ascending - empty before the countdown starts.</summary>
         public int[] TeamsInMatch =>
@@ -265,7 +264,7 @@ namespace Overpower.Match
                 return;
             }
 
-            int liveAt = MatchStartRules.CountdownEndsAt(PhotonNetwork.ServerTimestamp, config.MatchStartCountdownSeconds);
+            int liveAt = MatchStartRules.CountdownEndsAt(PhotonNetwork.ServerTimestamp, CountdownSeconds(config));
             var props = new Hashtable { { TeamsInMatchKey, teams }, { LiveAtKey, liveAt } };
             // Check-and-set on the ABSENT key AND the mode THIS master saw (as MatchTelemetry's identity claim) - two
             // masters racing across a switch still can't both start a countdown, and the teams still can't be fixed
@@ -372,6 +371,12 @@ namespace Overpower.Match
             return countMembersScratch;
         }
 
+        /// <summary>The host-start countdown's length: the kit catalogue's Pick seconds in the kit version (kits can still change
+        /// during it), else the old match-start countdown. 0 without a config.</summary>
+        public static float CountdownSeconds(GameplayConfig config) =>
+            config == null ? 0f
+                : KitRules.CountdownSeconds(config.Kits != null, config.Kits != null ? config.Kits.PickSeconds : 0f, config.MatchStartCountdownSeconds);
+
         /// <summary>The countdown length (Decision 22, R15) is only ever read through the master's own player -
         /// MatchDirector has no serialized fields (BuildingManager.Awake adds it at runtime), so this is the one
         /// place that asks. Null while the master's own player has not spawned yet; StartCountdown's caller
@@ -386,7 +391,7 @@ namespace Overpower.Match
 
         /// <summary>The countdown length's config: the master's own body's, else the RoomManager's (a host on a spectator
         /// seat has no body, and every spectator's "Match starts in N" fallback needs one too).</summary>
-        private static GameplayConfig CountdownConfig() =>
+        public static GameplayConfig CountdownConfig() =>
             LocalPlayerConfig() ?? Rooms()?.Config;
 
         private static RoomManager cachedRooms;

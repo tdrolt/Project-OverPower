@@ -67,7 +67,7 @@ namespace Overpower.UI
                 return;
             bool shopOpenNow = LoadoutScreen.IsOpen;
             bool chatOpenNow = PhotonChat.IsOpen;
-            bool pageOpenNow = Overpower.UI.LobbyOverlayPanel.AnyPageOpen; // How to play / mode info close themselves on Escape
+            bool pageOpenNow = Overpower.UI.LobbyOverlayPanel.AnyPageOpen || KitScreen.IsOpen; // these pages close themselves on Escape
             bool escapePressed = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
 
             if (!visible)

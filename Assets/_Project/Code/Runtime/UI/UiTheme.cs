@@ -2196,6 +2196,68 @@ namespace Overpower.UI
         [Tooltip("The second line of the countdown.")]
         public string warmupBarCountdownInfo = "Everything resets when it goes live";
 
+        [Header("Kit screen")]
+        [Tooltip("The heading of the kit screen.")]
+        public string kitScreenTitleText = "PICK A KIT";
+        [Tooltip("The kit screen's timer line in the warm-up, before the host starts the match.")]
+        public string kitScreenWarmupTimerText = "WARM-UP";
+        [Tooltip("The kit screen's timer line while a late joiner picks: {0} is the whole seconds left before they get the first free kit.")]
+        public string kitScreenLateJoinTimerFormat = "PICK WITHIN {0}";
+        [Tooltip("The line under the heading while the player has no kit.")]
+        public string kitScreenPickInfoText = "Pick one kit. Your team cannot take the same kit twice; other teams can.";
+        [Tooltip("The line under the heading once the player holds a kit before the match: {0} is the kit's name.")]
+        public string kitScreenHeldFormat = "You play {0}. Swap freely until the match starts.";
+        [Tooltip("The line under the heading once the match is live: {0} is the kit's name.")]
+        public string kitScreenLockedFormat = "You play {0}, locked for the whole match.";
+        [Tooltip("The line under the heading while no kit can be picked yet: the player keeps the starting loadout.")]
+        public string kitScreenNoneReadyText = "No kit is ready yet: you keep the starting loadout.";
+        [Tooltip("On a kit a teammate holds: {0} is the teammate's name.")]
+        public string kitScreenTakenFormat = "TAKEN BY {0}";
+        [Tooltip("On the kit this player holds.")]
+        public string kitScreenMineText = "YOUR KIT";
+        [Tooltip("On a kit that is not built yet and cannot be picked.")]
+        public string kitScreenComingText = "COMING SOON";
+        [Tooltip("The key names in front of the four ability lines: left click, right click, Shift, Space.")]
+        public string[] kitScreenSlotKeys = { "LMB", "RMB", "SHIFT", "SPACE" };
+        [Tooltip("The button that opens the kit screen while it is closed: {0} is the held kit's name.")]
+        public string kitScreenChipFormat = "KIT: {0}  \u00b7  CHANGE";
+        [Tooltip("The same button while the player has no kit.")]
+        public string kitScreenChipNoneText = "PICK A KIT";
+        [Tooltip("Gap from the top of the screen to the top of the kit screen and of its button, in reference pixels: below the warm-up bar, so End warm-up stays clickable.")]
+        public float kitScreenTopOffset = 250f;
+        [Tooltip("Size of one kit card, in reference pixels.")]
+        public Vector2 kitScreenCardSize = new Vector2(400f, 300f);
+        [Tooltip("Space between the kit cards, in reference pixels.")]
+        public float kitScreenCardGap = 15f;
+        [Tooltip("How many kit cards stand in one row.")]
+        public int kitScreenColumns = 4;
+        [Tooltip("Empty space inside the kit screen's panel and inside each card, in reference pixels.")]
+        public Vector2 kitScreenPadding = new Vector2(30f, 18f);
+        [Tooltip("Text size of the kit screen's heading and timer, in reference pixels.")]
+        public float kitScreenTitleSize = 40f;
+        [Tooltip("Text size of a kit's name, in reference pixels.")]
+        public float kitScreenNameSize = 27f;
+        [Tooltip("Text size of a kit's role and of the line under the heading, in reference pixels.")]
+        public float kitScreenRoleSize = 18f;
+        [Tooltip("Text size of the four ability lines on a card, in reference pixels.")]
+        public float kitScreenLineSize = 15f;
+        [Tooltip("Width of the key name column (LMB, RMB...) on a card, in reference pixels.")]
+        public float kitScreenKeyWidth = 68f;
+        [Tooltip("Size of the kit's picture on its card, in reference pixels.")]
+        public float kitScreenIconSize = 60f;
+        [Tooltip("Fill of a kit card.")]
+        public Color kitScreenCardColor = new Color(0.149f, 0.161f, 0.196f, 1f);
+        [Tooltip("Outline of the kit this player holds.")]
+        public Color kitScreenMineColor = new Color(0.42f, 0.247f, 0.749f, 1f);
+        [Tooltip("How see-through a kit a teammate holds, or a kit still coming, is drawn: 1 = as solid as a free kit, lower = greyer.")]
+        public float kitScreenGreyAlpha = 0.4f;
+        [Tooltip("Thickness of a card's outline, in reference pixels; the held kit's is twice this.")]
+        public float kitScreenBorderWidth = 1.5f;
+        [Tooltip("How big the timer's number pops each second while it ticks (the last seconds): 1.3 = 30% bigger at the start of each second.")]
+        public float kitScreenTickPulse = 1.3f;
+        [Tooltip("Size of the button that opens the kit screen while it is closed, in reference pixels.")]
+        public Vector2 kitScreenChipSize = new Vector2(360f, 54f);
+
         [Header("Chat")]
         [Tooltip("How see-through the dark chat panel is: 0 = invisible, 1 = solid. Board 7A: about 0.38.")]
         [Range(0f, 1f)] public float chatPanelAlpha = 0.38f;

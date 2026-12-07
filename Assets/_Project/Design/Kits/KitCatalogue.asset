@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17c9cd4686398a84ea4fd16a5721c768, type: 3}
+  m_Name: KitCatalogue
+  m_EditorClassIdentifier: 
+  kits:
+  - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
+  - {fileID: 11400000, guid: 5a2a78274577ab7438b55a34d4b79ca3, type: 2}
+  - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
+  - {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
+  - {fileID: 11400000, guid: da6ba0b191d3fee46baaaad40221d8c5, type: 2}
+  - {fileID: 11400000, guid: 8dc332cb5ffb33c4db6a033e5bd948fe, type: 2}
+  - {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
+  - {fileID: 11400000, guid: b7d943cefb1b0a74f92d9f346da47972, type: 2}
+  pickSeconds: 15
+  tickSeconds: 5
