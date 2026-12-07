@@ -20,35 +20,35 @@ MonoBehaviour:
     centre: {x: 0, y: -16}
     size: {x: 24.833334, y: 0.8333333}
   - name: Hall Stub Top Left
-    centre: {x: -12, y: 13.25}
-    size: {x: 0.8333333, y: 4.6666665}
+    centre: {x: -12, y: 13.791667}
+    size: {x: 0.8333333, y: 3.5833333}
   - name: Hall Stub Bottom Left
-    centre: {x: -12, y: -13.25}
-    size: {x: 0.8333333, y: 4.6666665}
+    centre: {x: -12, y: -13.791667}
+    size: {x: 0.8333333, y: 3.5833333}
   - name: Hall Stub Top Right
-    centre: {x: 12, y: 13.25}
-    size: {x: 0.8333333, y: 4.6666665}
+    centre: {x: 12, y: 13.791667}
+    size: {x: 0.8333333, y: 3.5833333}
   - name: Hall Stub Bottom Right
-    centre: {x: 12, y: -13.25}
-    size: {x: 0.8333333, y: 4.6666665}
+    centre: {x: 12, y: -13.791667}
+    size: {x: 0.8333333, y: 3.5833333}
   - name: Pocket Wall Left Top
-    centre: {x: -25.5, y: 10.5}
+    centre: {x: -25.5, y: 11.583333}
     size: {x: 27.833334, y: 0.8333333}
   - name: Pocket Wall Left Bottom
-    centre: {x: -25.5, y: -10.5}
+    centre: {x: -25.5, y: -11.583333}
     size: {x: 27.833334, y: 0.8333333}
   - name: Pocket Wall Left End
     centre: {x: -39, y: -0}
-    size: {x: 0.8333333, y: 20.166666}
+    size: {x: 0.8333333, y: 22.333334}
   - name: Pocket Wall Right Top
-    centre: {x: 25.5, y: 10.5}
+    centre: {x: 25.5, y: 11.583333}
     size: {x: 27.833334, y: 0.8333333}
   - name: Pocket Wall Right Bottom
-    centre: {x: 25.5, y: -10.5}
+    centre: {x: 25.5, y: -11.583333}
     size: {x: 27.833334, y: 0.8333333}
   - name: Pocket Wall Right End
     centre: {x: 39, y: -0}
-    size: {x: 0.8333333, y: 20.166666}
+    size: {x: 0.8333333, y: 22.333334}
   - name: H Wall Left
     centre: {x: -8.5, y: -0}
     size: {x: 0.8333333, y: 10}
@@ -72,14 +72,14 @@ MonoBehaviour:
     centre: {x: 0, y: -1.625}
     size: {x: 0.5, y: 2.75}
   boxes:
-  - {x: -22, y: 6}
+  - {x: -22, y: 7.0833335}
   - {x: -22, y: -0}
-  - {x: -22, y: -6}
+  - {x: -22, y: -7.0833335}
   - {x: -16.5, y: 3}
   - {x: -16.5, y: -3}
-  - {x: 22, y: 6}
+  - {x: 22, y: 7.0833335}
   - {x: 22, y: -0}
-  - {x: 22, y: -6}
+  - {x: 22, y: -7.0833335}
   - {x: 16.5, y: 3}
   - {x: 16.5, y: -3}
   boxSizeMetres: 2.5
@@ -97,27 +97,27 @@ MonoBehaviour:
     towerCentre: {x: -31, y: -0}
     spawnPoint: {x: -28, y: 0}
     healCentre: {x: -31.125, y: -0}
-    healSize: {x: 15.75, y: 21}
+    healSize: {x: 15.75, y: 23.166666}
   - team: 0
     towerCentre: {x: 31, y: -0}
     spawnPoint: {x: 28, y: 0}
     healCentre: {x: 31.125, y: -0}
-    healSize: {x: 15.75, y: 21}
+    healSize: {x: 15.75, y: 23.166666}
   spawnToSpawnMetres: 56
   spawnSideOffsetMetres: 2
   outline:
   - {x: -11.583333, y: 15.583333}
   - {x: 11.583333, y: 15.583333}
-  - {x: 11.583333, y: 10.083333}
-  - {x: 38.583332, y: 10.083333}
-  - {x: 38.583332, y: -10.083333}
-  - {x: 11.583333, y: -10.083333}
+  - {x: 11.583333, y: 11.166667}
+  - {x: 38.583332, y: 11.166667}
+  - {x: 38.583332, y: -11.166667}
+  - {x: 11.583333, y: -11.166667}
   - {x: 11.583333, y: -15.583333}
   - {x: -11.583333, y: -15.583333}
-  - {x: -11.583333, y: -10.083333}
-  - {x: -38.583332, y: -10.083333}
-  - {x: -38.583332, y: 10.083333}
-  - {x: -11.583333, y: 10.083333}
+  - {x: -11.583333, y: -11.166667}
+  - {x: -38.583332, y: -11.166667}
+  - {x: -38.583332, y: 11.166667}
+  - {x: -11.583333, y: 11.166667}
   floorSize: {x: 96, y: 56}
   minimapMarginMetres: 4
   barrierHeightMetres: 1

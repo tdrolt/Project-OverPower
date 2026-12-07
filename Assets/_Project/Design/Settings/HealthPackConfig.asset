@@ -53,7 +53,7 @@ MonoBehaviour:
   ultimateLabelFullText: ULTIMATE FULL
   ultimateLabelReturningFormat: BACK IN {0}
   ultimatePopShown: 1
-  ultimatePopFormat: "+{0}% ULTIMATE"
+  ultimatePopFormat: +{0}% ULTIMATE
   ultimatePopSeconds: 1.4
   ultimatePopRiseMetres: 2.2
   ultimatePopFontSize: 8
@@ -61,9 +61,9 @@ MonoBehaviour:
   - sceneName: Game Scene
     healAmount: 50
     ultimateSpots:
-    - {x: 65.05, y: 43.79}
-    - {x: 56.79, y: 58.13}
-    - {x: 73.31, y: 58.13}
+    - {x: 65.05, y: 42.74}
+    - {x: 55.88168, y: 58.65674}
+    - {x: 74.218315, y: 58.65674}
     healthSpots: []
   - sceneName: Dominion 2v2
     healAmount: 25

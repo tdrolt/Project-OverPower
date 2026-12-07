@@ -15,37 +15,37 @@ MonoBehaviour:
   pieces:
   - name: House_06L (4)
     kind: 0
-    centre: {x: 85.35736, y: 2.773521, z: 72.77114}
+    centre: {x: 87.44448, y: 2.773521, z: 73.97614}
     yawDegrees: 58.41552
     size: {x: 2.6092231, y: 5.7285337, z: 7.1808767}
   - name: House_06L (6)
     kind: 0
-    centre: {x: 44.246147, y: 2.694683, z: 71.919174}
+    centre: {x: 42.159027, y: 2.694683, z: 73.124176}
     yawDegrees: 298.9656
     size: {x: 2.6092224, y: 5.7285357, z: 7.1808753}
   - name: House_03 (2)
     kind: 0
-    centre: {x: 74.401245, y: 1.3000016, z: 77.89627}
+    centre: {x: 74.901245, y: 1.3000016, z: 79.83627}
     yawDegrees: 61.2292
     size: {x: 8.450748, y: 2.8000083, z: 5.3268147}
   - name: House_03 (4)
     kind: 0
-    centre: {x: 55.301132, y: 1.3000064, z: 77.70094}
+    centre: {x: 54.801132, y: 1.3000064, z: 79.640945}
     yawDegrees: 299.60715
     size: {x: 8.4507475, y: 2.8000083, z: 5.326815}
   - name: Corner Block Square
     kind: 0
-    centre: {x: 65.05, y: 3.5000048, z: 66.22118}
+    centre: {x: 65.05, y: 3.5000048, z: 67.25118}
     yawDegrees: 315
     size: {x: 5.5507407, y: 7.0000095, z: 5.5507407}
   - name: Corner Block Right Arm
     kind: 0
-    centre: {x: 68.65624, y: 3.5000048, z: 69.82742}
+    centre: {x: 68.65624, y: 3.5000048, z: 70.85742}
     yawDegrees: 315
     size: {x: 4.64926, y: 7.0000095, z: 5.5507407}
   - name: Corner Block Left Arm
     kind: 0
-    centre: {x: 61.44376, y: 3.5000048, z: 69.82743}
+    centre: {x: 61.44376, y: 3.5000048, z: 70.85743}
     yawDegrees: 315
     size: {x: 5.5507407, y: 7.0000095, z: 4.64926}
   - name: Cover Crate Defender Front
@@ -70,22 +70,22 @@ MonoBehaviour:
     size: {x: 2.063483, y: 2.6195798, z: 2.0569067}
   - name: Cover Crate Attacker Left
     kind: 0
-    centre: {x: 58.818256, y: 1.3096044, z: 90.98971}
+    centre: {x: 56.731136, y: 1.3096044, z: 92.19471}
     yawDegrees: 0
     size: {x: 2.063483, y: 2.6195798, z: 2.0569067}
   - name: Cover Crate Attacker Right
     kind: 0
-    centre: {x: 71.21826, y: 1.3096044, z: 90.98971}
+    centre: {x: 73.30538, y: 1.3096044, z: 92.19471}
     yawDegrees: 0
     size: {x: 2.063483, y: 2.6195798, z: 2.0569067}
   - name: Jersey Barrier (Zone 4 recess)
     kind: 1
-    centre: {x: 91.20298, y: 0, z: 68.99132}
+    centre: {x: 93.2901, y: 0, z: 70.19632}
     yawDegrees: 239.9998
     size: {x: 10.181736, y: 1, z: 0.6}
   - name: Centre - Tier III wall (zone 4)
     kind: 0
-    centre: {x: 75.026, y: 2.518, z: 59.1}
+    centre: {x: 75.935326, y: 2.518, z: 59.625}
     yawDegrees: 240
     size: {x: 12, y: 7.036, z: 0.724}
   wallMaterial: {fileID: 2100000, guid: 0ddd8131a35b6b94aa03ab4a047f0576, type: 2}
@@ -106,7 +106,7 @@ MonoBehaviour:
   phaseTwoRecessPlankSize: {x: 2.609, y: 5.729, z: 7.181}
   phaseTwoRecessPlankSpacing: 6.18
   phaseTwoRecessPlankInFront: 3
-  healthPackPoint: {x: 92.67, y: 0, z: 69.84}
+  healthPackPoint: {x: 94.75712, y: 0, z: 71.045}
   spawnSlotOffsets:
   - {x: -2, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}

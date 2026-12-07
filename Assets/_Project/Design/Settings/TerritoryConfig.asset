@@ -35,7 +35,7 @@ MonoBehaviour:
     teamGoldPerSecond: 8
     captureBounty: 1200
     healthRegenPerSecond: 0
-    captureRadius: 8
+    captureRadius: 8.8
     decaySeconds: 5
   playersPerTeam: 3
   bountyHoldSeconds: 90
