@@ -351,8 +351,8 @@ namespace Overpower.Data
         [SerializeField] private float elementShotRange = 0f;
         public float ElementShotRange => elementShotRange;
 
-        [Tooltip("The shot he fires near a Fire totem (its own weapon asset, found by its id). Empty = his plain shot there too. The fire " +
-                 "pace and heat stay this gun's.")]
+        [Tooltip("The shot he fires near a Fire totem (its own weapon asset, found by its id). Empty = his plain shot there too. An element " +
+                 "shot fires at its own pace and heat (its Fire Interval and Overheat Per Shot), not this gun's.")]
         [SerializeField] private WeaponDefinition fireElementShot;
 
         [Tooltip("The shot he fires near an Earth totem. Empty = his plain shot there too.")]
@@ -370,6 +370,13 @@ namespace Overpower.Data
                                   : null;
             return shot != null ? shot : this;
         }
+
+        /// <summary>Whose Fire Interval and Overheat Per Shot a pull of <paramref name="fired"/> spends: its own for Bruno's Full Auto form
+        /// and Tobias's element shots, this held gun's for anything else (Larry's through-walls Mark keeps his gun's pace).</summary>
+        public WeaponDefinition PacedBy(WeaponDefinition fired) =>
+            fired != null && (fired == fullAutoForm || fired == fireElementShot || fired == earthElementShot || fired == iceElementShot)
+                ? fired
+                : this;
 
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +

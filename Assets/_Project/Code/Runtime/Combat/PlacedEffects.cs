@@ -42,6 +42,15 @@ namespace Overpower.Combat
         public static StatusEffectSpec TotemBarrier(float duration, float share, int abilityId, int placedMs) =>
             new StatusEffectSpec { kind = StatusKind.Barrier, duration = duration, magnitude = share, abilityId = abilityId, effectPlacedMs = placedMs };
 
+        /// <summary>A flame pillar of Tobias's Fire ultimate sweeping an enemy: a touch (it uses up an Ice barrier like a hit); it remembers
+        /// when the ultimate was cast.</summary>
+        public static DamageInfo TotemPillar(float amount, int actor, int team, Vector3 at, int abilityId, int castMs) =>
+            new DamageInfo(amount, actor, team, -1, DamageSource.Contact, false, at, abilityId, effectPlacedMs: castMs);
+
+        /// <summary>Tobias's Earth ultimate throwing an enemy up: a stun they can still be hit through.</summary>
+        public static StatusEffectSpec TotemThrow(float duration, int abilityId, int castMs) =>
+            new StatusEffectSpec { kind = StatusKind.Stun, duration = duration, abilityId = abilityId, effectPlacedMs = castMs };
+
         public static DamageInfo StatusBurn(float amount, int actor, int team, Vector3 at, int abilityId, int appliedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: appliedMs);
 

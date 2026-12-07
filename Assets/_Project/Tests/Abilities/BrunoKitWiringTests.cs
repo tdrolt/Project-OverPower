@@ -29,7 +29,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(WeaponFiring), "get_WeaponForNextShot", Of(typeof(FullAutoRule), nameof(FullAutoRule.FiresForm))));
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_WeaponForNextShot", Getter(typeof(WeaponFiring), nameof(WeaponFiring.FullAutoRunning))));
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_FullAutoRunning", Of(typeof(FullAutoRule), nameof(FullAutoRule.Running))));
-            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Getter(typeof(WeaponDefinition), nameof(WeaponDefinition.FullAutoForm))), "paced and heated by the form");
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Of(typeof(WeaponDefinition), nameof(WeaponDefinition.PacedBy))), "paced and heated by the form");
         }
 
         [Test]

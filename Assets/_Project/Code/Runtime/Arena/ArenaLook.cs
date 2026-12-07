@@ -581,6 +581,32 @@ namespace Overpower.Arena
         public AudioClip barrierBreakSound;
         [Tooltip("Heard where the air totem appears beside him.")]
         public AudioClip airTotemSound;
+        [Tooltip("How big the element shape spinning round his element shots is, in metres across.")]
+        [Min(0.05f)] public float elementShotShapeSize = 0.6f;
+        [Tooltip("How thick the element shape round his element shots is drawn, in metres.")]
+        [Min(0.01f)] public float elementShotLineWidth = 0.07f;
+        [Tooltip("How fast that shape spins, in degrees a second.")]
+        public float elementShotSpin = 540f;
+        [Tooltip("How thick the glowing line down the middle of each flame pillar (the Fire ultimate) is, in metres.")]
+        [Min(0.01f)] public float totemPillarWidth = 0.22f;
+        [Tooltip("How high above the floor that line runs, in metres.")]
+        [Min(0f)] public float totemPillarHeight = 0.7f;
+        [Tooltip("How thick the flames along each pillar are: 1 as thick as Firebob's trail.")]
+        [Range(0f, 1f)] public float totemPillarFlames = 0.8f;
+        [Tooltip("How high an enemy's body is thrown by the Earth ultimate, in metres (look only: their hitbox stays, so they can still be hit).")]
+        [Min(0f)] public float earthThrowHeight = 1.3f;
+        [Tooltip("How long the Earth ultimate's shock ring takes to race out to its edge, in seconds.")]
+        [Min(0.05f)] public float earthShockSeconds = 0.35f;
+        [Tooltip("How many ice shapes stand round the edge of the Ice ultimate's ward.")]
+        [Range(0, 16)] public int iceWardShapes = 8;
+        [Tooltip("How tall the ice shapes round the ward stand, in metres.")]
+        [Min(0.1f)] public float iceWardShapeSize = 1.1f;
+        [Tooltip("Heard at the totem when the Fire ultimate lights its pillars.")]
+        public AudioClip totemPillarsSound;
+        [Tooltip("Heard at the totem when the Earth ultimate throws enemies up.")]
+        public AudioClip totemEarthThrowSound;
+        [Tooltip("Heard at the totem when the Ice ultimate raises its ward.")]
+        public AudioClip totemIceWardSound;
 
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]

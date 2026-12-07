@@ -105,14 +105,106 @@ namespace Overpower.Tests
             Assert.IsTrue(MatchPropertyReset.Build().ContainsKey(BarrierProperty.Key), "a new match starts with no barriers");
         }
 
+        // ---- part two: the element shots and the ultimate ---------------------------------------------------
+
+        [Test]
+        public void AnElementShotPacesAndHeatsByItsOwnNumbers()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Of(typeof(WeaponDefinition), nameof(WeaponDefinition.PacedBy))));
+        }
+
+        [Test]
+        public void TheBoulderArcsAndBouncesByTheRule()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BoulderLob), "LateUpdate", Of(typeof(BoulderRule), nameof(BoulderRule.ArcHeight))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BoulderLob), "Bounce", Of(typeof(BoulderRule), nameof(BoulderRule.BouncePoint))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BoulderLob), nameof(BoulderLob.OnExpired), Of(typeof(BoulderLob), "Bounce")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BoulderLob), nameof(BoulderLob.OnSpawned), Of(typeof(ProjectileContext), nameof(ProjectileContext.SetDamageMultiplier))),
+                          "the bounce deals its share");
+        }
+
+        [Test]
+        public void TheUltimateIsCastOnlyWithATotemOutAndHoldsItForItsLength()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), "get_IsReady", Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.CanCast))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(TotemBurstAbility), nameof(TotemBurstAbility.TryBuildCast), Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.CanCast))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), nameof(TotemBurstAbility.TryBuildCast), Of(typeof(UltimateCharge), nameof(UltimateCharge.Spend))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), nameof(TotemBurstAbility.TryBuildCast), Of(typeof(ElementTotem), nameof(ElementTotem.LiveFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), nameof(TotemBurstAbility.ExecuteCast), Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.HoldSeconds))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), nameof(TotemBurstAbility.ExecuteCast), Of(typeof(ElementTotem), nameof(ElementTotem.KeepFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurstAbility), nameof(TotemBurstAbility.ExecuteCast), Of(typeof(TotemBurst), nameof(TotemBurst.Begin))));
+            Assert.IsTrue(typeof(ISlotIcon).IsAssignableFrom(typeof(TotemBurstAbility)), "the HUD slot shows which one it will cast");
+        }
+
+        [Test]
+        public void ThePillarsBurnByTheRuleAndAtMostTwiceASecond()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(TotemBurst), "SweepPillars", Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.TouchReady))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "SweepPillars", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemPillar))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "Swept", Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.PillarDegrees))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(TotemBurst), "Swept", Of(typeof(TotemUltimateRule), nameof(TotemUltimateRule.PillarTouches))));
+        }
+
+        [Test]
+        public void EarthThrowsUpAsAStunAndIceWardsThroughTheReductionStack()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "ThrowUp", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemThrow))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(TotemBurst), "ThrowUp", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.Inside))));
+            Assert.AreEqual(StatusKind.Stun, PlacedEffects.TotemThrow(1f, 45, 0).kind, "works as a stun");
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(TotemBurst), "HoldWard", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.Inside))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "HoldWard", Of(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.AddDamageReduction))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "LetGo", Of(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.RemoveDamageReduction))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemBurst), "End", Of(typeof(TotemBurst), "ReleaseWard")));
+        }
+
         // ---- assets --------------------------------------------------------------------------------------
 
         [Test]
-        public void TobiasHasHisPistolAirTotemAndElementTotemAndIsNotPlayableYet()
+        public void TobiasHasHisElementShotsAndUltimateAndIsPlayable()
+        {
+            KitDefinition tobias = Tobias();
+            WeaponDefinition gun = tobias.Weapon;
+            var weapons = AssetDatabase.LoadAssetAtPath<WeaponCatalogue>("Assets/_Project/Design/Weapons/WeaponCatalogue.asset");
+            foreach (TotemElement kind in new[] { TotemElement.Fire, TotemElement.Earth, TotemElement.Ice })
+            {
+                WeaponDefinition shot = gun.ElementShotFor(kind);
+                Assert.AreNotSame(gun, shot, kind + ": its own shot");
+                Assert.AreSame(shot, weapons.Resolve(shot.Id), kind + ": the fire RPC finds it by id");
+                Assert.IsFalse(shot.SoldInShop, kind + ": kit only");
+                Assert.AreEqual(0f, shot.ElementShotRange, kind + ": an element shot does not change again");
+                ElementShotLook look = shot.ProjectilePrefab.GetComponent<ElementShotLook>();
+                Assert.NotNull(look, kind + ": shows its element");
+                Assert.AreEqual(kind, look.Element, kind.ToString());
+                Assert.NotNull(shot.FireSfx, kind + ": its own sound");
+            }
+            GameObject boulder = gun.ElementShotFor(TotemElement.Earth).ProjectilePrefab;
+            Assert.NotNull(boulder.GetComponent<BoulderLob>());
+            Assert.NotNull(boulder.GetComponent<ExplodeOnImpact>());
+            Assert.NotNull(boulder.GetComponent<DetonateAtCursor>());
+            Assert.Greater(gun.ElementShotFor(TotemElement.Fire).ProjectilesPerShot, 1, "a cone of projectiles");
+
+            AbilityDefinition ultimate = tobias.Ultimate;
+            Assert.AreEqual(AbilitySlot.Ultimate, ultimate.Slot);
+            TotemBurstAbility module = ultimate.ModulePrefab.GetComponent<TotemBurstAbility>();
+            Assert.NotNull(module);
+            foreach (string icon in new[] { "fireIcon", "earthIcon", "iceIcon", "noTotemIcon" })
+                Assert.NotNull(new SerializedObject(module).FindProperty(icon).objectReferenceValue, icon);
+            Assert.IsFalse(ultimate.SoldInShop);
+            Assert.NotNull(ultimate.Icon);
+            Assert.IsNotEmpty(ultimate.Description);
+            var arena = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
+            Assert.IsTrue(arena.TryGetLook(ultimate.Id, out AbilityLook row));
+            Assert.AreEqual(LookShape.TotemBurst, row.Shape);
+            foreach (AudioClip clip in new[] { arena.totemPillarsSound, arena.totemEarthThrowSound, arena.totemIceWardSound })
+                Assert.NotNull(clip);
+            Assert.IsTrue(tobias.Playable, "his kit is complete");
+        }
+
+        [Test]
+        public void TobiasHasHisPistolAirTotemAndElementTotem()
         {
             KitDefinition tobias = Tobias();
             Assert.NotNull(tobias);
-            Assert.IsFalse(tobias.Playable, "part two switches him on with his ultimates");
             CollectionAssert.IsEmpty(tobias.Validate());
 
             WeaponDefinition gun = tobias.Weapon;

@@ -144,6 +144,61 @@ namespace Overpower.Combat
         public static float Reduced(float amount, float share) => amount * (1f - Mathf.Clamp01(share));
     }
 
+    /// <summary>Tobias's ultimate (card B8): cast by the element totem that is out, never without one.</summary>
+    public static class TotemUltimateRule
+    {
+        public static bool CanCast(bool meterFull, TotemElement totemOut) => meterFull && totemOut != TotemElement.None;
+
+        /// <summary>How long the ultimate keeps the totem standing: the length of the one it casts.</summary>
+        public static float HoldSeconds(TotemElement element, float fireSeconds, float earthSeconds, float iceSeconds) =>
+            element == TotemElement.Fire ? fireSeconds : element == TotemElement.Earth ? earthSeconds : element == TotemElement.Ice ? iceSeconds : 0f;
+
+        /// <summary>Where pillar <paramref name="index"/> of <paramref name="count"/> points after <paramref name="elapsed"/> seconds, in degrees
+        /// about the vertical, 0 along +Z: evenly spread, all turning together.</summary>
+        public static float PillarDegrees(int index, int count, float elapsed, float degreesPerSecond)
+        {
+            float start = count > 0 ? index * 360f / count : 0f;
+            return Mathf.Repeat(start + elapsed * degreesPerSecond, 360f);
+        }
+
+        /// <summary>A pillar runs from the totem out to <paramref name="length"/> along its heading; a body touches it when its centre is
+        /// along that stretch and within <paramref name="halfWidth"/> of its line, on the floor plane.</summary>
+        public static bool PillarTouches(Vector3 centre, Vector3 body, float pillarDegrees, float length, float halfWidth)
+        {
+            float radians = pillarDegrees * Mathf.Deg2Rad;
+            var heading = new Vector2(Mathf.Sin(radians), Mathf.Cos(radians));
+            var offset = new Vector2(body.x - centre.x, body.z - centre.z);
+            float along = Vector2.Dot(offset, heading);
+            if (along < 0f || along > length)
+                return false;
+            return (offset - heading * along).sqrMagnitude <= halfWidth * halfWidth;
+        }
+
+        /// <summary>One enemy is touched again only once 1 / <paramref name="touchesPerSecond"/> has passed; 0 = every touch counts.</summary>
+        public static bool TouchReady(float lastTouchAt, float now, float touchesPerSecond) =>
+            touchesPerSecond <= 0f || now - lastTouchAt >= 1f / touchesPerSecond - 1e-4f;
+    }
+
+    /// <summary>The Earth shot's boulder (card B8): it arcs over everything to where it lands, then hops on once.</summary>
+    public static class BoulderRule
+    {
+        /// <summary>Height above the line from his hand to the landing, a parabola peaking at <paramref name="peak"/> halfway.</summary>
+        public static float ArcHeight(float travelled, float distance, float peak)
+        {
+            if (distance <= 0f)
+                return 0f;
+            float t = Mathf.Clamp01(travelled / distance);
+            return 4f * peak * t * (1f - t);
+        }
+
+        /// <summary>Where the bounce comes down: <paramref name="metres"/> on along the flat heading, at the landing's height.</summary>
+        public static Vector3 BouncePoint(Vector3 landedAt, Vector3 heading, float metres)
+        {
+            var flat = new Vector3(heading.x, 0f, heading.z);
+            return flat.sqrMagnitude > 0.0001f ? landedAt + flat.normalized * metres : landedAt;
+        }
+    }
+
     /// <summary>The barrier shell's goodbye: a barrier gone well before its end was used up by a hit (it bursts with a crack); one gone
     /// at its end ran out (it fades).</summary>
     public static class BarrierShellRule

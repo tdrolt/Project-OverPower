@@ -462,10 +462,10 @@ namespace Overpower.Weapons
                 return false;
 
             // Lazer Larry's Mark after standing still: the same shot, sent as its through-walls form (a second weapon id, so the fire
-            // RPC carries it unchanged); heat and the cooldown stay the held weapon's. Bruno's Full Auto form paces and heats by its own
-            // numbers (a round at a time).
+            // RPC carries it unchanged); heat and the cooldown stay the held weapon's. Bruno's Full Auto form and Tobias's element shots pace
+            // and heat by their own numbers.
             WeaponDefinition fired = WeaponForNextShot;
-            WeaponDefinition paced = fired != null && fired == weapon.FullAutoForm ? fired : weapon;
+            WeaponDefinition paced = weapon.PacedBy(fired);
 
             // Re-read every tick (cheap) so a fire-rate buff that changes mid-hold is reflected
             // immediately in both the blocked-tick clamp below and the real fire decision further

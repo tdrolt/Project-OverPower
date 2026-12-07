@@ -106,6 +106,9 @@ MonoBehaviour:
   - abilityId: 44
     shape: 31
     family: 1
+  - abilityId: 45
+    shape: 32
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -367,6 +370,19 @@ MonoBehaviour:
   barrierPulseSound: {fileID: 8300000, guid: 98010841359a3e740a5e7efc059161db, type: 3}
   barrierBreakSound: {fileID: 8300000, guid: b136472097db7a3408d7b09194ee622f, type: 3}
   airTotemSound: {fileID: 8300000, guid: 07890baf0f865e04bb8d9db505f82d9d, type: 3}
+  elementShotShapeSize: 0.6
+  elementShotLineWidth: 0.07
+  elementShotSpin: 540
+  totemPillarWidth: 0.22
+  totemPillarHeight: 0.7
+  totemPillarFlames: 0.8
+  earthThrowHeight: 1.3
+  earthShockSeconds: 0.35
+  iceWardShapes: 8
+  iceWardShapeSize: 1.1
+  totemPillarsSound: {fileID: 8300000, guid: fe7328be2eaefb24ca2f856eece01757, type: 3}
+  totemEarthThrowSound: {fileID: 8300000, guid: cba433321bf82ae4cb186cd59d658f01, type: 3}
+  totemIceWardSound: {fileID: 8300000, guid: 3bcb4f6388218f644bdf52fe12924186, type: 3}
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

@@ -17,8 +17,9 @@ MonoBehaviour:
   role: Zone holder
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: dccf763e375a500468d70e6d760fba19, type: 2}
-  weaponLine: 'Pistol: reliable single shots, a little slower and shorter. Within
-    15 m of your element totem it fires that element''s shot.'
+  weaponLine: 'Pistol: single shots, a little slower and shorter. Within 15 m of
+    your element totem: Fire 3 bolts in a cone, Earth a boulder over walls, Ice a
+    fast long shard.'
   secondary: {fileID: 11400000, guid: 546400096cf310245a5ab1d7e7737ee6, type: 2}
   secondaryLine: 'Air totem: floats beside you (up to 3.5 m) for 8 s and fires your
     shot at the cursor whenever you fire.'
@@ -26,7 +27,8 @@ MonoBehaviour:
   shiftLine: 'Element totem: Shift shuffles Fire, Earth and Ice; right click stops
     it; Shift places it (up to 10 m) for 6 s. Fire burns, Earth slows, Ice shields
     your team''s next hit.'
-  ultimate: {fileID: 11400000, guid: b29e4ff381e327c45997b558263bb6b1, type: 2}
-  ultimateLine: 'Totem burst: by the totem that is out, spinning fire, an earth throw
-    or an ice ward.'
-  playable: 0
+  ultimate: {fileID: 11400000, guid: 521485c19d7e5544bb27d459309d8839, type: 2}
+  ultimateLine: 'By the totem that is out: Fire spins 4 flame pillars for 5 s; Earth
+    throws enemies within 5 m up for 1.25 s; Ice: your team within 5 m takes half
+    damage for 3 s.'
+  playable: 1
