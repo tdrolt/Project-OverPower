@@ -17,14 +17,11 @@ MonoBehaviour:
   role: Close range, area denial
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: b9333728dc49b694baec6bc5cf0b7cad, type: 2}
-  weaponLine: 'Flamethrower: hold to spray a cone of fire that hurts everyone in
-    it and stacks your burn, up to 3.'
+  weaponLine: 'Flamethrower: cone burn, stacks to 3'
   secondary: {fileID: 11400000, guid: 82b626165cdbc7b469ea2ec76eb8d980, type: 2}
-  secondaryLine: 'Flame wall: a wall of fire at the cursor slows enemies who cross
-    it and adds a burn stack.'
+  secondaryLine: 'Flame wall: slows and burns crossers'
   shift: {fileID: 11400000, guid: b359b8dea358c2d4db64d353681d6681, type: 2}
-  shiftLine: 'Fire trail: run 30% faster for 3 s and leave fire behind you that burns.'
+  shiftLine: 'Fire trail: run 30% faster, leave fire'
   ultimate: {fileID: 11400000, guid: e4155f76436688a40a414ba4bfcb0e22, type: 2}
-  ultimateLine: 'Fuse: 3 s after the cast you explode, damaging and stunning every
-    enemy around you.'
+  ultimateLine: 'Fuse: explode after 3 s, stun around'
   playable: 1

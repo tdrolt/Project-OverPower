@@ -17,16 +17,11 @@ MonoBehaviour:
   role: Long range, artillery and control
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 6830e5b05f644fe4098e8db8df9f2daf, type: 2}
-  weaponLine: 'Guided rocket: launches slow (10 hit, 27 blast, 3.5 m) and grows to
-    +50% over its 28 m flight. Click again while it flies to turn it to your cursor
-    (+20 at once); it goes off there. Its blast hurts you too.'
+  weaponLine: 'Guided rocket: grows with flight, click to turn'
   secondary: {fileID: 11400000, guid: 2710dd3035015974d954a0b0bbe38f78, type: 2}
-  secondaryLine: 'Link: two marker shots (18 m), the second within 4.5 s. Two enemies
-    up to 12 m apart meet in the middle, stunned 2 s; an enemy and a wall: the enemy
-    is yanked to it, stunned 1 s.'
+  secondaryLine: 'Link: two marks pulled together, stun'
   shift: {fileID: 11400000, guid: 4641354ad41ac4846aa078660734338a, type: 2}
-  shiftLine: 'Blink: teleport at once to your cursor, through walls.'
+  shiftLine: 'Blink: teleport to your cursor'
   ultimate: {fileID: 11400000, guid: 024753a0f5459e2488a760bd92b90611, type: 2}
-  ultimateLine: 'Shield: get hit right after the cast and you are invulnerable for
-    a few seconds.'
+  ultimateLine: 'Shield: invulnerable for a few seconds'
   playable: 1

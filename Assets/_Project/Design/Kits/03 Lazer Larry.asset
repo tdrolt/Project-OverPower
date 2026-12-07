@@ -17,14 +17,11 @@ MonoBehaviour:
   role: Defensive sniper
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 0ebd25adb3c849546944076c17470ebb, type: 2}
-  weaponLine: 'Mark laser: marks and cashes in; stand still 1.5 s and it shoots through
-    walls.'
+  weaponLine: 'Mark laser: still 1.5 s = through walls'
   secondary: {fileID: 11400000, guid: f691ddec9713d8a45aabc56f07dd9dfb, type: 2}
-  secondaryLine: 'Scope: hold to see and shoot further down a tighter cone.'
+  secondaryLine: 'Scope: see and shoot further'
   shift: {fileID: 11400000, guid: 95a2bec17d65f11408c81076ce2d44c4, type: 2}
-  shiftLine: 'Trap: toss a trap that holds the first enemy on it and shows them to
-    your team.'
+  shiftLine: 'Trap: holds an enemy 1.5 s, reveals'
   ultimate: {fileID: 11400000, guid: 8b76f731fc3271e4dbe4bd8f462e256c, type: 2}
-  ultimateLine: 'Motion Sight: enemies moving near you are outlined through walls
-    for your team.'
+  ultimateLine: 'Motion Sight: see movers through walls'
   playable: 1

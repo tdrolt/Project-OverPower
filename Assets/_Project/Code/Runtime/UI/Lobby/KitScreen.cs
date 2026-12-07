@@ -31,9 +31,17 @@ namespace Overpower.UI
 
         private static readonly AbilitySlot[] SlotOrder = { AbilitySlot.Primary, AbilitySlot.Attachment, AbilitySlot.Mobility, AbilitySlot.Ultimate };
 
+        private sealed class LineParts
+        {
+            public LayoutElement Row, Text;
+            public TextMeshProUGUI Key, Line;
+        }
+
         private sealed class Card
         {
             public int KitId;
+            public float FixedHeight;
+            public readonly List<LineParts> Lines = new List<LineParts>();
             public LobbyBox Box;
             public Button Button;
             public CanvasGroup Group;
@@ -51,9 +59,12 @@ namespace Overpower.UI
         private GameObject chip;
         private LobbyButton chipButton;
         private RectTransform cardGrid;
+        private GridLayoutGroup cardGridLayout;
         private TextMeshProUGUI timerLabel, infoLabel;
         private readonly List<Card> cards = new List<Card>();
         private KitCatalogue builtFor;
+        private bool measured;
+        private float bodyPadTop, bodyPadBottom, bodyGap, textWidth;
 
         private bool open;
         private bool openedForWarmup, openedForCountdown, openedForLateJoin;
@@ -143,6 +154,7 @@ namespace Overpower.UI
             gridGo.transform.SetParent(panel.transform, false);
             cardGrid = (RectTransform)gridGo.transform;
             GridLayoutGroup grid = gridGo.AddComponent<GridLayoutGroup>();
+            cardGridLayout = grid;
             grid.cellSize = theme.kitScreenCardSize;
             grid.spacing = new Vector2(theme.kitScreenCardGap, theme.kitScreenCardGap);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
@@ -173,6 +185,30 @@ namespace Overpower.UI
             foreach (KitDefinition def in catalogue.Kits)
                 if (def != null)
                     cards.Add(BuildCard(def));
+            measured = false;
+        }
+
+        /// <summary>Gives every line the height its wrapped text takes and the grid the tallest card's height. Needs the labels enabled (a label
+        /// of a hidden panel measures as nothing), so it runs on the first frame the panel shows after the cards are built.</summary>
+        private void MeasureCards()
+        {
+            measured = true;
+            var heights = new List<float>();
+            foreach (Card card in cards)
+            {
+                var children = new List<float> { card.FixedHeight, 0f, theme.kitScreenRoleSize * 1.4f };
+                foreach (LineParts parts in card.Lines)
+                {
+                    float keyHeight = LobbyUiKit.WrappedHeight(parts.Key, parts.Key.text, theme.kitScreenLineSize, theme.kitScreenKeyWidth * 4f);
+                    float rowHeight = KitCardLayout.RowHeight(keyHeight, LobbyUiKit.WrappedHeight(parts.Line, parts.Line.text, theme.kitScreenLineSize, textWidth));
+                    parts.Row.preferredHeight = parts.Row.minHeight = rowHeight;
+                    parts.Text.preferredHeight = parts.Text.minHeight = rowHeight;
+                    children.Add(rowHeight);
+                }
+                heights.Add(KitCardLayout.CardHeight(bodyPadTop, bodyPadBottom, bodyGap, children));
+            }
+            cardGridLayout.cellSize = new Vector2(theme.kitScreenCardSize.x, KitCardLayout.CellHeight(heights, theme.kitScreenCardSize.y));
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)panel.transform);
         }
 
         private Card BuildCard(KitDefinition def)
@@ -189,8 +225,9 @@ namespace Overpower.UI
             int kitId = def.Id;
             button.onClick.AddListener(() => Pick(kitId));
 
-            VerticalLayoutGroup body = LobbyUiKit.VGroup(box.Outer, "Body", theme.kitScreenPadding.y * 0.3f, TextAnchor.UpperLeft,
-                LobbyUiKit.Pad(theme.kitScreenPadding.y, theme.kitScreenPadding.y, theme.kitScreenPadding.y * 0.8f, theme.kitScreenPadding.y * 0.6f));
+            float pad = theme.kitScreenPadding.y, bodyGap = pad * 0.3f, rowGap = pad * 0.4f;
+            RectOffset bodyPad = LobbyUiKit.Pad(pad, pad, pad * 0.8f, pad * 0.6f);
+            VerticalLayoutGroup body = LobbyUiKit.VGroup(box.Outer, "Body", bodyGap, TextAnchor.UpperLeft, bodyPad);
             LobbyUiKit.Stretch((RectTransform)body.transform);
 
             HorizontalLayoutGroup top = LobbyUiKit.HGroup(body.transform, "Top", theme.kitScreenPadding.y * 0.6f);
@@ -209,6 +246,11 @@ namespace Overpower.UI
             LobbyUiKit.Size(name.gameObject, -1f, theme.kitScreenNameSize * 1.6f).minHeight = theme.kitScreenNameSize * 1.6f;
             TextMeshProUGUI role = kit.Text(names.transform, "Role", def.Role, kit.Body, theme.kitScreenRoleSize, theme.lobbyMutedColor);
             LobbyUiKit.Size(role.gameObject, -1f, theme.kitScreenRoleSize * 1.4f).minHeight = theme.kitScreenRoleSize * 1.4f;
+            var lines = new List<LineParts>();
+            bodyPadTop = bodyPad.top;
+            bodyPadBottom = bodyPad.bottom;
+            this.bodyGap = bodyGap;
+            textWidth = KitCardLayout.TextWidth(theme.kitScreenCardSize.x, bodyPad.left, bodyPad.right, theme.kitScreenKeyWidth, rowGap);
 
             for (int i = 0; i < SlotOrder.Length; i++)
             {
@@ -219,6 +261,7 @@ namespace Overpower.UI
                 TextMeshProUGUI line = kit.Text(row.transform, "Text", def.LineFor(SlotOrder[i]), kit.Body, theme.kitScreenLineSize, theme.lobbyOffWhiteColor,
                     TextAlignmentOptions.TopLeft, 0f, wrap: true);
                 LobbyUiKit.Size(line.gameObject, -1f, -1f, 1f);
+                lines.Add(new LineParts { Row = LobbyUiKit.Size(row.gameObject), Text = LobbyUiKit.Size(line.gameObject), Key = keyLabel, Line = line });
             }
 
             LobbyUiKit.Spacer(body.transform).GetComponent<LayoutElement>().flexibleHeight = 1f;
@@ -227,7 +270,9 @@ namespace Overpower.UI
                 TextAlignmentOptions.MidlineRight, 0f, false, richText: false);
             LobbyUiKit.Size(status.gameObject, -1f, theme.kitScreenRoleSize * 1.4f).minHeight = theme.kitScreenRoleSize * 1.4f;
 
-            return new Card { KitId = def.Id, Box = box, Button = button, Group = group, Status = status };
+            var card = new Card { KitId = def.Id, FixedHeight = Mathf.Max(theme.kitScreenIconSize, theme.kitScreenNameSize * 1.6f + theme.kitScreenRoleSize * 1.4f), Box = box, Button = button, Group = group, Status = status };
+            card.Lines.AddRange(lines);
+            return card;
         }
 
         // ---- every frame ---------------------------------------------------------------------------------
@@ -291,6 +336,7 @@ namespace Overpower.UI
             Show(open, !open);
             if (open)
             {
+                if (!measured) MeasureCards();
                 FitToCanvas();
                 if (Time.unscaledTime >= nextRefreshAt)
                 {
