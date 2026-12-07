@@ -97,6 +97,9 @@ MonoBehaviour:
   - abilityId: 41
     shape: 28
     family: 6
+  - abilityId: 42
+    shape: 29
+    family: 3
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -315,6 +318,19 @@ MonoBehaviour:
   skyBeamFlashSeconds: 0.35
   skyBeamWarnSound: {fileID: 8300000, guid: f5529900eecc6644097a12bb972c5c96, type: 3}
   skyBeamTickSound: {fileID: 8300000, guid: 40ef9306399b83d4e9e87c0e74b60bcd, type: 3}
+  guidedFlameSize: 0.45
+  guidedFlameGrowth: 1.5
+  guidedFlameGlow: 2.5
+  guidedTurnFlashRadius: 0.9
+  linkMarkRadius: 0.85
+  linkMarkWidth: 0.12
+  linkLineWidth: 0.14
+  linkGlow: 2.2
+  linkCountdownSize: 1.6
+  linkCountdownGap: 0.45
+  linkShotSound: {fileID: 8300000, guid: b5cb7209cd2fbb84d8fec2f4eed7e00f, type: 3}
+  linkMarkSound: {fileID: 8300000, guid: b8e28c1c4b74c844697bd99fe69f4967, type: 3}
+  linkSnapSound: {fileID: 8300000, guid: 5adfe5cbf42b56547a54141119354fde, type: 3}
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

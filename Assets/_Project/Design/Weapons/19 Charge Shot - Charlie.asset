@@ -67,6 +67,9 @@ MonoBehaviour:
   level1Sfx: {fileID: 8300000, guid: d085acdd609d4a44ca11110cead7192f, type: 3}
   level2Sfx: {fileID: 8300000, guid: 3181cc9c689e35248ae116962519a2e2, type: 3}
   hopSfx: {fileID: 8300000, guid: ddffcee14a2760a4d91d7f0a1ba5d2e6, type: 3}
+  guidedMaxBonus: 0
+  guidedRedirectBonus: 0
+  redirectSfx: {fileID: 0}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
   fireSfx: {fileID: 8300000, guid: 0f6cda870b7b96e4aa50c27db4529500, type: 3}
   impactVfx: {fileID: 2356996099442292127, guid: d66c4ff4c0fce7c46bf42e7935b0f157, type: 3}

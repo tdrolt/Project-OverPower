@@ -162,6 +162,13 @@ namespace Overpower.Weapons
             pendingRangeKept = keepFraction;
         }
 
+        /// <summary>Metres per second from the next step on: the seam a rocket that speeds up in flight uses (GuidedRocket).</summary>
+        public void SetSpeed(float metresPerSecond) => speed = Mathf.Max(0f, metresPerSecond);
+
+        /// <summary>A new flight of this many metres from where it is now (a turned rocket): the range already flown is forgotten, so the
+        /// projectile ends exactly there through the usual range expiry.</summary>
+        public void RestartRange(float metres) => range = new RangeBudget(metres);
+
         /// <summary>Fly through this collider from now on. The seam a pierce behaviour uses.</summary>
         public void Ignore(Collider collider)
         {
@@ -451,7 +458,7 @@ namespace Overpower.Weapons
                 // projectile's flash follows the blast rule, like its Splash Shell (so it also shows when the blast reaches my team). (D2)
                 ExplodeOnImpact blast = GetComponent<ExplodeOnImpact>();
                 bool flashShown = blast != null
-                    ? TeamSight.BlastShownAt(context.ShooterTeamId, at, blast.SplashRadius)
+                    ? TeamSight.BlastShownAt(context.ShooterTeamId, at, blast.CurrentSplashRadius)
                     : TeamSight.ShotShownAt(context.ShooterTeamId, at);
                 if (vfx != null && VfxManager.Instance != null && flashShown)
                     VfxManager.Instance.PlayVFX(vfx, at);

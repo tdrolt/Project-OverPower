@@ -20,6 +20,9 @@ namespace Overpower.Combat
         Shielded,
         /// <summary>A real enemy hit that goes on to DamageResolver.</summary>
         Lands,
+        /// <summary>His own blast that hurts him (DamageInfo.HurtsSelf): the damage lands, but it is not combat, springs no trap and
+        /// credits nobody.</summary>
+        SelfHarm,
     }
 
     /// <summary>
@@ -35,9 +38,10 @@ namespace Overpower.Combat
         public static bool IgnoresInvulnerability(DamageSource source) => source == DamageSource.SuddenDeath;
 
         public static HitVerdict Classify(bool fromSelf, bool fromTeammate, bool alreadyInvulnerable,
-                                          IArmedShield armedShield, float damageAmount, bool ignoresInvulnerability = false)
+                                          IArmedShield armedShield, float damageAmount, bool ignoresInvulnerability = false,
+                                          bool hurtsSelf = false)
         {
-            if (fromSelf) return HitVerdict.IgnoredSelf;
+            if (fromSelf) return hurtsSelf && !alreadyInvulnerable ? HitVerdict.SelfHarm : HitVerdict.IgnoredSelf;
             if (fromTeammate) return HitVerdict.IgnoredTeammate;
             if (ignoresInvulnerability) return HitVerdict.Lands; // before the shield: an armed trap must not be used up by a hit it would not stop
             if (alreadyInvulnerable) return HitVerdict.Shielded;

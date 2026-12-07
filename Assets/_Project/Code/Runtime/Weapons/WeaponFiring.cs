@@ -100,6 +100,16 @@ namespace Overpower.Weapons
         private float fullAutoStartedAt;
         private float fullAutoSeconds;
 
+        // Missile Marcel's guided rocket. Owner: the last rocket sent and not yet turned, when it was sent, and its own copy here once the
+        // echo spawned it. Every client: this body's newest guided rocket, the one a redirect turns.
+        private bool guidedSentNotTurned;
+        private float guidedSentAt;
+        private GuidedRocket guidedOwnCopy;
+        private GuidedRocket latestGuided;
+
+        // Not a design number: a rocket whose own copy has not come back from the server by now is taken as lost, so the gun is free again.
+        private const float GuidedEchoTimeoutSeconds = 1f;
+
         public WeaponDefinition Weapon => weapon;
 
         /// <summary>Raised on the shooter's own client the moment a shot is actually committed: once for a simultaneous (shotgun-style) pull with its full
@@ -310,7 +320,7 @@ namespace Overpower.Weapons
             // heldLastFrame is read here before it is overwritten below: TryFire is told whether the trigger was ALSO held on the PREVIOUS tick, not just
             // "this weapon can't charge", so a fresh click's own first held-fire tick is never mistaken for a continuing hold (FireScheduleRule.IsContinuingHold).
             bool heldNow = photonView.IsMine && input != null && input.PrimaryHeld &&
-                          (weapon == null || !weapon.CanCharge);
+                          (weapon == null || (!weapon.CanCharge && !weapon.IsGuided)); // a guided rocket fires and turns one click at a time
             if (heldNow)
                 TryFire(continuingHold: heldLastFrame);
             heldLastFrame = heldNow;
@@ -380,7 +390,39 @@ namespace Overpower.Weapons
         /// mouse click does - there is no second firing route. Always a fresh, non-continuing call (a click is never a continuing hold); Update's
         /// held-fire path calls the private overload below with whatever heldLastFrame actually is.
         /// </summary>
-        public bool TryFire() => TryFire(continuingHold: false);
+        public bool TryFire()
+        {
+            if (weapon != null && weapon.IsGuided)
+            {
+                if (GuidedRocketRule.OnPress(GuidedRocketWaiting) == GuidedRocketRule.Press.Redirect)
+                    return TryRedirect();
+            }
+            return TryFire(continuingHold: false);
+        }
+
+        /// <summary>Owner only: his last guided rocket still flies and has not been turned, so the next click turns it.</summary>
+        public bool GuidedRocketWaiting =>
+            GuidedRocketRule.Waiting(guidedSentNotTurned, guidedOwnCopy != null, guidedOwnCopy != null && guidedOwnCopy.Alive,
+                                     Time.time - guidedSentAt, GuidedEchoTimeoutSeconds);
+
+        /// <summary>
+        /// The click that turns his guided rocket toward the cursor. It travels as the fire RPC of the same weapon with the cursor point and
+        /// GuidedRocketRule.RedirectMarker as its charge, so every client turns its own copy (RPC_FireWeapon) without a new RPC. No heat and no
+        /// cooldown; blocked like the trigger (dead, stunned, overheated, a channel).
+        /// </summary>
+        private bool TryRedirect()
+        {
+            if (!photonView.IsMine || ActorBlock() != CastBlock.None || (abilities != null && abilities.CasterLocked))
+                return false;
+
+            Vector3 origin = SafeMuzzlePosition;
+            Vector3 direction = aim != null ? aim.AimDirection : transform.forward;
+            Vector3 targetPoint = aim != null ? aim.GroundPointUnderCursor : origin + direction * weapon.MaxRange;
+            guidedSentNotTurned = false;
+            photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, weapon.Id, origin, direction, targetPoint, 0f, 0,
+                           GuidedRocketRule.RedirectMarker, 1f, 1f);
+            return true;
+        }
 
         private bool TryFire(bool continuingHold)
         {
@@ -464,6 +506,12 @@ namespace Overpower.Weapons
                            direction, targetPoint, coneAngle, seed, chargeFraction,
                            shotDamageMultiplier, rangeMultiplier);
             HopOnRelease(fired, chargeFraction);
+            if (fired.IsGuided)
+            {
+                guidedSentNotTurned = true;
+                guidedSentAt = Time.time;
+                guidedOwnCopy = null;
+            }
             LastShotTime = Time.time;
             LastShotInterval = interval;
             RaiseShotShown(interval);
@@ -607,6 +655,14 @@ namespace Overpower.Weapons
             if (fired == null)
             {
                 Debug.LogWarning($"[WeaponFiring] received a shot with unknown weapon Id {weaponId} - ignoring it.");
+                return;
+            }
+
+            // Missile Marcel's turn: no shot, this body's newest guided rocket turns toward the cursor point on this client.
+            if (GuidedRocketRule.IsRedirect(chargeFraction))
+            {
+                if (latestGuided != null)
+                    latestGuided.Redirect(targetPoint);
                 return;
             }
 
@@ -831,6 +887,17 @@ namespace Overpower.Weapons
             }
         }
 
+        /// <summary>A guided rocket just spawned here becomes the one a redirect turns; on the owner it is also the copy his next click asks
+        /// about. Its death does not remove it: it flies on and still expires here.</summary>
+        private void TrackGuided(GuidedRocket rocket)
+        {
+            if (rocket == null)
+                return;
+            latestGuided = rocket;
+            if (photonView.IsMine && guidedSentNotTurned)
+                guidedOwnCopy = rocket;
+        }
+
         /// A plain local Instantiate, NOT PhotonNetwork.Instantiate - so assigning to the returned
         /// object through Initialize configures the one object that exists. See ProjectileContext.
         private void Spawn(WeaponDefinition weapon, Vector3 origin, ProjectileContext shot)
@@ -870,6 +937,7 @@ namespace Overpower.Weapons
             }
 
             motor.Initialize(shot);
+            TrackGuided(projectile.GetComponent<GuidedRocket>());
             // An enemy's shot is drawn only while it is inside my team's sight, so one from the fog appears as it crosses the fog's edge (own team's
             // always). Visuals only: the shot flies and hits as before. (D2)
             VisibleWhenSeen.Attach(projectile, shot.ShooterTeamId);

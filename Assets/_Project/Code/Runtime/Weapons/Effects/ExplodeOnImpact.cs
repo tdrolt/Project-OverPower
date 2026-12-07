@@ -40,6 +40,10 @@ namespace Overpower.Weapons
                  "lose, so widening this only costs performance.")]
         private LayerMask splashMask = ~0;
 
+        [SerializeField, Tooltip("On: the blast hurts the one who fired it too, if he stands in it (Missile Marcel's rocket: his weakness up " +
+                 "close). Off: his own blast never hurts him. Teammates are never hurt either way.")]
+        private bool hurtsShooter;
+
         [Header("Occlusion")]
         [SerializeField, Tooltip("Metres the occlusion check's own start point is nudged off the " +
                  "struck surface, back toward where the shot came from, before it lines out to each " +
@@ -78,6 +82,9 @@ namespace Overpower.Weapons
         private ProjectileMotor flying;
         private float secondsFlown;
 
+        // What Splash Radius is multiplied by for this rocket right now (the guided rocket widens with its flight). 1 for every other rocket.
+        private float radiusMultiplier = 1f;
+
         /// A rocket must detonate exactly once. OnExpired ALWAYS runs after a hit despawns the
         /// projectile, so without this flag every impact would explode twice: once from OnHit and
         /// once from the despawn that followed it.
@@ -85,6 +92,17 @@ namespace Overpower.Weapons
 
         /// <summary>Splash Radius, read-only - RocketBlastView sizes the splash shell from this one number.</summary>
         public float SplashRadius => splashRadius;
+
+        /// <summary>The blast's real reach right now: Splash Radius times what a behaviour on the same rocket set (GuidedRocket).</summary>
+        public float CurrentSplashRadius => splashRadius * radiusMultiplier;
+
+        /// <summary>Widen or shrink this rocket's blast while it flies; set, never added, so a per-frame caller cannot compound it.</summary>
+        public void SetRadiusMultiplier(float multiplier) => radiusMultiplier = Mathf.Max(0f, multiplier);
+
+        /// <summary>A turned rocket starts a new flight: its flight-time backstop counts from now (ProjectileSlowRule.FlightTimeOver).</summary>
+        public void RestartFlightClock() => secondsFlown = 0f;
+
+        public bool HurtsShooter => hurtsShooter;
 
         /// <summary>Splash Damage, read-only - the shop's pop-up shows it.</summary>
         public float SplashDamage => splashDamage;
@@ -111,6 +129,7 @@ namespace Overpower.Weapons
             context = shot;
             flying = motor;
             secondsFlown = 0f;
+            radiusMultiplier = 1f;
             detonated = false;
             caught.Clear();
         }
@@ -178,7 +197,8 @@ namespace Overpower.Weapons
             // impact point (at), so nudging this never changes a single damage number.
             Vector3 occlusionOrigin = directHitCollider != null ? at + surfaceNormal * occlusionNudge : at;
 
-            int count = Physics.OverlapSphereNonAlloc(at, splashRadius, OverlapBuffer, splashMask,
+            float radius = CurrentSplashRadius;
+            int count = Physics.OverlapSphereNonAlloc(at, radius, OverlapBuffer, splashMask,
                                                        QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < count; i++)
@@ -211,13 +231,14 @@ namespace Overpower.Weapons
                 // is read directly, never AbilityId) - see DamageInfo.AbilityId's own comment.
                 target.ApplyDamage(new DamageInfo(amount, context.ShooterActorNumber,
                                                    context.ShooterTeamId, context.Weapon.Id,
-                                                   DamageSource.Splash, false, at, -1));
+                                                   DamageSource.Splash, false, at, -1,
+                                                   hurtsSelf: hurtsShooter && target.ActorNumber == context.ShooterActorNumber));
             }
 
             // Raised after every splash hit above, so a visual listener cannot affect one. Also for an airburst (OnExpired calls this same method, so a
             // rocket reaching its range end or the cursor raises Detonated like a direct hit), and always with the full Splash Radius, never gated on
             // whether anything took damage - see Detonated's own comment.
-            Detonated?.Invoke(at, splashRadius);
+            Detonated?.Invoke(at, radius);
         }
 
         /// <summary>
@@ -256,22 +277,21 @@ namespace Overpower.Weapons
         {
             // A zero radius would divide by zero, and reads as "no blast at all" rather than "an
             // infinitely concentrated one" - the safer of the two readings for a typo.
-            if (splashRadius <= 0f)
+            float radius = CurrentSplashRadius;
+            if (radius <= 0f)
                 return 0f;
 
-            float normalised = Mathf.Clamp01(Vector3.Distance(blastCentre, targetPosition) / splashRadius);
+            float normalised = Mathf.Clamp01(Vector3.Distance(blastCentre, targetPosition) / radius);
             return splashDamage * context.DamageMultiplier * context.FireTimeDamageMultiplier *
                    Mathf.Max(0f, falloff.Evaluate(normalised));
         }
 
-        /// <summary>The same no-friendly-fire rule the projectile sweep and the beam use -
-        /// FriendlyFire.IsSelfOrTeammate - so a rocket cannot do by exploding what it is forbidden
-        /// to do by hitting. It also means a rocket detonating at your own feet does not kill
-        /// you.</summary>
+        /// <summary>The same no-friendly-fire rule the projectile sweep and the beam use (through GuidedRocketRule.BlastSpares), so a rocket
+        /// cannot do by exploding what it is forbidden to do by hitting. A rocket at your own feet hurts you only with Hurts Shooter on.</summary>
         private bool IsFriendly(IDamageable target)
         {
-            return FriendlyFire.IsSelfOrTeammate(context.ShooterActorNumber, target.ActorNumber,
-                                                  context.ShooterTeamId, target.TeamId);
+            return GuidedRocketRule.BlastSpares(context.ShooterActorNumber, target.ActorNumber,
+                                                context.ShooterTeamId, target.TeamId, hurtsShooter);
         }
     }
 }

@@ -491,6 +491,35 @@ namespace Overpower.Arena
         [Tooltip("Heard where the Sky beam burns, on each tick.")]
         public AudioClip skyBeamTickSound;
 
+        [Header("Missile Marcel")]
+        [Tooltip("How big the flame behind Marcel's guided rocket is at launch, in metres across.")]
+        [Min(0.05f)] public float guidedFlameSize = 0.45f;
+        [Tooltip("How much the rocket's flame grows by the time it has its full bonus: 1.5 makes it two and a half times its launch size, so a " +
+                 "rocket that has flown far (or was turned) reads as the dangerous one.")]
+        [Min(0f)] public float guidedFlameGrowth = 1.5f;
+        [Tooltip("How much the rocket's flame glows: 1 is the plain fire colour, more blooms.")]
+        [Min(0f)] public float guidedFlameGlow = 2.5f;
+        [Tooltip("How wide the flash ring is where the rocket turns toward the cursor, in metres.")]
+        [Min(0.1f)] public float guidedTurnFlashRadius = 0.9f;
+        [Tooltip("How wide the Link's mark ring round a marked player's feet is, in metres (its radius).")]
+        [Min(0.2f)] public float linkMarkRadius = 0.85f;
+        [Tooltip("How thick the Link's mark ring and its countdown arc are drawn, in metres.")]
+        [Min(0.01f)] public float linkMarkWidth = 0.12f;
+        [Tooltip("How thick the line joining the two marks is drawn, in metres.")]
+        [Min(0.01f)] public float linkLineWidth = 0.14f;
+        [Tooltip("How much the Link's marks and line glow: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float linkGlow = 2.2f;
+        [Tooltip("How big the countdown number over a marked player is (text size in metres, roughly).")]
+        [Min(0.2f)] public float linkCountdownSize = 1.6f;
+        [Tooltip("How far beyond the mark ring, on your side of it, the countdown number stands, in metres (over the head it would hide under the nameplate).")]
+        [Min(0f)] public float linkCountdownGap = 0.45f;
+        [Tooltip("Heard where Marcel fires a Link marker shot.")]
+        public AudioClip linkShotSound;
+        [Tooltip("Heard where a Link mark lands, on a player or a wall.")]
+        public AudioClip linkMarkSound;
+        [Tooltip("Heard where the two marked things are yanked together.")]
+        public AudioClip linkSnapSound;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

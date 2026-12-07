@@ -325,6 +325,26 @@ namespace Overpower.Data
         /// <summary>True for a charging weapon whose hold steps through levels (Charge Charlie's shot).</summary>
         public bool HasChargeLevels => canCharge && level1Seconds > 0f;
 
+        [Header("Guided rocket (Missile Marcel)")]
+        [Min(0f), Tooltip("How much faster, harder and wider the rocket is at the end of its flight (Max Range), as a fraction: 0.5 = +50% speed, " +
+                 "damage and blast radius. It grows evenly with the metres flown. 0 = not a guided rocket (every other weapon). A guided rocket " +
+                 "fires one click at a time: while it flies, the next click turns it to the cursor; only after that (or once it has gone off) " +
+                 "does a click fire the next one.")]
+        [SerializeField] private float guidedMaxBonus = 0f;
+        public float GuidedMaxBonus => guidedMaxBonus;
+
+        [Min(0f), Tooltip("The bonus the turn adds at once, as a fraction (0.2 = 20 points), never past the bonus above. After the turn the " +
+                 "rocket flies to the cursor (at most a whole Max Range more) and goes off there, still growing as it flies.")]
+        [SerializeField] private float guidedRedirectBonus = 0f;
+        public float GuidedRedirectBonus => guidedRedirectBonus;
+
+        [Tooltip("Heard at the rocket the moment it turns toward the cursor, by everyone near.")]
+        [SerializeField] private AudioClip redirectSfx;
+        public AudioClip RedirectSfx => redirectSfx;
+
+        /// <summary>True for Missile Marcel's guided rocket.</summary>
+        public bool IsGuided => guidedMaxBonus > 0f;
+
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +
                  "muzzle effect.")]

@@ -79,6 +79,17 @@ namespace Overpower.Tests
             Assert.IsTrue(HitVerdictRule.CountsAsCombat(HitVerdict.Lands));
             Assert.IsFalse(HitVerdictRule.CountsAsCombat(HitVerdict.IgnoredSelf));
             Assert.IsFalse(HitVerdictRule.CountsAsCombat(HitVerdict.IgnoredTeammate));
+            Assert.IsFalse(HitVerdictRule.CountsAsCombat(HitVerdict.SelfHarm));
+        }
+
+        [Test]
+        public void ABlastThatHurtsItsShooterLandsOnHimWithoutTouchingHisTrapUnlessHeIsInvulnerable()
+        {
+            var shield = new FakeShield();
+            Assert.AreEqual(HitVerdict.SelfHarm, HitVerdictRule.Classify(true, false, false, shield, 10f, hurtsSelf: true));
+            Assert.AreEqual(0, shield.Asked, "his own blast never springs his trap");
+            Assert.AreEqual(HitVerdict.IgnoredSelf, HitVerdictRule.Classify(true, false, true, shield, 10f, hurtsSelf: true));
+            Assert.AreEqual(HitVerdict.IgnoredSelf, HitVerdictRule.Classify(true, false, false, shield, 10f));
         }
     }
 }

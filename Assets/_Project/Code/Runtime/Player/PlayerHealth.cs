@@ -579,7 +579,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
         HitVerdict verdict = HitVerdictRule.Classify(fromSelf, fromTeammate,
             statusEffects != null && statusEffects.IsInvulnerable, statusEffects, info.Amount,
-            HitVerdictRule.IgnoresInvulnerability(info.Source)); // the sudden-death circle goes through Invulnerability (A30)
+            HitVerdictRule.IgnoresInvulnerability(info.Source), // the sudden-death circle goes through Invulnerability (A30)
+            info.HurtsSelf);
+        bool selfHarm = verdict == HitVerdict.SelfHarm;
 
         // Being shot while the shield is up IS combat (no armour recharge, shop or regen). Self and teammate hits are
         // classified above and CountsAsCombat is false for them, so they never touch the clock.
@@ -614,7 +616,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         // dead-player hits returned above, so none of them marks or cashes in; a live mark survives a blocked hit and
         // expires on its own. info.MarkWindowSeconds is 0 for every non-marking source, which OnLandedHit treats as
         // "touch nothing".
-        MarkOutcome mark = marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds);
+        MarkOutcome mark = selfHarm ? MarkOutcome.None : marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds);
         DamageInfo landed = mark == MarkOutcome.Cashed
             ? info.WithAmount(MarkLedger.ScaledAmount(info.Amount, mark, info.MarkedDamageMultiplier))
             : info;
@@ -640,7 +642,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         Damaged?.Invoke(result, landed);
 
         // The attacker's Third Strike, Chill Rounds and Wound land on this player with the hit.
-        if (items != null && !result.Lethal)
+        if (items != null && !result.Lethal && !selfHarm)
             items.AfterLandedHit(landed, sourcePlayer);
 
         if (result.Lethal)
@@ -649,13 +651,13 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             armor.Clear();   // A corpse has no armor; ResetForRespawn decides what comes back.
             secondsSinceCombat = CombatClockRule.AfterDeath(RegenGate, ShopGate, LongestArmourDelay); // dying takes you out of combat
             // Nothing reads the PUN score; a bot's would be a room write, which only the host may make.
-            if (PlayerProps.RouteFor(sourcePlayer) == PlayerProps.Route.Server)
+            if (!selfHarm && PlayerProps.RouteFor(sourcePlayer) == PlayerProps.Route.Server)
                 PlayerProps.Set(sourcePlayer, new Hashtable { { PunPlayerScores.PlayerScoreProp, sourcePlayer.GetScore() + 1 } });
             // Death clears the victim's marks BEFORE Died fires, so the death credit flush
             // (PlayerCombatCredit.HandleDied reads MarkSecondsLeftFor per attacker while building each message)
             // reports 0 for everyone and every diamond hides on the kill.
             marks.Clear();
-            Died?.Invoke(landed);
+            Died?.Invoke(selfHarm ? landed.WithoutAttacker() : landed); // killed by his own blast: nobody is credited
         }
 
         return result;

@@ -56,9 +56,14 @@ namespace Overpower.Combat
         /// earlier.</summary>
         public readonly int EffectPlacedMs;
 
+        /// <summary>True for a blast that hurts its own shooter (Missile Marcel's rocket): a self-hit then lands instead of being ignored, but it
+        /// is never combat, springs no trap, pays no item effect and credits no kill (HitVerdictRule.SelfHarm). Never crosses the wire.</summary>
+        public readonly bool HurtsSelf;
+
         public DamageInfo(float amount, int sourceActorNumber, int sourceTeamId, int weaponId,
                           DamageSource source, bool ignoresArmor, Vector3 hitPoint, int abilityId = -1,
-                          float markWindowSeconds = 0f, float markedDamageMultiplier = 1f, int effectPlacedMs = 0)
+                          float markWindowSeconds = 0f, float markedDamageMultiplier = 1f, int effectPlacedMs = 0,
+                          bool hurtsSelf = false)
         {
             Amount = amount;
             SourceActorNumber = sourceActorNumber;
@@ -71,6 +76,7 @@ namespace Overpower.Combat
             MarkWindowSeconds = markWindowSeconds;
             MarkedDamageMultiplier = markedDamageMultiplier;
             EffectPlacedMs = effectPlacedMs;
+            HurtsSelf = hurtsSelf;
         }
 
         /// <summary>A copy of this hit with only Amount changed: PlayerHealth/DummyTarget use it to scale
@@ -78,7 +84,12 @@ namespace Overpower.Combat
         /// fields included) as it was.</summary>
         public DamageInfo WithAmount(float amount) =>
             new DamageInfo(amount, SourceActorNumber, SourceTeamId, WeaponId, Source, IgnoresArmor,
-                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs);
+                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf);
+
+        /// <summary>A copy with no attacker: how a player killed by his own blast dies, so nobody (himself included) is credited the kill.</summary>
+        public DamageInfo WithoutAttacker() =>
+            new DamageInfo(Amount, -1, -1, WeaponId, Source, IgnoresArmor, HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier,
+                           EffectPlacedMs, HurtsSelf);
     }
 
     public readonly struct DamageResult
