@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
+  m_Name: 17 Burst - Bruno
+  m_EditorClassIdentifier: 
+  id: 17
+  displayName: Bounce Burst
+  description: Three rounds a pull. Each bounces once off a wall and hits harder
+    after the bounce.
+  parent: {fileID: 0}
+  icon: {fileID: 21300000, guid: 97badf23662e3cd4fa118b85db32fba0, type: 3}
+  goldCost: 0
+  soldInShop: 0
+  damage: 4.2
+  fireInterval: 0.38
+  projectilesPerShot: 3
+  simultaneous: 0
+  sequentialDelay: 0.07
+  spreadDegrees: 0
+  windupSeconds: 0
+  projectilePrefab: {fileID: 1623706127264014633, guid: fa6236b1634de5f47820dbb3664ee16a, type: 3}
+  projectileSpeed: 60
+  projectileRadius: 0.1
+  maxRange: 28
+  minConeAngle: 1
+  maxConeAngle: 9
+  bloomPerShot: 1.8
+  recoveryPerSecond: 3
+  standingStillMultiplier: 1.5
+  movingSpreadDegrees: 4
+  movingBloomPerSecond: 4
+  overheatPerShot: 8
+  overheatRefundOnHit: 0
+  canCharge: 0
+  maxChargeSeconds: 0
+  chargeSteps: 0
+  chargeDamageMultiplier: 1
+  chargeRangeMultiplier: 1
+  chargeMaxProjectiles: 0
+  markWindowSeconds: 0
+  markedDamageMultiplier: 1
+  revealOnHitSeconds: 0
+  throughWallsAfterStanding: {fileID: 0}
+  standSeconds: 1.5
+  standStepTolerance: 0.1
+  lineShownThroughFog: 0
+  fullAutoForm: {fileID: 11400000, guid: 4c5edbef81f5b0e4b91312fb9fbcc20c, type: 2}
+  sprayConeDegrees: 0
+  sprayStackEverySeconds: 1
+  muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
+  fireSfx: {fileID: 8300000, guid: b1a32d3a3ec4c6e499fa65ce1e60b663, type: 3}
+  impactVfx: {fileID: 693511621494492993, guid: 1ac1fe755599862438aa09679b91452d, type: 3}

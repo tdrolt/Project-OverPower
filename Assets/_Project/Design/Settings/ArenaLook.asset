@@ -82,6 +82,12 @@ MonoBehaviour:
   - abilityId: 36
     shape: 23
     family: 5
+  - abilityId: 37
+    shape: 24
+    family: 1
+  - abilityId: 38
+    shape: 25
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -273,6 +279,19 @@ MonoBehaviour:
   burnPipSpacing: 0.32
   burnPipOffset: 0.85
   burnPipGlow: 2
+  padLinkWidth: 0.12
+  padLinkAlpha: 0.45
+  padEndingBlinkSeconds: 3
+  padFlashSeconds: 0.3
+  padFlashScale: 0.8
+  padFlashGlow: 2.5
+  padChannelRingWidth: 0.14
+  padPlaceSound: {fileID: 8300000, guid: e9626ccb98121c3429858e85eaed6456, type: 3}
+  padWarpSound: {fileID: 8300000, guid: f8ff45c9bd1f2c94ba7c649b4f3c058a, type: 3}
+  fullAutoSound: {fileID: 8300000, guid: 79e9f606ce751d54ea258851389747b4, type: 3}
+  fullAutoRingWidth: 0.16
+  fullAutoRingRadius: 0.9
+  fullAutoRingGlow: 2
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

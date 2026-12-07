@@ -257,6 +257,12 @@ namespace Overpower.Data
         [SerializeField] private bool lineShownThroughFog;
         public bool LineShownThroughFog => lineShownThroughFog;
 
+        [Header("Full Auto (Bouncey Bruno)")]
+        [Tooltip("The weapon this one fires while its holder's Full Auto runs: a round at a time, as fast as its Fire Interval, with the " +
+                 "heat per round of its own Overheat Per Shot. Empty = Full Auto changes nothing (every other weapon).")]
+        [SerializeField] private WeaponDefinition fullAutoForm;
+        public WeaponDefinition FullAutoForm => fullAutoForm;
+
         [Header("Spray (Firebob)")]
         [Min(0f), Tooltip("Spray cone: above 0 this weapon is a flamethrower. Every shot sprays fire over a cone this many degrees wide " +
                  "and Max Range long from the holder, hitting every enemy in it for Damage (so Damage / Fire Interval is the damage a " +

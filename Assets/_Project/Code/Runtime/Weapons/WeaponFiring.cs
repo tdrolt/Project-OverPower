@@ -94,6 +94,10 @@ namespace Overpower.Weapons
         private float itemDamageMultiplier = 1f;
         private float itemFireRateMultiplier = 1f;
 
+        // Bouncey Bruno's Full Auto, owner state only: the gun fires its Full Auto Form until it runs out (the form's id crosses the wire).
+        private float fullAutoStartedAt;
+        private float fullAutoSeconds;
+
         public WeaponDefinition Weapon => weapon;
 
         /// <summary>Raised on the shooter's own client the moment a shot is actually committed: once for a simultaneous (shotgun-style) pull with its full
@@ -138,6 +142,19 @@ namespace Overpower.Weapons
             itemDamageMultiplier = Mathf.Max(0f, damage);
             itemFireRateMultiplier = Mathf.Max(0.0001f, fireRate);
         }
+
+        /// <summary>FullAutoAbility's hook, owner only: for this many seconds from now the gun fires its Full Auto Form.</summary>
+        public void StartFullAuto(float seconds)
+        {
+            fullAutoStartedAt = Time.time;
+            fullAutoSeconds = Mathf.Max(0f, seconds);
+        }
+
+        /// <summary>Full Auto over early (he died, or the ultimate was swapped away).</summary>
+        public void EndFullAuto() => fullAutoSeconds = 0f;
+
+        /// <summary>True while this owner's Full Auto runs.</summary>
+        public bool FullAutoRunning => fullAutoSeconds > 0f && FullAutoRule.Running(Time.time - fullAutoStartedAt, fullAutoSeconds);
 
         /// <summary>The damage multiplier a shot fired now carries: the comeback buff's times the items'.</summary>
         public float ShotDamageMultiplier => damageMultiplier * itemDamageMultiplier;
@@ -227,6 +244,8 @@ namespace Overpower.Weapons
             {
                 if (weapon == null)
                     return null;
+                if (FullAutoRule.FiresForm(FullAutoRunning, weapon.FullAutoForm != null))
+                    return weapon.FullAutoForm;
                 if (StandStillRule.FiresThroughWalls(weapon.ThroughWallsAfterStanding != null, StandFraction))
                     return weapon.ThroughWallsAfterStanding;
                 return weapon;
@@ -364,10 +383,16 @@ namespace Overpower.Weapons
             if (!photonView.IsMine || weapon == null || Time.time < nextFireTime)
                 return false;
 
+            // Lazer Larry's Mark after standing still: the same shot, sent as its through-walls form (a second weapon id, so the fire
+            // RPC carries it unchanged); heat and the cooldown stay the held weapon's. Bruno's Full Auto form paces and heats by its own
+            // numbers (a round at a time).
+            WeaponDefinition fired = WeaponForNextShot;
+            WeaponDefinition paced = fired != null && fired == weapon.FullAutoForm ? fired : weapon;
+
             // Re-read every tick (cheap) so a fire-rate buff that changes mid-hold is reflected
             // immediately in both the blocked-tick clamp below and the real fire decision further
             // down, rather than only from the next full cycle.
-            float interval = weapon.FireInterval / (fireRateMultiplier * itemFireRateMultiplier);
+            float interval = paced.FireInterval / (fireRateMultiplier * itemFireRateMultiplier);
 
             // The same rule AbilityRunner gates abilities on: dead beats stunned beats silenced.
             // Routing the trigger through CastGate instead of this class's own if-chain is what
@@ -404,7 +429,7 @@ namespace Overpower.Weapons
 
             // Heat is charged once per TRIGGER PULL, not once per projectile - see the tooltip on
             // Overheat Per Shot. A five-pellet shotgun costs the same heat as a single bullet.
-            overheat?.Add(weapon.OverheatPerShot);
+            overheat?.Add(paced.OverheatPerShot);
 
             // The cone this shot actually fires through is the one from BEFORE it blooms: holding
             // the trigger costs you the NEXT shot's accuracy, not this one's.
@@ -422,10 +447,6 @@ namespace Overpower.Weapons
             Vector3 targetPoint = aim != null ? aim.GroundPointUnderCursor
                                               : origin + direction * weapon.MaxRange;
             aim?.RegisterShot();
-
-            // Lazer Larry's Mark after standing still: the same shot, sent as its through-walls form (a second weapon id, so the fire
-            // RPC carries it unchanged). Heat and the cooldown above stay the held weapon's.
-            WeaponDefinition fired = WeaponForNextShot;
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
             float shotDamageMultiplier = ShotDamageMultiplier;

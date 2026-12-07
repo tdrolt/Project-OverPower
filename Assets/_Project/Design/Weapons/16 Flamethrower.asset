@@ -53,6 +53,7 @@ MonoBehaviour:
   standSeconds: 1.5
   standStepTolerance: 0.1
   lineShownThroughFog: 0
+  fullAutoForm: {fileID: 0}
   sprayConeDegrees: 60
   sprayStackEverySeconds: 1
   muzzleVfx: {fileID: 0}

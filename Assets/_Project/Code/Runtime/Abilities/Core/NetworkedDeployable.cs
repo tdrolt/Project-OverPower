@@ -269,14 +269,14 @@ namespace Overpower.Abilities
             {
                 if (!deployable.IsOwnerClient || deployable.FollowsCaster || !isGone(deployable.transform.position))
                     continue;
-                if (deployable is Portal)
+                if (deployable is Portal || deployable is PortalPad)
                     aPortalWentBehind = true;
                 deployable.RequestDestroy();
             }
             if (!aPortalWentBehind)
                 return;
             foreach (NetworkedDeployable deployable in FindObjectsByType<NetworkedDeployable>(FindObjectsSortMode.None))
-                if (deployable.IsOwnerClient && deployable is Portal)
+                if (deployable.IsOwnerClient && (deployable is Portal || deployable is PortalPad))
                     deployable.RequestDestroy();
         }
 

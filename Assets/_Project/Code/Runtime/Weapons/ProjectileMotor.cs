@@ -96,6 +96,15 @@ namespace Overpower.Weapons
         // behaviour waves past.
         private readonly HashSet<Collider> ignored = new HashSet<Collider>();
 
+        // Bouncey Bruno's portal pads (PortalPadField): whether this round may pass a pair at all, the pairs it has passed (each once),
+        // whether the next step is its first (a round fired from inside a pad), and the bounces a pass granted a round with no
+        // BounceOffWalls of its own (off level geometry only).
+        private bool passesPads;
+        private readonly HashSet<int> passedPairs = new HashSet<int>();
+        private bool firstStep;
+        private int spareBounces;
+        private TrailRenderer[] trails;
+
         public ProjectileContext Context => context;
         public RangeBudget Range => range;
         public Vector3 Direction => direction;
@@ -115,6 +124,11 @@ namespace Overpower.Weapons
             pendingRangeKept = 1f;
             mask = BuildMask();
             transform.forward = direction;
+            passesPads = PortalPadRules.RoundPasses(shot.Weapon != null,
+                                                    GetComponent<ExplodeOnImpact>() != null || GetComponent<DetonateAtCursor>() != null);
+            passedPairs.Clear();
+            firstStep = true;
+            spareBounces = 0;
             initialised = true;
 
             for (int i = 0; i < behaviours.Length; i++)
@@ -205,7 +219,21 @@ namespace Overpower.Weapons
                 return;
             }
 
-            if (TrySweep(physicsScene, step, out RaycastHit hit))
+            bool swept = TrySweep(physicsScene, step, out RaycastHit hit);
+            bool startsThisStep = firstStep;
+            firstStep = false;
+            // A pad crossed before anything is hit sends the round out of the other pad of its pair at once; the rest of this step's
+            // distance is handed back, so the jump itself costs no range.
+            if (passesPads && PortalPadField.TryFindCrossing(transform.position, direction, step, startsThisStep, passedPairs,
+                                                             out float padAt, out PortalPadField.Pair pair, out Vector3 exit)
+                && (!swept || padAt < hit.distance))
+            {
+                PassPair(pair, transform.position + direction * padAt, exit);
+                range.Refund(step - padAt);
+                return;
+            }
+
+            if (swept)
             {
                 // Stop where the sphere first touches, not where its centre would have ended up.
                 transform.position += direction * hit.distance;
@@ -232,6 +260,39 @@ namespace Overpower.Weapons
 
             if (range.IsSpent)
                 Despawn(false, transform.position);
+        }
+
+        /// <summary>Through a pair of portal pads: out of the other pad on the same heading, once per pair, with one more bounce allowed.</summary>
+        private void PassPair(PortalPadField.Pair pair, Vector3 entry, Vector3 exit)
+        {
+            passedPairs.Add(pair.Key);
+            transform.position = exit;
+            justBouncedOffCollider = null;
+            GrantExtraBounce();
+
+            // The trail would otherwise draw a streak from one pad to the other across the map.
+            if (trails == null)
+                trails = GetComponentsInChildren<TrailRenderer>(true);
+            for (int i = 0; i < trails.Length; i++)
+                if (trails[i] != null)
+                    trails[i].Clear();
+
+            PortalPadField.RaisePassed(entry, exit, context.ShooterTeamId);
+        }
+
+        /// <summary>One more bounce off a wall for this round: on its own bounce count if it bounces already (so the bonus damage counts it),
+        /// else a plain ricochet off level geometry.</summary>
+        public void GrantExtraBounce()
+        {
+            for (int i = 0; i < behaviours.Length; i++)
+            {
+                if (behaviours[i] is BounceOffWalls bounce)
+                {
+                    bounce.GrantExtraBounce();
+                    return;
+                }
+            }
+            spareBounces++;
         }
 
         /// <summary>The nearest thing in the way this step, skipping everything this projectile
@@ -362,6 +423,14 @@ namespace Overpower.Weapons
             {
                 if (behaviours[i].OnHit(this, context, hit, victim) == ProjectileHitResponse.KeepFlying)
                     response = ProjectileHitResponse.KeepFlying;
+            }
+
+            // A bounce a portal pad granted to a round that does not bounce by itself: off level geometry only, like BounceOffWalls.
+            if (response == ProjectileHitResponse.Despawn && victim == null && spareBounces > 0)
+            {
+                spareBounces--;
+                Redirect(Vector3.Reflect(direction, hit.normal), hit.normal, hit.collider);
+                response = ProjectileHitResponse.KeepFlying;
             }
 
             return response;

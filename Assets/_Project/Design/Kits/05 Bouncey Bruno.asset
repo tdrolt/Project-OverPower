@@ -16,15 +16,15 @@ MonoBehaviour:
   displayName: Bouncey Bruno
   role: Mid range, angles
   icon: {fileID: 0}
-  weapon: {fileID: 11400000, guid: baf657da301a45544a319d0c63d818aa, type: 2}
-  weaponLine: 'Bounce burst: three rounds that bounce off a wall, harder after each
-    bounce.'
+  weapon: {fileID: 11400000, guid: 7541e9f841fa82f47a1fc9e9da64ef76, type: 2}
+  weaponLine: 'Bounce burst: three rounds that bounce once off a wall and hit 10%
+    harder after the bounce.'
   secondary: {fileID: 11400000, guid: b816fdb581ae1c7478158614e4501c67, type: 2}
   secondaryLine: 'Cover: a wall that blocks shots; your own rounds bounce off it.'
-  shift: {fileID: 11400000, guid: a4dc0d20b786da349a8d729d4a14a3a1, type: 2}
-  shiftLine: 'Portals: two pads; rounds pass through at once, players after a short
-    stand.'
-  ultimate: {fileID: 11400000, guid: f06398ca97ce34d4fa89271c58865d1b, type: 2}
-  ultimateLine: 'Full Auto: for a few seconds your gun fires without pause and every
-    round bounces once more.'
-  playable: 0
+  shift: {fileID: 11400000, guid: 9de6014c9418a8c4d8a8f7c9d7eaa3b0, type: 2}
+  shiftLine: 'Portals: two pads up to 12 m away; any round through one leaves the
+    other at once, players after 1.5 s on a pad. Enemies use them too.'
+  ultimate: {fileID: 11400000, guid: bec4d3d3131bac14d896c013f2d553de, type: 2}
+  ultimateLine: 'Full Auto: for 6 s your gun fires without pause and every round
+    bounces once more. Heat builds as normal.'
+  playable: 1

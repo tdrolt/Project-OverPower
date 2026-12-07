@@ -49,6 +49,12 @@ namespace Overpower.Weapons
 
         private int bounces;
 
+        // Bounces a portal pad granted this flight on top of Max Bounces.
+        private int extraBounces;
+
+        /// <summary>One more bounce this flight (a portal pad grants it); the damage bonus counts it like any other.</summary>
+        public void GrantExtraBounce() => extraBounces++;
+
         /// <summary>Bounces so far on this flight, read-only - the ricochet chevron shows one per bounce.</summary>
         public int Bounces => bounces;
 
@@ -57,6 +63,7 @@ namespace Overpower.Weapons
         public void OnSpawned(ProjectileMotor motor, ProjectileContext shot)
         {
             bounces = 0;
+            extraBounces = 0;
         }
 
         /// <summary>
@@ -79,7 +86,7 @@ namespace Overpower.Weapons
                     return ProjectileHitResponse.Despawn;
             }
 
-            if (bounces >= maxBounces)
+            if (bounces >= maxBounces + extraBounces)
                 return ProjectileHitResponse.Despawn;
 
             bounces++;

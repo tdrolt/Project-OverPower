@@ -432,6 +432,34 @@ namespace Overpower.Arena
         [Tooltip("How much the lit burn-stack pips glow: 1 is the plain fire colour, more blooms.")]
         [Min(0f)] public float burnPipGlow = 2f;
 
+        [Header("Bouncey Bruno")]
+        [Tooltip("How wide the line on the floor between Bruno's two portal pads is, in metres: everyone sees which pads are a pair.")]
+        [Min(0.01f)] public float padLinkWidth = 0.12f;
+        [Tooltip("How see-through the line between the pads is at its faintest: it pulses a little brighter from there. 1 is solid.")]
+        [Range(0f, 1f)] public float padLinkAlpha = 0.45f;
+        [Tooltip("For how many seconds at the end of their time the pads and their line blink, so everyone sees the pair is about to go.")]
+        [Min(0f)] public float padEndingBlinkSeconds = 3f;
+        [Tooltip("How long the flash lasts at both pads when a round or a player goes through, in seconds.")]
+        [Min(0.05f)] public float padFlashSeconds = 0.3f;
+        [Tooltip("How wide that flash ring grows, as a share of the pad's size: 1 is the pad's own edge.")]
+        [Min(0.1f)] public float padFlashScale = 0.8f;
+        [Tooltip("How much the flash glows in the colour of whoever went through: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float padFlashGlow = 2.5f;
+        [Tooltip("How wide the ring is that fills on a pad under your feet while you wait to travel, in metres.")]
+        [Min(0.01f)] public float padChannelRingWidth = 0.14f;
+        [Tooltip("Heard where Bruno puts down a portal pad.")]
+        public AudioClip padPlaceSound;
+        [Tooltip("Heard at both pads when a round or a player goes through: a short warp.")]
+        public AudioClip padWarpSound;
+        [Tooltip("Heard round Bruno when Full Auto starts, by everyone.")]
+        public AudioClip fullAutoSound;
+        [Tooltip("How wide the ring round Bruno's feet is while Full Auto runs, in metres. It empties as the time runs out.")]
+        [Min(0.01f)] public float fullAutoRingWidth = 0.16f;
+        [Tooltip("How far from Bruno's middle that ring sits, in metres.")]
+        [Min(0.1f)] public float fullAutoRingRadius = 0.9f;
+        [Tooltip("How much the Full Auto ring glows in Bruno's team colour: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float fullAutoRingGlow = 2f;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;
