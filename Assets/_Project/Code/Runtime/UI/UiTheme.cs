@@ -927,10 +927,10 @@ namespace Overpower.UI
 
         [Header("OverPower")]
         [Tooltip("Text shown in the HUD's OverPower label while the buff is fully ACTIVE.")]
-        public string overPowerActiveText = "OVERPOWER";
+        public string overPowerActiveText = "DEFENDER'S SURGE";
         [Tooltip("Text shown in the HUD's OverPower label while the buff is only ARMED - hit by both " +
                  "enemy teams within the window, near your own territory, but not yet triggered.")]
-        public string overPowerArmedText = "OverPower ready";
+        public string overPowerArmedText = "Defender's Surge ready";
         [Tooltip("Text colour of the HUD label while the comeback buff is fully ACTIVE (shield just " +
                  "refilled, damage/fire rate/range boosted, overheat nullified). A hot, urgent colour " +
                  "of its own - distinct from the overheat/bounty families - so the one moment the " +

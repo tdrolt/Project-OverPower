@@ -342,8 +342,8 @@ MonoBehaviour:
   minimapMovingEnterSpeed: 1
   minimapMovingExitSpeed: 0.35
   minimapSpeedSmoothingSeconds: 0.15
-  overPowerActiveText: OVERPOWER
-  overPowerArmedText: OverPower ready
+  overPowerActiveText: DEFENDER'S SURGE
+  overPowerArmedText: Defender's Surge ready
   overPowerActiveColor: {r: 1, g: 0.25, b: 0.55, a: 1}
   overPowerArmedColor: {r: 1, g: 0.25, b: 0.55, a: 0.45}
   showAimCone: 0
