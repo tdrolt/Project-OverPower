@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded }
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held }
 
     public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll }
 
@@ -47,6 +47,7 @@ namespace Overpower.Combat
     ///                     time back to the new one's, so they all end together (the Raybeam's stacks, Tudor 31 Oct).
     ///   Invulnerability - LongestWins: only the longest remaining duration survives.
     ///   Grounded        - Refresh: each new hit starts the full time again (the grounding Fence, card B1).
+    ///   Held            - LongestWins: a second trap never cuts the first hold short (Larry's trap, card B3).
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -206,6 +207,7 @@ namespace Overpower.Combat
                 case StatusKind.Vulnerability: return StackRule.StackToCapRefreshAll;
                 case StatusKind.Invulnerability: return StackRule.LongestWins;
                 case StatusKind.Grounded: return StackRule.Refresh;
+                case StatusKind.Held: return StackRule.LongestWins;
                 default: return StackRule.Refresh;
             }
         }

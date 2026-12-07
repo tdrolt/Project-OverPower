@@ -151,7 +151,8 @@ public class AimConeView : MonoBehaviourPun
             return;
         }
 
-        WeaponDefinition weapon = weaponFiring.Weapon;
+        // The weapon the next shot fires: Larry's through-walls Mark once he has stood still, so the lines pass through walls then.
+        WeaponDefinition weapon = weaponFiring.WeaponForNextShot;
 
         // SafeMuzzlePosition, not the raw muzzle: a shot fired flush against a wall starts on the near
         // side of it, and the lines must start where a shot would.

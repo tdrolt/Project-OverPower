@@ -27,5 +27,9 @@ namespace Overpower.Combat
 
         public static StatusEffectSpec PlacedGrounded(float duration, int abilityId, int placedMs) =>
             new StatusEffectSpec { kind = StatusKind.Grounded, duration = duration, abilityId = abilityId, effectPlacedMs = placedMs };
+
+        /// <summary>The hold Larry's trap puts on the enemy it catches; it remembers when the trap was laid.</summary>
+        public static StatusEffectSpec PlacedHold(float duration, int abilityId, int placedMs) =>
+            new StatusEffectSpec { kind = StatusKind.Held, duration = duration, abilityId = abilityId, effectPlacedMs = placedMs };
     }
 }

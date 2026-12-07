@@ -238,6 +238,11 @@ namespace Overpower.UI
         public Sprite groundedChainIcon;
         [Tooltip("Tint of that chain over the greyed slot. White shows the picture's own colours.")]
         public Color groundedChainColor = Color.white;
+        [Tooltip("The clamp drawn over a movement slot while a trap holds you (Lazer Larry's Trap): you cannot move or use it. " +
+                 "The slot also greys and reads \"held\" under it.")]
+        public Sprite heldClampIcon;
+        [Tooltip("Tint of that clamp over the greyed slot. White shows the picture's own colours.")]
+        public Color heldClampColor = Color.white;
 
         [Tooltip("Colour of a teleport portal's disc, rim, diamond and stem while its pair cannot be used (the owner's " +
                  "charge is recharging). Only the colour is used; each part keeps its own opacity.")]
@@ -299,6 +304,18 @@ namespace Overpower.UI
         public Color statusStunnedColor = new Color(0.2f, 0.45f, 1f, 1f);
         [Tooltip("Colour of the SLOWED label and the thin bar shrinking under it - a sandy tan, the colour of being stuck in the mud, that no team, shot or ability uses, so a slow is never taken for the stun's electric blue.")]
         public Color statusSlowedColor = new Color(0.78f, 0.62f, 0.4f, 1f);
+        [Tooltip("Text shown over the head of a player a trap is holding (Lazer Larry's Trap), and on your own HUD when it is you. " +
+                 "Stunned still wins over it; it wins over slowed.")]
+        public string statusHeldText = "HELD";
+        [Tooltip("Colour of the HELD label and its shrinking bar: the cold steel of the trap's jaws, apart from the stun's blue and the slow's tan.")]
+        public Color statusHeldColor = new Color(0.78f, 0.84f, 0.92f, 1f);
+        [Tooltip("Text shown on your own screen while an enemy's Motion Sight outlines you through walls (Lazer Larry's ultimate): " +
+                 "you are seen because you move, so standing still hides you.")]
+        public string motionSeenText = "SEEN - stand still to hide";
+        [Tooltip("Colour of that warning on your own screen.")]
+        public Color motionSeenColor = new Color(1f, 0.3f, 0.25f, 1f);
+        [Tooltip("How far above the middle of the screen that warning sits, in canvas units.")]
+        public float motionSeenOffsetY = 210f;
         [Tooltip("Your own HUD label: how far below the middle of the screen it sits, in canvas units.")]
         public float statusHudOffsetY = 170f;
         [Tooltip("Your own HUD bar: width and height, in canvas units. Sits directly under the label.")]
@@ -998,6 +1015,23 @@ namespace Overpower.UI
         public float chargeRingStepTickLength = 0.3f;
         [Tooltip("Thickness of a step tick, in metres.")]
         public float chargeRingStepTickWidth = 0.05f;
+
+        [Header("Stand-still ring (Lazer Larry)")]
+        [Tooltip("Distance from the player's centre to the middle of the ring that fills at Lazer Larry's feet while he stands " +
+                 "still, in metres. Everyone sees it: a full ring means his next shot goes through walls.")]
+        public float standRingRadius = 0.95f;
+        [Tooltip("Thickness of the stand-still ring, in metres.")]
+        public float standRingWidth = 0.16f;
+        [Tooltip("The dark loop behind the stand-still ring's fill, so how full it is reads like a loading bar.")]
+        public Color standRingTrackColor = new Color(0f, 0f, 0f, 0.55f);
+        [Tooltip("How see-through the filling part of the ring is, in Larry's team colour: 1 is solid.")]
+        [Range(0f, 1f)] public float standRingFillAlpha = 0.8f;
+        [Tooltip("How much the filling part is lightened toward white, so it reads on a floor painted in his own team colour: 0 is the plain team colour.")]
+        [Range(0f, 1f)] public float standRingFillWhiten = 0.35f;
+        [Tooltip("Colour the ring pulses towards once it is full (ready to shoot through walls).")]
+        public Color standRingReadyColor = new Color(1f, 1f, 1f, 1f);
+        [Tooltip("How many times a second the full ring pulses between Larry's team colour and the ready colour.")]
+        [Min(0f)] public float standRingReadyPulse = 2.5f;
 
         [Header("Crosshair")]
         [Tooltip("Colour of the crosshair's small centre hexagon at the point you aim at. Kept the same for every team, so it never " +

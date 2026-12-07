@@ -92,7 +92,8 @@ namespace Overpower.UI
                 lastLabel = label;
                 lastFill = -1f;
                 if (!StatusLabelRule.Look(label, theme.statusStunnedText, theme.statusStunnedColor,
-                                          theme.statusSlowedText, theme.statusSlowedColor, out string words, out Color colour))
+                                          theme.statusSlowedText, theme.statusSlowedColor, out string words, out Color colour,
+                                          theme.statusHeldText, theme.statusHeldColor))
                 {
                     root.SetActive(false);
                     return;

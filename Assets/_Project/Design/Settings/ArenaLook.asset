@@ -67,6 +67,12 @@ MonoBehaviour:
   - abilityId: 31
     shape: 18
     family: 1
+  - abilityId: 32
+    shape: 19
+    family: 1
+  - abilityId: 33
+    shape: 20
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -222,6 +228,24 @@ MonoBehaviour:
   domePopGrowth: 0.15
   domeLandSound: {fileID: 8300000, guid: 893d340b9ce11e844b2f8c4366deef04, type: 3}
   domePopSound: {fileID: 8300000, guid: 351df2e6da6c28e449411c6f66e7f950, type: 3}
+  standReadySound: {fileID: 8300000, guid: 33b4e01ab1bcf384cbced742a0e0ddb7, type: 3}
+  trapTossSeconds: 0.35
+  trapTossHeight: 1.6
+  trapJawRadius: 0.6
+  trapJawWidth: 0.11
+  trapTeethPerJaw: 6
+  trapSnapSeconds: 0.08
+  trapJawGlow: 2.5
+  trapFadeSeconds: 0.3
+  trapLandSound: {fileID: 8300000, guid: fdca1b2f830fe484ea0e449a28852f3b, type: 3}
+  trapSnapSound: {fileID: 8300000, guid: 753a227240bf84047aaace9905ff410b, type: 3}
+  motionOutlineIntensity: 1.4
+  motionOutlineRim: 0.95
+  motionOutlineScale: 1.15
+  motionReachRingWidth: 0.12
+  motionReachRingAlpha: 0.35
+  motionSightCastSound: {fileID: 8300000, guid: 03063c6141b720e4bade0c00fa03548c, type: 3}
+  motionSeenSound: {fileID: 8300000, guid: b1baa382140a631419d61e3be7192377, type: 3}
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

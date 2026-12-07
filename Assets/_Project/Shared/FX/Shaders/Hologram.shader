@@ -11,6 +11,7 @@ Shader "Overpower/Hologram"
         _Flicker ("Flicker", Range(0, 1)) = 0.08
         _Intensity ("Intensity", Float) = 1
         _Seed ("Seed", Float) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth test (Always draws through walls: Motion Sight)", Float) = 4
     }
 
     SubShader
@@ -23,6 +24,7 @@ Shader "Overpower/Hologram"
             Tags { "LightMode" = "UniversalForward" }
             Blend One One
             ZWrite Off
+            ZTest [_ZTest]
             Cull Off
 
             HLSLPROGRAM

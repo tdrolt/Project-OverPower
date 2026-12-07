@@ -698,7 +698,7 @@ namespace Overpower.UI
             {
                 foreach (WeaponDefinition weapon in weapons.Weapons)
                 {
-                    if (weapon != null)
+                    if (weapon != null && weapon.SoldInShop) // a kit-only weapon (Larry's Mark) is not in the old tree
                         nodes.Add((weapon.Id, weapon.Parent != null ? weapon.Parent.Id : -1));
                 }
             }

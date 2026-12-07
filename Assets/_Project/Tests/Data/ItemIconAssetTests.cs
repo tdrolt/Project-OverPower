@@ -53,7 +53,7 @@ namespace Overpower.Tests
                 else owners[icon] = item;
             }
             foreach (WeaponDefinition weapon in weapons.Weapons)
-                if (weapon != null) Add(weapon.name, weapon.Icon);
+                if (weapon != null && weapon.SoldInShop) Add(weapon.name, weapon.Icon); // a kit-only weapon (Larry's Mark) is today's Mark and wears its picture
             foreach (AbilityDefinition ability in abilities.Abilities)
                 if (ability != null && ability.Id < 900) Add(ability.name, ability.Icon);
             Assert.IsEmpty(shared, "Items drawn with the same picture: " + string.Join(", ", shared));

@@ -353,6 +353,44 @@ namespace Overpower.Arena
         [Tooltip("Heard where the Dome pops at the end of its life.")]
         public AudioClip domePopSound;
 
+        [Header("Lazer Larry")]
+        [Tooltip("Heard on Larry's own screen the moment his stand-still ring closes: his next shot goes through walls.")]
+        public AudioClip standReadySound;
+        [Tooltip("How long the Trap flies from Larry's hand to where it lands, in seconds. Only the look: it is placed at once.")]
+        [Min(0f)] public float trapTossSeconds = 0.35f;
+        [Tooltip("How high the Trap's toss arcs at its top, in metres.")]
+        [Min(0f)] public float trapTossHeight = 1.6f;
+        [Tooltip("How wide the Trap's open jaws are on the floor, in metres from its middle to the tips of the teeth.")]
+        [Min(0.05f)] public float trapJawRadius = 0.6f;
+        [Tooltip("How thick the lines of the Trap's jaws and teeth are, in metres.")]
+        [Min(0.005f)] public float trapJawWidth = 0.11f;
+        [Tooltip("How many teeth each of the Trap's two jaws has.")]
+        [Range(2, 12)] public int trapTeethPerJaw = 6;
+        [Tooltip("How long the Trap's jaws take to snap shut on a player, in seconds.")]
+        [Min(0.01f)] public float trapSnapSeconds = 0.08f;
+        [Tooltip("How much the Trap's teeth glow in Larry's team colour: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float trapJawGlow = 2.5f;
+        [Tooltip("How long the closed jaws take to fade once the hold is over, in seconds.")]
+        [Min(0.01f)] public float trapFadeSeconds = 0.3f;
+        [Tooltip("Heard where Larry's Trap lands after its toss: a small metal clunk on the floor.")]
+        public AudioClip trapLandSound;
+        [Tooltip("Heard where the Trap snaps shut on a player: a hard metal snap.")]
+        public AudioClip trapSnapSound;
+        [Tooltip("How bright the Motion Sight outline is: it adds Larry's team colour over a moving enemy, through walls and fog.")]
+        [Min(0f)] public float motionOutlineIntensity = 1.4f;
+        [Tooltip("How much of the Motion Sight outline is its edge: 1 draws only the rim, so it reads as an outline round the body.")]
+        [Range(0f, 1f)] public float motionOutlineRim = 0.95f;
+        [Tooltip("How much bigger than the body the Motion Sight outline is drawn, as a multiple of the body's size.")]
+        [Min(1f)] public float motionOutlineScale = 1.15f;
+        [Tooltip("How wide the faint ring on the floor is that shows Motion Sight's reach round Larry, in metres. His team sees it while it runs.")]
+        [Min(0.01f)] public float motionReachRingWidth = 0.12f;
+        [Tooltip("How see-through Motion Sight's reach ring is: 1 is solid.")]
+        [Range(0f, 1f)] public float motionReachRingAlpha = 0.35f;
+        [Tooltip("Heard round Larry when he casts Motion Sight: a low sonar sweep as the radar comes on.")]
+        public AudioClip motionSightCastSound;
+        [Tooltip("Heard on an enemy's own screen the moment Motion Sight outlines them.")]
+        public AudioClip motionSeenSound;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

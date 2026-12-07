@@ -168,7 +168,7 @@ namespace Overpower.Tests
 
             foreach (WeaponDefinition weapon in weapons.Weapons)
             {
-                if (weapon == null) continue;
+                if (weapon == null || !weapon.SoldInShop) continue; // a kit-only weapon has no node in the shop's tree
                 screen.ShowPage(Overpower.Match.ShopPage.Weapons);
                 HoverItem($"Weapon Node {weapon.Id}");
                 Assert.IsTrue(screen.TooltipVisible, $"pop-up for weapon '{weapon.name}'");
@@ -279,7 +279,7 @@ namespace Overpower.Tests
 
             WeaponDefinition root = null;
             foreach (WeaponDefinition w in weapons.Weapons)
-                if (w != null && w.Parent == null) root = w;
+                if (w != null && w.SoldInShop && w.Parent == null) root = w;
             Assert.NotNull(root);
 
             var families = new System.Collections.Generic.List<WeaponDefinition>();

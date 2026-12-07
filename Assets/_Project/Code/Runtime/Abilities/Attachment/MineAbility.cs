@@ -15,8 +15,9 @@ namespace Overpower.Abilities
     /// PRUNING MIRRORS TELEPORTABILITY: Seq travels as instantiationData so every client's Mine.Seq agrees on placement
     /// order, and placing past Max Active Mines destroys the OLDEST of this owner's mines (DeployablePruning.OverflowBySeq,
     /// against Mine's per-owner registry).
-    /// INTERRUPT IS NOT OVERRIDDEN: mines survive the placer's death, like a portal, so Died must do nothing and the base
-    /// no-op gives that. What happens to a player's mines when the Attachment slot is swapped is left undecided (unlike
+    /// Lazer Larry's Trap is this same module on its own prefab (a Trap instead of a Mine, tossed from the Shift slot); each
+    /// module only counts and prunes the pieces placed under its own ability id.
+    /// DEATH: mines survive the placer's death, like a portal; Remove When Owner Dies (the Trap) takes them away instead. What happens to a player's mines when the Attachment slot is swapped is left undecided (unlike
     /// Portal, which destroys its gates on Unequipped); an untriggered mine still expires on its Lifetime Seconds.
     /// </summary>
     public sealed class MineAbility : AbilityModule
@@ -32,6 +33,10 @@ namespace Overpower.Abilities
                  "are always the ones still ticking. Controller's call: two charges and a 45-second " +
                  "fuse would otherwise let mines pile up indefinitely over a long match.")]
         private int maxActiveMines = 4;
+
+        [SerializeField, Tooltip("On: every piece this player placed with this ability disappears the moment they die (Lazer Larry's " +
+                 "Trap). Off: they stay out after a death, like today's Mines.")]
+        private bool removeWhenOwnerDies;
 
         [Header("Placement")]
         [SerializeField, Tooltip("How far from the player, in metres, a mine can be placed - horizontal " +
@@ -120,7 +125,7 @@ namespace Overpower.Abilities
             Vector3 point = FindSafePlacement(ctx.Origin, requested);
 
             // After a rejoin the mines PUN kept have higher Seqs than this fresh module's counter - continue above them.
-            IReadOnlyList<Mine> standing = Mine.ForOwner(Owner.ActorNumber);
+            List<Mine> standing = OwnPlaced();
             var standingSeqs = new List<int>(standing.Count);
             foreach (Mine m in standing)
                 standingSeqs.Add(m.Seq);
@@ -201,9 +206,28 @@ namespace Overpower.Abilities
             PruneOldest();
         }
 
+        /// <summary>This player's standing pieces from THIS ability: a trap and a mine never count against each other's limit.</summary>
+        private List<Mine> OwnPlaced()
+        {
+            var own = new List<Mine>();
+            foreach (Mine m in Mine.ForOwner(Owner.ActorNumber))
+                if (m.AbilityId == Definition.Id)
+                    own.Add(m);
+            return own;
+        }
+
+        /// <summary>Remove When Owner Dies: the owner's copy ends every piece placed with this ability; other copies do nothing.</summary>
+        public override void Interrupt(InterruptReason reason)
+        {
+            if (reason != InterruptReason.Died || !removeWhenOwnerDies || Owner == null || !Owner.IsMine)
+                return;
+            foreach (Mine m in OwnPlaced())
+                m.RequestDestroy();
+        }
+
         private void PruneOldest()
         {
-            IReadOnlyList<Mine> mine = Mine.ForOwner(Owner.ActorNumber);
+            List<Mine> mine = OwnPlaced();
             var seqs = new List<int>(mine.Count);
             foreach (Mine m in mine)
                 seqs.Add(m.Seq);
@@ -230,6 +254,10 @@ namespace Overpower.Abilities
             Mine mine = minePrefab != null ? minePrefab.GetComponent<Mine>() : null;
             if (mine == null)
                 return $"Up to {maxActiveMines} mines";
+            if (mine is Trap trap)
+                return ShopNumberFormat.Lines(
+                    $"Holds the first enemy {ShopNumberFormat.Compact(trap.HoldSeconds)}s · tossed up to {ShopNumberFormat.Compact(placementRange)}m",
+                    $"Up to {maxActiveMines} traps");
             return ShopNumberFormat.Lines(
                 $"Damage {ShopNumberFormat.Compact(mine.Damage)} · blast radius {ShopNumberFormat.Compact(mine.ExplosionRadius)}m",
                 $"Slows {ShopNumberFormat.Compact(mine.SlowMagnitude * 100f)}% for {ShopNumberFormat.Compact(mine.SlowSeconds)}s",

@@ -135,7 +135,8 @@ namespace Overpower.Tests
 
             var nodes = new List<(int, int)>();
             foreach (var weapon in catalogue.Weapons)
-                nodes.Add((weapon.Id, weapon.Parent != null ? weapon.Parent.Id : -1));
+                if (weapon.SoldInShop) // the shop's tree; kit-only weapons stay out of it (LoadoutScreen.BuildWeaponTree)
+                    nodes.Add((weapon.Id, weapon.Parent != null ? weapon.Parent.Id : -1));
 
             var tree = new WeaponUpgradeTree(nodes);
 

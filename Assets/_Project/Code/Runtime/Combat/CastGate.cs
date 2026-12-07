@@ -14,7 +14,8 @@ namespace Overpower.Combat
         Silenced,
         Recharging,
         NotReady,
-        Grounded
+        Grounded,
+        Held
     }
 
     /// <summary>
@@ -42,15 +43,15 @@ namespace Overpower.Combat
         }
 
         /// <summary>
-        /// The actor-wide block for one ability, with Grounded added for an ability that moves its user
-        /// (AbilityDefinition.MovesUser). The actor-wide reasons still come first; Grounded then goes before the
-        /// ability's own gates, so a grounded slot says "grounded" even while it also recharges.
+        /// The actor-wide block for one ability, with Grounded and Held added for an ability that moves its user
+        /// (AbilityDefinition.MovesUser). The actor-wide reasons still come first; Held (a trap: cannot move at all), then Grounded,
+        /// go before the ability's own gates, so a blocked slot says why even while it also recharges.
         /// </summary>
-        public static CastBlock ForMovement(CastBlock actorBlock, bool grounded, bool movesUser)
+        public static CastBlock ForMovement(CastBlock actorBlock, bool grounded, bool movesUser, bool held = false)
         {
-            if (actorBlock != CastBlock.None)
+            if (actorBlock != CastBlock.None || !movesUser)
                 return actorBlock;
-            return grounded && movesUser ? CastBlock.Grounded : CastBlock.None;
+            return held ? CastBlock.Held : grounded ? CastBlock.Grounded : CastBlock.None;
         }
 
         /// <summary>

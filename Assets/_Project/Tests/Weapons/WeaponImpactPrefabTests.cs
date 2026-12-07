@@ -56,6 +56,8 @@ namespace Overpower.Tests
             var impactOfFamily = new Dictionary<WeaponDefinition, string>();
             foreach (WeaponDefinition weapon in BulletPrefabGuardTests.Weapons())
             {
+                if (!weapon.SoldInShop)
+                    continue; // a kit-only weapon (Larry's Mark) sits outside the shop's families and lands like the weapon it copies
                 WeaponDefinition family = FamilyOf(weapon);
                 string impact = PathOf(weapon.ImpactVfx);
                 if (impactOfFamily.TryGetValue(family, out string seen))

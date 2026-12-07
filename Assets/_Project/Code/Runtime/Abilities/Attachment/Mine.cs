@@ -24,8 +24,10 @@ namespace Overpower.Abilities
     /// no longer exists and relay order is not guaranteed, so a bystander's in-flight RPC_Detonate would be lost and they
     /// would take no damage. RPC_Detonate only hides the visual (the 'detonated' flag stops the trigger on every client
     /// at once); the OWNER alone schedules the PhotonNetwork.Destroy (via RequestDestroy) Destroy Delay Seconds later.
+    /// Lazer Larry's Trap is a Mine that holds instead of blowing up: it overrides where it snaps, what it does and what stays
+    /// shown (DetonationPoint, ApplyBlast, HideVisual). RPC_Detonate is protected so Photon finds it on the subclass too.
     /// </summary>
-    public sealed class Mine : NetworkedDeployable
+    public class Mine : NetworkedDeployable
     {
         [Header("Blast")]
         [SerializeField, Tooltip("Damage dealt to every enemy caught in the explosion. Tudor's spec: 20.")]
@@ -125,6 +127,9 @@ namespace Overpower.Abilities
         public float SlowMagnitude => slowMagnitude;
         public float SlowSeconds => slowSeconds;
 
+        /// <summary>Arm Delay Seconds, read-only: a trap's look switches from "arming" to "armed" at this age.</summary>
+        public float ArmDelaySeconds => armDelaySeconds;
+
         /// <summary>Invisible After Seconds, read-only - MineView (A5) switches every viewer's MineVisibility at
         /// this age.</summary>
         public float InvisibleAfterSeconds => invisibleAfterSeconds;
@@ -199,15 +204,19 @@ namespace Overpower.Abilities
             if (!detonation.IsArmed(SecondsSincePlaced))
                 return;
 
-            if (!AnyEnemyWithin(triggerRadius))
+            List<IDamageable> targets = EnemiesWithin(triggerRadius);
+            if (targets.Count == 0)
                 return;
 
             triggerSent = true;
-            photonView.RPC(nameof(RPC_Detonate), RpcTarget.AllViaServer, transform.position);
+            photonView.RPC(nameof(RPC_Detonate), RpcTarget.AllViaServer, DetonationPoint(targets));
         }
 
+        /// <summary>Where the blast is centred, sent to every client: the mine itself. A trap sends the body it caught instead.</summary>
+        protected virtual Vector3 DetonationPoint(List<IDamageable> targets) => transform.position;
+
         [PunRPC]
-        private void RPC_Detonate(Vector3 at)
+        protected void RPC_Detonate(Vector3 at)
         {
             // The one real explosion: the first RPC_Detonate any client receives (its own trigger echoing back, or another
             // client's) - see MineDetonationState. The same flag stops FixedUpdate's trigger from now on.
@@ -233,19 +242,20 @@ namespace Overpower.Abilities
             RequestDestroy();
         }
 
-        private void HideVisual()
+        protected virtual void HideVisual()
         {
             if (visual != null)
                 visual.gameObject.SetActive(false);
         }
 
-        private bool AnyEnemyWithin(float radius)
+        private List<IDamageable> EnemiesWithin(float radius)
         {
             List<IDamageable> candidates = OverlapDamageables(transform.position, radius);
-            return MineTargeting.SelectTargets(candidates, OwnerActor, OwnerTeam).Count > 0;
+            return MineTargeting.SelectTargets(candidates, OwnerActor, OwnerTeam);
         }
 
-        private int ApplyBlast(Vector3 at)
+        /// <summary>Every client, once: what the blast does to the bodies this client runs. Returns how many it caught.</summary>
+        protected virtual int ApplyBlast(Vector3 at)
         {
             List<IDamageable> candidates = OverlapDamageables(at, explosionRadius);
             List<IDamageable> targets = MineTargeting.SelectTargets(candidates, OwnerActor, OwnerTeam);
@@ -262,7 +272,8 @@ namespace Overpower.Abilities
             return targets.Count;
         }
 
-        private List<IDamageable> OverlapDamageables(Vector3 at, float radius)
+        /// <summary>Everything with health within the radius, every client's copies included (MineTargeting picks the ones this client runs).</summary>
+        protected List<IDamageable> OverlapDamageables(Vector3 at, float radius)
         {
             caught.Clear();
             int count = Physics.OverlapSphereNonAlloc(at, radius, overlapBuffer, detectionMask, QueryTriggerInteraction.Ignore);

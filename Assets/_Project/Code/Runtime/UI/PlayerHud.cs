@@ -173,6 +173,9 @@ namespace Overpower.UI
 
             // Ability slots only: the chain shown over the icon while Grounded blocks the slot.
             public Image groundedChain;
+
+            // Ability slots only: the clamp shown over the icon while a trap holds you (Held blocks the slot).
+            public Image heldClamp;
         }
 
         private SlotUi weaponSlotUi;
@@ -217,6 +220,8 @@ namespace Overpower.UI
         private TextMeshProUGUI statusText;
         private Image statusFill;
         private StatusLabel lastStatusLabel = (StatusLabel)(-1);
+        private TextMeshProUGUI seenText;
+        private float lastSeenAlpha = -1f;
         private float lastStatusFill = -1f;
 
         /// <summary>The local player's HUD, or null before it is built.</summary>
@@ -324,6 +329,7 @@ namespace Overpower.UI
             UpdateToast();
             UpdateOverPower();
             UpdateStatusLabel();
+            UpdateSeenMark();
             UpdateHealthAndArmor();
             UpdateOverheat();
             UpdateWeaponSlot();
@@ -715,6 +721,8 @@ namespace Overpower.UI
                     ui.blockReasonText.text = SlotTintRule.ShowsBlockReason(active, block) ? BlockReasonLabel(block) : "";
                     if (ui.groundedChain != null)
                         ui.groundedChain.enabled = block == CastBlock.Grounded && ui.groundedChain.sprite != null;
+                    if (ui.heldClamp != null)
+                        ui.heldClamp.enabled = block == CastBlock.Held && ui.heldClamp.sprite != null;
                     lastActive[i] = active;
                     lastBlock[i] = block;
                 }
@@ -773,6 +781,7 @@ namespace Overpower.UI
                 case CastBlock.Recharging: return "recharging";
                 case CastBlock.NotReady: return "not ready";
                 case CastBlock.Grounded: return "grounded";
+                case CastBlock.Held: return "held";
                 default: return "";
             }
         }
@@ -961,6 +970,7 @@ namespace Overpower.UI
             BuildGoldCorner(canvasGo.transform);
             BuildToast(canvasGo.transform);
             BuildStatusLabel(canvasGo.transform);
+            BuildSeenMark(canvasGo.transform);
 
             // Hold Tab for the scoreboard (D12). The publisher counts this player's own numbers into their Player
             // Properties; the panel reads everyone's. Both owner-only.
@@ -1168,6 +1178,38 @@ namespace Overpower.UI
             statusFill = fill;
         }
 
+        /// <summary>The warning that an enemy's Motion Sight outlines you (Lazer Larry), a little above the screen middle, parented to the
+        /// canvas like the status label. UpdateSeenMark fades it with the outline the enemy sees.</summary>
+        private void BuildSeenMark(Transform canvasParent)
+        {
+            GameObject go = new GameObject("Seen Mark", typeof(RectTransform));
+            go.transform.SetParent(canvasParent, false);
+            RectTransform rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = new Vector2(0f, theme.motionSeenOffsetY);
+            rt.sizeDelta = new Vector2(theme.barWidth * 2f, theme.bodyTextSize + 10f);
+            seenText = AddLabel(go.transform, theme.motionSeenText, theme.bodyTextSize, FontStyles.Bold);
+            RectTransform textRt = seenText.rectTransform;
+            textRt.anchorMin = Vector2.zero;
+            textRt.anchorMax = Vector2.one;
+            textRt.offsetMin = textRt.offsetMax = Vector2.zero;
+            seenText.alignment = TextAlignmentOptions.Center;
+            seenText.color = theme.motionSeenColor;
+            seenText.enabled = false;
+        }
+
+        private void UpdateSeenMark()
+        {
+            if (seenText == null)
+                return;
+            float alpha = Overpower.Abilities.MotionSightAbility.LocalSeenAlpha;
+            if (Mathf.Abs(alpha - lastSeenAlpha) < 0.01f)
+                return;
+            lastSeenAlpha = alpha;
+            seenText.enabled = alpha > 0f;
+            seenText.color = Overpower.Abilities.VisualTint.WithAlpha(theme.motionSeenColor, theme.motionSeenColor.a * alpha);
+        }
+
         /// <summary>Shows STUNNED or SLOWED (stun wins) with the bar shrinking over the time left, and hides both
         /// when neither runs. Text and colour are written only when the label changes, the fill only when it moves.</summary>
         private void UpdateStatusLabel()
@@ -1184,9 +1226,9 @@ namespace Overpower.UI
                 statusRoot.SetActive(label != StatusLabel.None);
                 if (label != StatusLabel.None)
                 {
-                    bool stunned = label == StatusLabel.Stunned;
-                    Color colour = stunned ? theme.statusStunnedColor : theme.statusSlowedColor;
-                    statusText.text = stunned ? theme.statusStunnedText : theme.statusSlowedText;
+                    StatusLabelRule.Look(label, theme.statusStunnedText, theme.statusStunnedColor, theme.statusSlowedText,
+                                         theme.statusSlowedColor, out string words, out Color colour, theme.statusHeldText, theme.statusHeldColor);
+                    statusText.text = words;
                     statusText.color = colour;
                     statusFill.color = colour;
                 }
@@ -1572,6 +1614,21 @@ namespace Overpower.UI
                 ui.groundedChain.preserveAspect = true;
                 ui.groundedChain.raycastTarget = false;
                 ui.groundedChain.enabled = false;
+
+                // In the same place: the clamp that says a trap holds you.
+                GameObject clampGo = new GameObject("Held Clamp", typeof(RectTransform));
+                clampGo.transform.SetParent(contentBox.transform.parent, false);
+                RectTransform clampRt = clampGo.GetComponent<RectTransform>();
+                clampRt.anchorMin = Vector2.zero;
+                clampRt.anchorMax = Vector2.one;
+                clampRt.offsetMin = chainRt.offsetMin;
+                clampRt.offsetMax = chainRt.offsetMax;
+                ui.heldClamp = clampGo.AddComponent<Image>();
+                ui.heldClamp.sprite = theme.heldClampIcon;
+                ui.heldClamp.color = theme.heldClampColor;
+                ui.heldClamp.preserveAspect = true;
+                ui.heldClamp.raycastTarget = false;
+                ui.heldClamp.enabled = false;
 
                 // Pip row and block-reason text sit BELOW the icon box, in the Slot Cooldown Area Height band; positions
                 // derive from Slot Icon Box Height so they never drift from it.

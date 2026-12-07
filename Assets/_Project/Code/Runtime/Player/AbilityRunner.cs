@@ -167,6 +167,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
 
         CastBlock actorBlock = ActorBlock();
         bool grounded = IsGrounded();
+        bool trapped = IsTrapHeld();
 
         for (int i = 0; i < SlotCount; i++)
         {
@@ -180,7 +181,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
 
             // Grounded joins the actor-wide reasons for an ability that moves its user only: it cannot be cast, held or
             // keep running (a held Sprint reads canAct false through OwnerTick).
-            CastBlock slotBlock = CastGate.ForMovement(actorBlock, grounded, module.Definition.MovesUser);
+            CastBlock slotBlock = CastGate.ForMovement(actorBlock, grounded, module.Definition.MovesUser, trapped);
 
             if (LockedByAnother(i))
             {
@@ -471,7 +472,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         if (module == null)
             return CastBlock.NotReady;
 
-        CastBlock slotBlock = CastGate.ForMovement(ActorBlock(), IsGrounded(), module.Definition.MovesUser);
+        CastBlock slotBlock = CastGate.ForMovement(ActorBlock(), IsGrounded(), module.Definition.MovesUser, IsTrapHeld());
         return CastGate.ForAbility(slotBlock, module.HasChargeGate, module.HasCharge, module.IsReady);
     }
 
@@ -524,8 +525,8 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
         if (silenced && !wasSilenced)
             ForEachModule(module => module.Interrupt(InterruptReason.Silenced));
 
-        // Grounded ends a movement ability already running (a Sprint, a Dash in flight); the others carry on.
-        bool grounded = IsGrounded();
+        // Grounded or held ends a movement ability already running (a Sprint, a Dash in flight); the others carry on.
+        bool grounded = IsGrounded() || IsTrapHeld();
         if (grounded && !wasGrounded)
             ForEachModule(module =>
             {
@@ -540,6 +541,9 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
 
     /// <summary>Owner only, like stun: statuses live on the victim's own machine.</summary>
     private bool IsGrounded() => owner.Status != null && owner.Status.IsGrounded;
+
+    /// <summary>Owner only, like Grounded: a trap holds this player (Lazer Larry's Trap).</summary>
+    private bool IsTrapHeld() => owner.Status != null && owner.Status.IsHeld;
 
     /// <summary>The same actor-wide rule as WeaponFiring.TryFire, so weapon and abilities cannot
     /// disagree about whether this player may act.</summary>

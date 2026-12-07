@@ -44,6 +44,11 @@ namespace Overpower.Data
         [SerializeField] private int goldCost;
         public int GoldCost => goldCost;
 
+        [Tooltip("On: the old version's weapon tree offers this weapon. Off for a weapon that only comes with a kit (Lazer Larry's " +
+                 "Mark and its through-walls form), so the old shop stays as it was.")]
+        [SerializeField] private bool soldInShop = true;
+        public bool SoldInShop => soldInShop;
+
         [Header("Firing")]
         [Tooltip("Damage one projectile deals, before armor soaks any of it and before any " +
                  "vulnerability debuff increases it. A shot that sends out three projectiles " +
@@ -230,6 +235,27 @@ namespace Overpower.Data
         [Min(0f), Tooltip("When this weapon hits an enemy your team can't see, that enemy is shown to your team for this long. 0 = never.")]
         [SerializeField] private float revealOnHitSeconds = 0f;
         public float RevealOnHitSeconds => revealOnHitSeconds;
+
+        [Header("Stand still (Lazer Larry)")]
+        [Tooltip("The weapon this one fires instead once its holder has stood still for Stand Seconds: Lazer Larry's Mark turns into " +
+                 "the same Mark that goes through walls. Empty = standing still changes nothing (every other weapon).")]
+        [SerializeField] private WeaponDefinition throughWallsAfterStanding;
+        public WeaponDefinition ThroughWallsAfterStanding => throughWallsAfterStanding;
+
+        [Min(0f), Tooltip("Stand time: how long the holder must stand still before the next shot goes through walls. The ring at " +
+                 "his feet fills over this time, and everyone sees it. Turning and shooting keep it; any step, push or pull empties it.")]
+        [SerializeField] private float standSeconds = 1.5f;
+        public float StandSeconds => standSeconds;
+
+        [Min(0.01f), Tooltip("How far the holder may drift from where he started standing, in metres, and still count as standing " +
+                 "still. Small: a real step always empties the ring, but the body settling after a stop does not.")]
+        [SerializeField] private float standStepTolerance = 0.1f;
+        public float StandStepTolerance => standStepTolerance;
+
+        [Tooltip("On: this weapon's warning line and beam are drawn for everyone, enemies in the fog included, so a shot through a " +
+                 "wall always warns its target. Off: an enemy's line shows only where your team can see it (every other weapon).")]
+        [SerializeField] private bool lineShownThroughFog;
+        public bool LineShownThroughFog => lineShownThroughFog;
 
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +

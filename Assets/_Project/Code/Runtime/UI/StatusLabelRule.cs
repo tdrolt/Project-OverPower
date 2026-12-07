@@ -4,7 +4,7 @@ namespace Overpower.UI
 {
     /// <summary>Which status label a player wears. The numbers are what travels in the player's Custom
     /// Property (see StatusLabelProperty), so they must never be reordered.</summary>
-    public enum StatusLabel { None = 0, Slowed = 1, Stunned = 2 }
+    public enum StatusLabel { None = 0, Slowed = 1, Stunned = 2, Held = 3 }
 
     /// <summary>
     /// The pure rule for the STUNNED and SLOWED labels over a player's head and on their own HUD (D18): which
@@ -24,15 +24,30 @@ namespace Overpower.UI
             return StatusLabel.None;
         }
 
-        /// <summary>Whether a label shows and, when it does, its text and colour: STUNNED in the stun colour, SLOWED in the slow colour.</summary>
+        /// <summary>Stun beats held beats slow (held: Larry's trap).</summary>
+        public static StatusLabel Choose(float stunRemaining, float heldRemaining, float slowRemaining)
+        {
+            if (stunRemaining > 0f)
+                return StatusLabel.Stunned;
+            if (heldRemaining > 0f)
+                return StatusLabel.Held;
+            return Choose(0f, slowRemaining);
+        }
+
+        /// <summary>Whether a label shows and, when it does, its text and colour: STUNNED in the stun colour, SLOWED in the slow colour,
+        /// HELD (Larry's trap) in the held colour.</summary>
         public static bool Look(StatusLabel label, string stunnedText, Color stunnedColour, string slowedText, Color slowedColour,
-                                out string text, out Color colour)
+                                out string text, out Color colour, string heldText = null, Color heldColour = default)
         {
             switch (label)
             {
                 case StatusLabel.Stunned:
                     text = stunnedText;
                     colour = stunnedColour;
+                    return true;
+                case StatusLabel.Held:
+                    text = heldText;
+                    colour = heldColour;
                     return true;
                 case StatusLabel.Slowed:
                     text = slowedText;

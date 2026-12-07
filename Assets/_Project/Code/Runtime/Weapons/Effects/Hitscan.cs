@@ -173,7 +173,7 @@ namespace Overpower.Weapons
             if (beam.StoppedOnGeometry)
                 PlayImpact(shot.Weapon, end, shot.ShooterTeamId);
 
-            DrawBeam(origin, end, shot.ShooterTeamId);
+            DrawBeam(origin, end, shot.ShooterTeamId, shot.Weapon.LineShownThroughFog);
         }
 
         /// <summary>
@@ -230,13 +230,14 @@ namespace Overpower.Weapons
         /// <summary>A local, throwaway effect on each client - never a networked object, since every client draws its own copy from the same RPC.
         /// Coloured by the shooter's team (UiTheme.ShotColorFor), widened and boosted toward an emissive look, and faded to transparent over its
         /// linger time rather than popping out of existence - see UiTheme.laserBeamWidth/laserBeamEmission/laserBeamLingerSeconds.</summary>
-        private void DrawBeam(Vector3 from, Vector3 to, int shooterTeamId)
+        private void DrawBeam(Vector3 from, Vector3 to, int shooterTeamId, bool shownThroughFog)
         {
             if (beamVfx == null)
                 return;
 
-            // A beam from the fog is drawn only while the line crosses my team's sight (own team's always). (D2)
-            if (!TeamSight.ShotShownAlong(shooterTeamId, from, to))
+            // A beam from the fog is drawn only while the line crosses my team's sight (own team's always) (D2), unless its weapon
+            // shows it to everyone (Larry's through-walls Mark).
+            if (!StandStillRule.LineShown(shownThroughFog, TeamSight.ShotShownAlong(shooterTeamId, from, to)))
                 return;
 
             GameObject beam = Instantiate(beamVfx, from, Quaternion.identity);

@@ -50,6 +50,10 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     // player needs both to compose (0 speed either way) rather than one overwriting the other's entry.
     private static readonly object StunKey = new object();
 
+    // Held (a trap) freezes the walk like a stun, under its own key so the two lift independently.
+    private static readonly object HeldKey = new object();
+    private bool heldAppliedToMotor;
+
     // Mirrors IsStunned so ApplyStunToMotor only touches the motor on the frame stun starts or ends,
     // like ApplySlowToMotor with appliedSlow.
     private bool stunAppliedToMotor;
@@ -82,6 +86,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     private StatusLabelOverhead overheadLabel;
     private float stunTotal;
     private float slowTotal;
+    private float heldTotal;
     private StatusLabel publishedLabel;
     private int publishedEndMs;
     private int publishedTotalMs;
@@ -105,6 +110,10 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
     /// <summary>Owner only, like IsStunned: an ability that moves its user cannot be used (AbilityDefinition.MovesUser).</summary>
     public bool IsGrounded => state.IsActive(StatusKind.Grounded);
+
+    /// <summary>Owner only, like IsStunned: a trap holds this player (Lazer Larry's Trap). Cannot move or use an ability that moves
+    /// its user; can still aim, shoot and use the others.</summary>
+    public bool IsHeld => state.IsActive(StatusKind.Held);
 
     /// <summary>Grounded as every client sees it, for the sparks at the feet: the owner's real state, the published end on a copy.
     /// False while dead.</summary>
@@ -168,6 +177,8 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         if (alive || photonView == null || !photonView.IsMine)
             return;
         state.Clear(StatusKind.Grounded);
+        state.Clear(StatusKind.Held);
+        ApplyHeldToMotor();
         PublishGrounded();
     }
 
@@ -219,10 +230,11 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         if (photonView.IsMine)
         {
             float stunLeft = state.Remaining(StatusKind.Stun);
+            float heldLeft = state.Remaining(StatusKind.Held);
             float slowLeft = state.Remaining(StatusKind.Slow);
-            label = StatusLabelRule.Choose(stunLeft, slowLeft);
-            remaining = label == StatusLabel.Stunned ? stunLeft : label == StatusLabel.Slowed ? slowLeft : 0f;
-            total = label == StatusLabel.Stunned ? stunTotal : label == StatusLabel.Slowed ? slowTotal : 0f;
+            label = StatusLabelRule.Choose(stunLeft, heldLeft, slowLeft);
+            remaining = label == StatusLabel.Stunned ? stunLeft : label == StatusLabel.Held ? heldLeft : label == StatusLabel.Slowed ? slowLeft : 0f;
+            total = label == StatusLabel.Stunned ? stunTotal : label == StatusLabel.Held ? heldTotal : label == StatusLabel.Slowed ? slowTotal : 0f;
             return;
         }
 
@@ -248,6 +260,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     {
         stunTotal = StatusLabelRule.TrackedTotal(stunTotal, state.Remaining(StatusKind.Stun));
         slowTotal = StatusLabelRule.TrackedTotal(slowTotal, state.Remaining(StatusKind.Slow));
+        heldTotal = StatusLabelRule.TrackedTotal(heldTotal, state.Remaining(StatusKind.Held));
 
         if (!PhotonNetwork.InRoom || photonView.Owner == null)
             return;
@@ -293,6 +306,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
         ApplySlowToMotor();
         ApplyStunToMotor(); // every frame, so a stun that just expired unfreezes the same frame
+        ApplyHeldToMotor();
         PublishStatusLabel();
         overheadLabel?.Tick();
     }
@@ -337,6 +351,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         landed.duration = StatusDurationRule.Effective(spec.kind, spec.duration, HarmfulDurationMultiplier);
         state.Apply(landed);
         ApplyStunToMotor(); // freeze at once so the stun and the movement it blocks read as the same frame
+        ApplyHeldToMotor();
         if (landed.kind == StatusKind.Grounded)
             PublishGrounded();
 
@@ -501,6 +516,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         DisarmReactiveInvulnerability(); // death and respawn must never carry an armed shield or stale trigger forward
         ApplySlowToMotor(); // slow is now 0: drop the motor's multiplier
         ApplyStunToMotor(); // same for stun: no freeze left behind
+        ApplyHeldToMotor();
         if (photonView != null && photonView.IsMine)
         {
             PublishStatusLabel(); // a respawn wipes the label off every client at once (death is covered by TryGetStatusLabel's alive check)
@@ -532,6 +548,21 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             motor.AddSpeedMultiplier(this, 1f - slow);
         else
             motor.RemoveSpeedMultiplier(this);
+    }
+
+    /// <summary>Held freezes the walk through its own keyed multiplier, like the stun, but leaves shooting and abilities alone.</summary>
+    private void ApplyHeldToMotor()
+    {
+        bool held = IsHeld;
+        if (held == heldAppliedToMotor || motor == null)
+            return;
+
+        heldAppliedToMotor = held;
+
+        if (held)
+            motor.AddSpeedMultiplier(HeldKey, 0f);
+        else
+            motor.RemoveSpeedMultiplier(HeldKey);
     }
 
     /// <summary>

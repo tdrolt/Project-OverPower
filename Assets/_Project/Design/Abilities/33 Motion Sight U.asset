@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 33 Motion Sight U
+  m_EditorClassIdentifier: 
+  id: 33
+  displayName: Motion Sight
+  description: For a few seconds, enemies near you are outlined through walls for
+    your team while they move.
+  slot: 2
+  icon: {fileID: 21300000, guid: fd4d44af9a017a5419bd31262a972868, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 0
+  modulePrefab: {fileID: 634193495375095525, guid: d48fae55b52d7a14ebc574b80e575210, type: 3}

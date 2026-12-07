@@ -87,6 +87,8 @@ MonoBehaviour:
   slotBlockedColor: {r: 0.45, g: 0.45, b: 0.45, a: 0.95}
   groundedChainIcon: {fileID: 21300000, guid: e786d2aaa3b2732499630977812b5b3d, type: 3}
   groundedChainColor: {r: 1, g: 1, b: 1, a: 1}
+  heldClampIcon: {fileID: 21300000, guid: f712a19c13b6cb043ba2a1599f5c6caf, type: 3}
+  heldClampColor: {r: 1, g: 1, b: 1, a: 1}
   portalCooldownColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   slotActiveGlowColor: {r: 1, g: 0.85, b: 0.25, a: 1}
   pipAvailableColor: {r: 1, g: 1, b: 1, a: 1}
@@ -108,6 +110,11 @@ MonoBehaviour:
   statusSlowedText: SLOWED
   statusStunnedColor: {r: 0.2, g: 0.45, b: 1, a: 1}
   statusSlowedColor: {r: 0.78, g: 0.62, b: 0.4, a: 1}
+  statusHeldText: HELD
+  statusHeldColor: {r: 0.78, g: 0.84, b: 0.92, a: 1}
+  motionSeenText: SEEN - stand still to hide
+  motionSeenColor: {r: 1, g: 0.3, b: 0.25, a: 1}
+  motionSeenOffsetY: 210
   statusHudOffsetY: 170
   statusHudBarSize: {x: 220, y: 8}
   nameplateStatusTextSize: 3.2
@@ -368,6 +375,13 @@ MonoBehaviour:
   chargeRingStepTickColor: {r: 1, g: 1, b: 1, a: 0.85}
   chargeRingStepTickLength: 0.3
   chargeRingStepTickWidth: 0.05
+  standRingRadius: 0.95
+  standRingWidth: 0.16
+  standRingTrackColor: {r: 0, g: 0, b: 0, a: 0.55}
+  standRingFillAlpha: 0.8
+  standRingFillWhiten: 0.35
+  standRingReadyColor: {r: 1, g: 1, b: 1, a: 1}
+  standRingReadyPulse: 2.5
   crosshairColor: {r: 0.85, g: 1, b: 1, a: 0.95}
   crosshairOutlineColor: {r: 0, g: 0, b: 0, a: 0.8}
   crosshairOutlineWidth: 1.5

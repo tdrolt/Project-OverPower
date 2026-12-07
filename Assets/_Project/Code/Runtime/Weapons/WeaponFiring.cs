@@ -72,6 +72,10 @@ namespace Overpower.Weapons
 
         private WeaponDefinition weapon;
         private float nextFireTime;
+
+        // Every client counts this body's stand-still from the position it sees (StandStillRule): the owner's count decides the
+        // shot, everyone's draws the ring at his feet.
+        private readonly StandStillTimer standTimer = new StandStillTimer();
         private float triggerHeldSince;
 
         /// <summary>True only when input.PrimaryHeld was ALSO true on the immediately preceding Update tick, never on the tick a press or re-click starts
@@ -179,8 +183,46 @@ namespace Overpower.Weapons
             EquipWeapon(startingWeapon);
         }
 
+        private void Start()
+        {
+            // The stand-still ring at the feet, on every copy; it shows only while the weapon has a through-walls form.
+            StandRingView.TryCreate(this, theme);
+        }
+
+        /// <summary>0..1: how full this body's stand-still ring is, as this client sees it. 0 for a weapon without a through-walls
+        /// form and while dead.</summary>
+        public float StandFraction
+        {
+            get
+            {
+                if (weapon == null || weapon.ThroughWallsAfterStanding == null || (lifecycle != null && !lifecycle.IsAlive))
+                    return 0f;
+                return StandStillRule.Fraction(standTimer.StoodSeconds(Time.time), weapon.StandSeconds);
+            }
+        }
+
+        /// <summary>True for a weapon whose holder stands still to shoot through walls (Lazer Larry's Mark): its ring is drawn.</summary>
+        public bool HasStandRing => weapon != null && weapon.ThroughWallsAfterStanding != null;
+
+        /// <summary>The weapon the next trigger pull fires: the through-walls form once the stand-still ring is full, else the weapon
+        /// held. The aim cone reads it too, so its lines pass through walls exactly when the shot will.</summary>
+        public WeaponDefinition WeaponForNextShot
+        {
+            get
+            {
+                if (weapon == null)
+                    return null;
+                if (StandStillRule.FiresThroughWalls(weapon.ThroughWallsAfterStanding != null, StandFraction))
+                    return weapon.ThroughWallsAfterStanding;
+                return weapon;
+            }
+        }
+
         private void OnEnable()
         {
+            // A respawn re-enables this: the count starts again from wherever the body now stands.
+            standTimer.Restart(transform.position, Time.time);
+
             if (input == null)
                 return;
 
@@ -216,6 +258,9 @@ namespace Overpower.Weapons
         /// is trying to hold the trigger down to charge one.
         private void Update()
         {
+            if (weapon != null)
+                standTimer.Observe(transform.position, Time.time, weapon.StandStepTolerance);
+
             // Opening a tool (P for the loadout screen, F1 for the test range) while holding a charge weapon's trigger sets InputSuppressed, which
             // swallows PrimaryReleased like every other router event, so HandlePrimaryReleased - the only other place triggerHeldSince is cleared -
             // never runs. Left alone, ChargeFraction() (and CurrentChargeFraction, which AimConeView reads for the range arc) kept reporting a growing
@@ -363,14 +408,18 @@ namespace Overpower.Weapons
                                               : origin + direction * weapon.MaxRange;
             aim?.RegisterShot();
 
+            // Lazer Larry's Mark after standing still: the same shot, sent as its through-walls form (a second weapon id, so the fire
+            // RPC carries it unchanged). Heat and the cooldown above stay the held weapon's.
+            WeaponDefinition fired = WeaponForNextShot;
+
             int seed = Random.Range(int.MinValue, int.MaxValue);
-            RefundHeatIfBeamConnects(origin, direction, targetPoint, coneAngle, seed, chargeFraction,
+            RefundHeatIfBeamConnects(fired, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
                                       damageMultiplier, rangeMultiplier);
 
             // damageMultiplier/rangeMultiplier are appended AFTER chargeFraction and BEFORE PhotonMessageInfo. Appending RPC parameters does not touch the
             // RpcList (it indexes method NAMES, not signatures - see PhotonServerSettings.RpcList), but every client must run this same build for the
             // extra parameters to line up, so rebuild every Player before a two-client check that exercises this RPC.
-            photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, weapon.Id, origin,
+            photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
                            direction, targetPoint, coneAngle, seed, chargeFraction,
                            damageMultiplier, rangeMultiplier);
             LastShotTime = Time.time;
@@ -408,7 +457,7 @@ namespace Overpower.Weapons
         /// asked to change.
         /// Projectile weapons are untouched: they land later, on every client, and none has a refund today.
         /// </summary>
-        private void RefundHeatIfBeamConnects(Vector3 origin, Vector3 direction, Vector3 targetPoint,
+        private void RefundHeatIfBeamConnects(WeaponDefinition weapon, Vector3 origin, Vector3 direction, Vector3 targetPoint,
                                               float coneAngle, int seed, float chargeFraction,
                                               float damageMultiplier, float rangeMultiplier)
         {
@@ -585,8 +634,10 @@ namespace Overpower.Weapons
                 float length = beam.PredictBeamLength(origin, shots[i]);
                 warnings[i] = LaserWarningLine.Create(origin, shots[i].Direction, length, color,
                                                       weapon.WindupSeconds, theme);
-                // The warning line of a shot from the fog is drawn only while it crosses my team's sight. (D2)
-                if (!TeamSight.ShotShownAlong(shooterTeam, origin, origin + shots[i].Direction.normalized * length))
+                // The warning line of a shot from the fog is drawn only while it crosses my team's sight (D2), unless the weapon
+                // warns everyone (Larry's through-walls Mark).
+                bool seen = TeamSight.ShotShownAlong(shooterTeam, origin, origin + shots[i].Direction.normalized * length);
+                if (!StandStillRule.LineShown(weapon.LineShownThroughFog, seen))
                     warnings[i].GetComponent<LineRenderer>().enabled = false;
 
                 // Parented to the SHOOTER, not left as a loose root object: FireAfterWindup only destroys this line after its WaitForSeconds, and that
