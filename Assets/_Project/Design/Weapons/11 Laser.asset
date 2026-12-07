@@ -52,6 +52,8 @@ MonoBehaviour:
   standSeconds: 1.5
   standStepTolerance: 0.1
   lineShownThroughFog: 0
+  sprayConeDegrees: 0
+  sprayStackEverySeconds: 1
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
   fireSfx: {fileID: 8300000, guid: b1a32d3a3ec4c6e499fa65ce1e60b663, type: 3}
   impactVfx: {fileID: 33457878326990600, guid: 51ed28fdaa4da5946ad29a3eb9b6c654, type: 3}

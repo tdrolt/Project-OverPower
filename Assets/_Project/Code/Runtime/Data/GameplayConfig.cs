@@ -202,6 +202,21 @@ namespace Overpower.Data
         [SerializeField] private float vulnerabilityCap = 0.60f;
         public float VulnerabilityCap => vulnerabilityCap;
 
+        [Header("Firebob's burn (kit version)")]
+        [Tooltip("Burn per stack: damage a second each of Firebob's burn stacks deals. Every one of his abilities adds one stack, so a " +
+                 "player at the most stacks burns this many times over. It keeps burning after he dies and counts as his damage.")]
+        [SerializeField, Min(0f)] private float burnPerStackDamagePerSecond = 3f;
+        public float BurnPerStackDamagePerSecond => burnPerStackDamagePerSecond;
+
+        [Tooltip("How long Firebob's burn lasts, in seconds. Any new stack starts this time again for all of them, so a player he keeps " +
+                 "hitting never stops burning.")]
+        [SerializeField, Min(0f)] private float burnStackSeconds = 3f;
+        public float BurnStackSeconds => burnStackSeconds;
+
+        [Tooltip("The most of Firebob's burn stacks one player can carry at once. A stack past this only restarts the burn.")]
+        [SerializeField, Min(1)] private int burnStackCap = 3;
+        public int BurnStackCap => burnStackCap;
+
         [Header("Abilities")]
         [Tooltip("Forgives a cast pressed up to this many seconds before its charge or cooldown " +
                  "actually returns, so a button mashed a frame early still fires instead of being " +

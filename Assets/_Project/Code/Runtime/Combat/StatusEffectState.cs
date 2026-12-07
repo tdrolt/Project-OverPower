@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held }
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack }
 
-    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll }
+    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll }
 
     [System.Serializable]
     public struct StatusEffectSpec
@@ -48,6 +48,7 @@ namespace Overpower.Combat
     ///   Invulnerability - LongestWins: only the longest remaining duration survives.
     ///   Grounded        - Refresh: each new hit starts the full time again (the grounding Fence, card B1).
     ///   Held            - LongestWins: a second trap never cuts the first hold short (Larry's trap, card B3).
+    ///   BurnStack       - CountToCapRefreshAll: Firebob's burn; stacks add up to burnStackCap and every new one restarts them all (card B4).
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -59,13 +60,16 @@ namespace Overpower.Combat
 
         private readonly float slowCap;
         private readonly float vulnerabilityCap;
+        private readonly int burnStackCap;
         private readonly Dictionary<StatusKind, List<Instance>> stacksByKind =
             new Dictionary<StatusKind, List<Instance>>();
 
-        public StatusEffectState(float slowCap, float vulnerabilityCap)
+        /// <param name="burnStackCap">The most of Firebob's burn stacks one player carries (GameplayConfig). Left out, a stack is never refused.</param>
+        public StatusEffectState(float slowCap, float vulnerabilityCap, int burnStackCap = int.MaxValue)
         {
             this.slowCap = slowCap;
             this.vulnerabilityCap = vulnerabilityCap;
+            this.burnStackCap = burnStackCap;
         }
 
         public void Apply(in StatusEffectSpec spec)
@@ -100,6 +104,19 @@ namespace Overpower.Combat
                     for (int i = 0; i < refreshed.Count; i++)
                         refreshed[i] = new Instance { magnitude = refreshed[i].magnitude, remaining = spec.duration };
                     refreshed.Add(instance);
+                    break;
+
+                case StackRule.CountToCapRefreshAll:
+                    // Every stack's time goes back to the new one's, so they all end together; a stack past the cap only restarts them.
+                    if (!stacksByKind.TryGetValue(spec.kind, out var counted))
+                    {
+                        counted = new List<Instance>();
+                        stacksByKind[spec.kind] = counted;
+                    }
+                    for (int i = 0; i < counted.Count; i++)
+                        counted[i] = new Instance { magnitude = counted[i].magnitude, remaining = spec.duration };
+                    if (counted.Count < burnStackCap)
+                        counted.Add(instance);
                     break;
 
                 case StackRule.LongestWins:
@@ -197,6 +214,16 @@ namespace Overpower.Combat
             return Magnitude(StatusKind.Burn) * activeTime;
         }
 
+        /// <summary>ConsumeBurnDamage for Firebob's stacked burn: every stack's damage per second for the part of the step it still runs.</summary>
+        public float ConsumeStackedBurnDamage(float deltaTime)
+        {
+            if (!IsActive(StatusKind.BurnStack))
+                return 0f;
+
+            float activeTime = Mathf.Min(deltaTime, Remaining(StatusKind.BurnStack));
+            return Magnitude(StatusKind.BurnStack) * activeTime;
+        }
+
         private static StackRule RuleFor(StatusKind kind)
         {
             switch (kind)
@@ -208,6 +235,7 @@ namespace Overpower.Combat
                 case StatusKind.Invulnerability: return StackRule.LongestWins;
                 case StatusKind.Grounded: return StackRule.Refresh;
                 case StatusKind.Held: return StackRule.LongestWins;
+                case StatusKind.BurnStack: return StackRule.CountToCapRefreshAll;
                 default: return StackRule.Refresh;
             }
         }

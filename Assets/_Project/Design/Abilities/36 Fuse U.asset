@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 36 Fuse U
+  m_EditorClassIdentifier: 
+  id: 36
+  displayName: Fuse
+  description: A few seconds after you cast it you explode, damaging, stunning and
+    burning every enemy near you. Die first and it fizzles.
+  slot: 2
+  icon: {fileID: 21300000, guid: 9214db2e5fff86a4788d6953a1b5e854, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 0
+  modulePrefab: {fileID: 9066992854069625522, guid: 82990b930a5da88499b050ef18a5d252, type: 3}

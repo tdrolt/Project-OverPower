@@ -16,11 +16,16 @@ namespace Overpower.Tests
         internal static WeaponDefinition[] Weapons()
         {
             string[] guids = AssetDatabase.FindAssets("t:WeaponDefinition", new[] { "Assets/_Project/Design/Weapons" });
-            var weapons = new WeaponDefinition[guids.Length];
-            for (int i = 0; i < guids.Length; i++)
-                weapons[i] = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(guids[i]));
+            var weapons = new System.Collections.Generic.List<WeaponDefinition>();
+            foreach (string guid in guids)
+            {
+                var weapon = AssetDatabase.LoadAssetAtPath<WeaponDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                // A flamethrower (Firebob's) sprays a cone of fire: no bullet, muzzle flash or impact to guard.
+                if (weapon.SprayConeDegrees <= 0f)
+                    weapons.Add(weapon);
+            }
             Assert.IsNotEmpty(weapons, "the shop's weapons are found");
-            return weapons;
+            return weapons.ToArray();
         }
 
         [Test]

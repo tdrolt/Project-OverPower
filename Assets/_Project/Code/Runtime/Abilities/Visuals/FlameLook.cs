@@ -479,7 +479,15 @@ namespace Overpower.Abilities
         /// draws outside it, and half its square above the floor so none sinks into it; as many as the circle they rise from calls for.
         /// Each flame catches over Fire Field Flame Catch of its life, is never more solid than Fire Field Flame Opacity, and burns through
         /// the fire's colours over life; nothing is lit at once.</summary>
-        public static void ApplyFloor(ParticleSystem flames, float radius, FireColours colours, ArenaLook look)
+        public static void ApplyFloor(ParticleSystem flames, float radius, FireColours colours, ArenaLook look) =>
+            ApplyFloor(flames, radius, colours, look, 1f, false);
+
+        /// <summary>ApplyFloor for Firebob's small patches (his trail, his Fuse's fire, burning bodies): <paramref name="density"/> times the
+        /// burning ground's flames over the WHOLE circle, since on a circle not much bigger than one flame the kept-in middle is nearly nothing.</summary>
+        public static void ApplyPatch(ParticleSystem flames, float radius, FireColours colours, ArenaLook look, float density) =>
+            ApplyFloor(flames, radius, colours, look, density, true);
+
+        private static void ApplyFloor(ParticleSystem flames, float radius, FireColours colours, ArenaLook look, float density, bool wholeCircle)
         {
             float area = Mathf.PI * radius * radius;
             ParticleSystem core = CoreOf(flames);
@@ -512,7 +520,52 @@ namespace Overpower.Abilities
                 ParticleSystem.EmissionModule emission = system.emission;
                 emission.SetBursts(System.Array.Empty<ParticleSystem.Burst>());
                 // Over the circle the flames rise from, so Flames Per Square Metre is the density seen.
-                emission.rateOverTime = flame ? Mathf.PI * from * from * look.fireFieldFlamesPerSquareMetre : area * look.fireFieldEmbersPerSquareMetre;
+                float flameArea = wholeCircle ? area : Mathf.PI * from * from;
+                emission.rateOverTime = density * (flame ? flameArea * look.fireFieldFlamesPerSquareMetre : area * look.fireFieldEmbersPerSquareMetre);
+                if (flame)
+                {
+                    bool heart = system == core;
+                    Flames(system, FireOverLife(heart ? colours.Core : colours.Body, look.fireFieldFlameCatch), look.fireFieldFlameOpacity, heart, false, colours.TeamSheets, look);
+                }
+                else
+                {
+                    Embers(system, colours, look);
+                }
+            }
+            SameSeed(flames, core);
+        }
+
+        /// <summary>Firebob's flame wall: the burning ground's flames standing up from a flat strip <paramref name="length"/> long and
+        /// <paramref name="width"/> wide along the system's local X, kept in from its ends and sides as ApplyFloor keeps them in from its edge,
+        /// at <paramref name="density"/> times the burning ground's flames.</summary>
+        public static void ApplyStrip(ParticleSystem flames, float length, float width, FireColours colours, ArenaLook look, float density)
+        {
+            ParticleSystem core = CoreOf(flames);
+            Follow(flames, core, look.flameCoreSize);
+            float half = 0.5f * BiggestFlame(flames);
+            float inset = half * FireFrameWidth;
+            foreach (ParticleSystem system in flames.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                bool flame = system == flames || system == core;
+                ParticleSystem.MainModule main = system.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.startSpeed = 0f;
+                main.prewarm = false;
+                ParticleSystem.ShapeModule shape = system.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Rectangle;
+                // Only half the inset at the ends: a wall's flames reach nearly to its ends, where its crossing stops.
+                float x = Mathf.Max(0.01f, length - (flame ? inset : 0f));
+                float z = Mathf.Max(0.01f, width - (flame ? inset : 0f));
+                shape.position = new Vector3(0f, flame ? half : 0f, 0f);
+                shape.rotation = new Vector3(90f, 0f, 0f);
+                shape.scale = new Vector3(x, z, 1f);
+                shape.randomDirectionAmount = 0f;
+                shape.sphericalDirectionAmount = 0f;
+                shape.randomPositionAmount = 0f;
+                ParticleSystem.EmissionModule emission = system.emission;
+                emission.SetBursts(System.Array.Empty<ParticleSystem.Burst>());
+                emission.rateOverTime = density * x * z * (flame ? look.fireFieldFlamesPerSquareMetre : look.fireFieldEmbersPerSquareMetre);
                 if (flame)
                 {
                     bool heart = system == core;

@@ -391,6 +391,47 @@ namespace Overpower.Arena
         [Tooltip("Heard on an enemy's own screen the moment Motion Sight outlines them.")]
         public AudioClip motionSeenSound;
 
+        [Header("Firebob")]
+        [Tooltip("The flames Firebob's wall, his trail and every burning body are built from: the Floor Flames of the Rocket's burning ground " +
+                 "(Design/Resources/Fire Field.prefab), copied and laid out over each one's own shape in the fire colours of the UiTheme.")]
+        public ParticleSystem firebobFlames;
+        [Tooltip("How thick the flames of Firebob's wall stand, as a multiple of the Rocket's burning ground: higher reads as a solid wall, " +
+                 "and costs more flames.")]
+        [Min(0.1f)] public float flameWallFlameDensity = 7f;
+        [Tooltip("How thick the flames of Firebob's trail stand, as a multiple of the Rocket's burning ground.")]
+        [Min(0.1f)] public float fireTrailFlameDensity = 1.2f;
+        [Tooltip("Heard where Firebob's flame wall lights: a whoosh of fire catching along it.")]
+        public AudioClip flameWallSound;
+        [Tooltip("Heard round Firebob when his fire trail starts: a rush of flame as he speeds off.")]
+        public AudioClip fireTrailSound;
+        [Tooltip("Heard round Firebob through the whole Fuse, by everyone: a tone that rises until he blows.")]
+        public AudioClip fuseToneSound;
+        [Tooltip("Heard where Firebob's Fuse goes off: a heavy blast.")]
+        public AudioClip fuseBlastSound;
+        [Tooltip("How wide the line of the Fuse's growing ring is on the floor, in metres.")]
+        [Min(0.01f)] public float fuseRingWidth = 0.16f;
+        [Tooltip("How much the Fuse's ring glows in Firebob's fire: 1 is the plain colour, more blooms. It grows brighter as it closes on the blast.")]
+        [Min(0f)] public float fuseRingGlow = 2.5f;
+        [Tooltip("How long the flash of the Fuse's blast stays on the floor, in seconds.")]
+        [Min(0.05f)] public float fuseBlastSeconds = 0.45f;
+        [Tooltip("How wide the flames on a player burning from Firebob stand round their feet, in metres.")]
+        [Min(0.05f)] public float burnBodyRadius = 0.35f;
+        [Tooltip("How big the flames on a player burning from Firebob are at one stack, as a share of the Rocket's burning ground's flames.")]
+        [Min(0.05f)] public float burnBodyFlameScale = 0.4f;
+        [Tooltip("How many flames a second rise from a burning player for each of Firebob's burn stacks: more stacks, more fire.")]
+        [Min(0f)] public float burnBodyFlamesPerStack = 6f;
+        [Tooltip("How much bigger each burn stack makes the flames on a burning player, as a share of the first stack's size.")]
+        [Min(0f)] public float burnBodyGrowthPerStack = 0.35f;
+        [Tooltip("How big each burn-stack pip at a burning player's feet is, in metres across. One lights per stack.")]
+        [Min(0.01f)] public float burnPipSize = 0.2f;
+        [Tooltip("How far apart the burn-stack pips are, in metres.")]
+        [Min(0.01f)] public float burnPipSpacing = 0.32f;
+        [Tooltip("How far in front of a burning player's feet the burn-stack pips lie on the floor, toward the camera, in metres: clear of the " +
+                 "name and health bars over their head.")]
+        public float burnPipOffset = 0.85f;
+        [Tooltip("How much the lit burn-stack pips glow: 1 is the plain fire colour, more blooms.")]
+        [Min(0f)] public float burnPipGlow = 2f;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

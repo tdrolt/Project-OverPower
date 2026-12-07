@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
+  m_Name: 16 Flamethrower
+  m_EditorClassIdentifier: 
+  id: 16
+  displayName: Flamethrower
+  description: 'Hold to spray fire over a short cone: it hurts every enemy in it
+    and stacks your burn on them.'
+  parent: {fileID: 0}
+  icon: {fileID: 21300000, guid: 24abc6ff622d2094296ad3820470bb1c, type: 3}
+  goldCost: 0
+  soldInShop: 0
+  damage: 3.15
+  fireInterval: 0.15
+  projectilesPerShot: 1
+  simultaneous: 0
+  sequentialDelay: 0.07
+  spreadDegrees: 0
+  windupSeconds: 0
+  projectilePrefab: {fileID: 6204780342257584178, guid: 45c08153978ff5d4fa58b93f18d195bc, type: 3}
+  projectileSpeed: 60
+  projectileRadius: 0.08
+  maxRange: 6
+  minConeAngle: 60
+  maxConeAngle: 60
+  bloomPerShot: 0
+  recoveryPerSecond: 0
+  standingStillMultiplier: 1
+  movingSpreadDegrees: 0
+  movingBloomPerSecond: 0
+  overheatPerShot: 3.3
+  overheatRefundOnHit: 0
+  canCharge: 0
+  maxChargeSeconds: 0
+  chargeSteps: 0
+  chargeDamageMultiplier: 1
+  chargeRangeMultiplier: 1
+  chargeMaxProjectiles: 0
+  markWindowSeconds: 0
+  markedDamageMultiplier: 1
+  revealOnHitSeconds: 0
+  throughWallsAfterStanding: {fileID: 0}
+  standSeconds: 1.5
+  standStepTolerance: 0.1
+  lineShownThroughFog: 0
+  sprayConeDegrees: 60
+  sprayStackEverySeconds: 1
+  muzzleVfx: {fileID: 0}
+  fireSfx: {fileID: 8300000, guid: 334ee4d9f5e96474c8068e8d7733e185, type: 3}
+  impactVfx: {fileID: 0}

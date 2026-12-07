@@ -18,6 +18,14 @@ namespace Overpower.Combat
         public static DamageInfo FireFieldBurn(float amount, int actor, int team, int weaponId, Vector3 at, int placedMs) =>
             new DamageInfo(amount, actor, team, weaponId, DamageSource.Burn, false, at, -1, effectPlacedMs: placedMs);
 
+        /// <summary>A tick of Firebob's trail on an enemy standing in it; it remembers when the trail was lit.</summary>
+        public static DamageInfo TrailBurn(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
+            new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: placedMs);
+
+        /// <summary>Firebob's Fuse going off on an enemy near him; it remembers when he lit it.</summary>
+        public static DamageInfo FuseBlast(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
+            new DamageInfo(amount, actor, team, -1, DamageSource.Splash, false, at, abilityId, effectPlacedMs: placedMs);
+
         public static DamageInfo StatusBurn(float amount, int actor, int team, Vector3 at, int abilityId, int appliedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: appliedMs);
 

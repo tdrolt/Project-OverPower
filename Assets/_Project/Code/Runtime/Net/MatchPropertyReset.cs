@@ -35,6 +35,7 @@ namespace Overpower.Net
             { AllyPortalTraveller.ReadyKey, null },
             { StatusLabelProperty.Key, null },
             { GroundedProperty.Key, null },
+            { BurnStackProperty.Key, null },
             { AoeZoneRecast.PropertyKey, null },
             { RespawnShieldRules.ShieldKey, null },
             { RespawnShieldRules.StartKey, null },

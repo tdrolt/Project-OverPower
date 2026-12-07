@@ -10,14 +10,15 @@ namespace Overpower.Arena
     public enum LookShape
     {
         NoLook, Streak, Shards, SpeedLines, HexGate, HarpoonCable, HexPuck, GlossyPanel, FlameFan,
-        Bolt, ArcBands, Beam, HexShell, ArcPylons, HexGridRing, HologramSphere, HookChain, GroundingPylons, DomeBubble, TrapJaws, MotionOutline
+        Bolt, ArcBands, Beam, HexShell, ArcPylons, HexGridRing, HologramSphere, HookChain, GroundingPylons, DomeBubble, TrapJaws, MotionOutline,
+        FlameWall, FireTrail, FuseRing
     }
 
     /// <summary>One row of ArenaLook's table: what an ability's effect looks like (shape) and what its colour means (family).</summary>
     [Serializable]
     public struct AbilityLook
     {
-        [Tooltip("The ability this row is for: the Id written on the ability asset (14 Dash up to 33 Motion Sight).")]
+        [Tooltip("The ability this row is for: the Id written on the ability asset (14 Dash up to 36 Fuse).")]
         [SerializeField] private int abilityId;
         [Tooltip("The silhouette of the ability's effect. No Look means the ability draws nothing at all (the Scope).")]
         [SerializeField] private LookShape shape;

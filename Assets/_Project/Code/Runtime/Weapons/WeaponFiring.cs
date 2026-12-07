@@ -765,6 +765,13 @@ namespace Overpower.Weapons
         /// object through Initialize configures the one object that exists. See ProjectileContext.
         private void Spawn(WeaponDefinition weapon, Vector3 origin, ProjectileContext shot)
         {
+            // A flamethrower (Firebob): one pulse of fire over its cone on this client, nothing spawned. See FlameSpray.
+            if (weapon.SprayConeDegrees > 0f)
+            {
+                FlameSpray.Pulse(this, theme, weapon, shot);
+                return;
+            }
+
             if (weapon.ProjectilePrefab == null)
             {
                 Debug.LogError($"[WeaponFiring] weapon '{weapon.name}' has no Projectile Prefab - nothing was fired.");

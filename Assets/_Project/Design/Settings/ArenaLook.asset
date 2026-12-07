@@ -73,6 +73,15 @@ MonoBehaviour:
   - abilityId: 33
     shape: 20
     family: 1
+  - abilityId: 34
+    shape: 21
+    family: 5
+  - abilityId: 35
+    shape: 22
+    family: 5
+  - abilityId: 36
+    shape: 23
+    family: 5
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -246,6 +255,24 @@ MonoBehaviour:
   motionReachRingAlpha: 0.35
   motionSightCastSound: {fileID: 8300000, guid: 03063c6141b720e4bade0c00fa03548c, type: 3}
   motionSeenSound: {fileID: 8300000, guid: b1baa382140a631419d61e3be7192377, type: 3}
+  firebobFlames: {fileID: 5644420597749877126, guid: 2f2435d199922474c953d0afc0c70e4e, type: 3}
+  flameWallFlameDensity: 7
+  fireTrailFlameDensity: 1.2
+  flameWallSound: {fileID: 8300000, guid: 7a2c0e311f3c788418239cad377d6c7c, type: 3}
+  fireTrailSound: {fileID: 8300000, guid: 8c6f80fd8c5b21648af5e6086c4c4486, type: 3}
+  fuseToneSound: {fileID: 8300000, guid: 19180bcfc2c25e1419b700b55454296f, type: 3}
+  fuseBlastSound: {fileID: 8300000, guid: 373763da45e736c438fa7fb6cd309f86, type: 3}
+  fuseRingWidth: 0.16
+  fuseRingGlow: 2.5
+  fuseBlastSeconds: 0.45
+  burnBodyRadius: 0.35
+  burnBodyFlameScale: 0.4
+  burnBodyFlamesPerStack: 6
+  burnBodyGrowthPerStack: 0.35
+  burnPipSize: 0.2
+  burnPipSpacing: 0.32
+  burnPipOffset: 0.85
+  burnPipGlow: 2
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

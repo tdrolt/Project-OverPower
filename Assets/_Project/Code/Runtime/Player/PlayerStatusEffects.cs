@@ -71,6 +71,15 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     // while one re-lit after the respawn does (A26).
     private int burnAppliedMs;
 
+    // Firebob's stacked burn is its own status beside today's burn, so the two run side by side, each crediting its own source.
+    private int stackBurnSourceActorNumber = -1;
+    private int stackBurnAbilityId = -1;
+    private int stackBurnAppliedMs;
+
+    // The burn stacks last published (BurnStackProperty), so a stack that changes nothing is not sent again.
+    private int publishedBurnStacks;
+    private int publishedBurnEndMs;
+
     // Pushed into the motor only when the total changes, per AddSpeedMultiplier's contract.
     private float appliedSlow;
 
@@ -157,7 +166,8 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
         state = new StatusEffectState(
             gameplayConfig != null ? gameplayConfig.SlowCap : 0f,
-            gameplayConfig != null ? gameplayConfig.VulnerabilityCap : 0f);
+            gameplayConfig != null ? gameplayConfig.VulnerabilityCap : 0f,
+            gameplayConfig != null ? gameplayConfig.BurnStackCap : 1);
         reductionStack = new DamageReductionStack();
 
         // Awake, not Start: PlayerLifecycle's Start can already raise AliveChanged (as AbilityRunner).
@@ -197,6 +207,42 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             : 0f;
         Overpower.Abilities.GroundedSparksView.TryCreate(transform, this, photonView,
             playerHealth != null ? playerHealth.Theme : null, feetBelowRoot);
+        // Flames on the body that grow with Firebob's burn stacks, and one pip per stack at the feet, on every copy.
+        Overpower.Abilities.BurnStacksView.TryCreate(transform, this, photonView,
+            playerHealth != null ? playerHealth.Theme : null, feetBelowRoot);
+    }
+
+    /// <summary>How many of Firebob's burn stacks this player carries, as every client sees it: the owner's real state, the published
+    /// stacks on a copy. 0 while dead.</summary>
+    public int ShownBurnStacks
+    {
+        get
+        {
+            if (lifecycle != null && !lifecycle.IsAlive)
+                return 0;
+            if (photonView.IsMine)
+                return state.StackCount(StatusKind.BurnStack);
+            Photon.Realtime.Player owner = photonView.Owner;
+            if (owner == null || owner.CustomProperties == null
+                || !owner.CustomProperties.TryGetValue(BurnStackProperty.Key, out object raw)
+                || !BurnStackProperty.TryDecode(raw, out int stacks, out int endMs))
+                return 0;
+            return BurnStackProperty.ShownStacks(stacks, endMs, PhotonNetwork.ServerTimestamp);
+        }
+    }
+
+    /// <summary>Owner only: publishes the stacks and their end when a stack lands or a respawn clears them.</summary>
+    private void PublishBurnStacks()
+    {
+        if (!PhotonNetwork.InRoom || photonView.Owner == null)
+            return;
+        int stacks = state.StackCount(StatusKind.BurnStack);
+        int endMs = stacks > 0 ? unchecked(PhotonNetwork.ServerTimestamp + Mathf.RoundToInt(state.Remaining(StatusKind.BurnStack) * 1000f)) : 0;
+        if (stacks == publishedBurnStacks && Mathf.Abs(unchecked(endMs - publishedBurnEndMs)) <= LabelEndToleranceMs)
+            return;
+        publishedBurnStacks = stacks;
+        publishedBurnEndMs = endMs;
+        PlayerProps.Set(photonView.Owner, new Hashtable { { BurnStackProperty.Key, stacks > 0 ? BurnStackProperty.Encode(stacks, endMs) : BurnStackProperty.None() } });
     }
 
     /// <summary>Owner only: publishes Grounded's end when it lands, restarts or is cleared.</summary>
@@ -294,6 +340,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         // Order matters: ConsumeBurnDamage reports the burn as it stood before this step, then Tick
         // ages every status, that burn included, by the same deltaTime.
         float burn = state.ConsumeBurnDamage(Time.deltaTime);
+        float stackedBurn = state.ConsumeStackedBurnDamage(Time.deltaTime);
         state.Tick(Time.deltaTime);
         reactiveInvulnerability.Tick(Time.deltaTime);
 
@@ -303,6 +350,8 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         // ApplyBurnDamage above them.
         if (burn > 0f)
             ApplyBurnDamage(burn);
+        if (stackedBurn > 0f)
+            ApplyStackedBurnDamage(stackedBurn);
 
         ApplySlowToMotor();
         ApplyStunToMotor(); // every frame, so a stun that just expired unfreezes the same frame
@@ -347,13 +396,25 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             burnAppliedMs = PhotonNetwork.ServerTimestamp;
         }
 
-        StatusEffectSpec landed = spec;
-        landed.duration = StatusDurationRule.Effective(spec.kind, spec.duration, HarmfulDurationMultiplier);
+        if (spec.kind == StatusKind.BurnStack)
+        {
+            stackBurnSourceActorNumber = sourceActorNumber;
+            stackBurnAbilityId = spec.abilityId;
+            stackBurnAppliedMs = PhotonNetwork.ServerTimestamp;
+        }
+
+        // Firebob's stack arrives without numbers; this player's own GameplayConfig gives them, so they have one home.
+        StatusEffectSpec landed = gameplayConfig != null
+            ? BurnStackRule.Landed(spec, gameplayConfig.BurnPerStackDamagePerSecond, gameplayConfig.BurnStackSeconds)
+            : spec;
+        landed.duration = StatusDurationRule.Effective(landed.kind, landed.duration, HarmfulDurationMultiplier);
         state.Apply(landed);
         ApplyStunToMotor(); // freeze at once so the stun and the movement it blocks read as the same frame
         ApplyHeldToMotor();
         if (landed.kind == StatusKind.Grounded)
             PublishGrounded();
+        if (landed.kind == StatusKind.BurnStack)
+            PublishBurnStacks();
 
         Overpower.Arena.ArenaLook look = playerHealth != null && playerHealth.Theme != null ? playerHealth.Theme.arenaLook : null;
         if (look != null && StunShakeRule.ShakesOnApply(spec.kind, BodyRole.IsLocalHuman(photonView), look.stunShakeOn, look.stunShakeStrength)
@@ -512,6 +573,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         burnSourceActorNumber = -1;
         burnAbilityId = -1;
         burnAppliedMs = 0;
+        stackBurnSourceActorNumber = -1;
+        stackBurnAbilityId = -1;
+        stackBurnAppliedMs = 0;
         reductionStack.Clear();
         DisarmReactiveInvulnerability(); // death and respawn must never carry an armed shield or stale trigger forward
         ApplySlowToMotor(); // slow is now 0: drop the motor's multiplier
@@ -521,6 +585,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         {
             PublishStatusLabel(); // a respawn wipes the label off every client at once (death is covered by TryGetStatusLabel's alive check)
             PublishGrounded();
+            PublishBurnStacks();
         }
     }
 
@@ -534,6 +599,16 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
         Teams.TryGetTeam(burnSourceActorNumber, out int sourceTeamId);
         playerHealth.ApplyDamage(PlacedEffects.StatusBurn(burn, burnSourceActorNumber, sourceTeamId, transform.position, burnAbilityId, burnAppliedMs));
+    }
+
+    /// <summary>Firebob's stacked burn, through the same funnel, credited to whoever added the latest stack.</summary>
+    private void ApplyStackedBurnDamage(float burn)
+    {
+        if (playerHealth == null)
+            return;
+
+        Teams.TryGetTeam(stackBurnSourceActorNumber, out int sourceTeamId);
+        playerHealth.ApplyDamage(PlacedEffects.StatusBurn(burn, stackBurnSourceActorNumber, sourceTeamId, transform.position, stackBurnAbilityId, stackBurnAppliedMs));
     }
 
     private void ApplySlowToMotor()

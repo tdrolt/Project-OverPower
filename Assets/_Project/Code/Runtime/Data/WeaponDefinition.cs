@@ -257,6 +257,18 @@ namespace Overpower.Data
         [SerializeField] private bool lineShownThroughFog;
         public bool LineShownThroughFog => lineShownThroughFog;
 
+        [Header("Spray (Firebob)")]
+        [Min(0f), Tooltip("Spray cone: above 0 this weapon is a flamethrower. Every shot sprays fire over a cone this many degrees wide " +
+                 "and Max Range long from the holder, hitting every enemy in it for Damage (so Damage / Fire Interval is the damage a " +
+                 "second) and the cone is drawn as fire, not as aim lines. Walls and cover stop it. 0 = an ordinary gun.")]
+        [SerializeField] private float sprayConeDegrees = 0f;
+        public float SprayConeDegrees => sprayConeDegrees;
+
+        [Min(0.01f), Tooltip("Burn stack every: while an enemy stays in the spray they get one of Firebob's burn stacks on first contact, " +
+                 "then one more every this many seconds. Only read when Spray Cone is above 0.")]
+        [SerializeField] private float sprayStackEverySeconds = 1f;
+        public float SprayStackEverySeconds => sprayStackEverySeconds;
+
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +
                  "muzzle effect.")]
