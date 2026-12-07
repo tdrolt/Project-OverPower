@@ -262,8 +262,40 @@ namespace Overpower.Weapons
                     return weapon.FullAutoForm;
                 if (StandStillRule.FiresThroughWalls(weapon.ThroughWallsAfterStanding != null, StandFraction))
                     return weapon.ThroughWallsAfterStanding;
-                return weapon;
+                // Totem Tobias: THE place his shot is swapped for his element totem's while he stands within its range.
+                return weapon.ElementShotFor(ShotElement);
             }
+        }
+
+        /// <summary>The element his next shot takes, as this client sees it: his element totem's while he stands within Element Shot Range
+        /// of it, else None (and always None for a gun without element shots). The glyph over his gun reads it too.</summary>
+        public TotemElement ShotElement
+        {
+            get
+            {
+                if (weapon == null || weapon.ElementShotRange <= 0f)
+                    return TotemElement.None;
+                Overpower.Abilities.ElementTotem totem = Overpower.Abilities.ElementTotem.LiveFor(photonView.OwnerActorNr);
+                return totem != null
+                    ? ElementShotRule.ShotElement(totem.Element, totem.Position, transform.position, weapon.ElementShotRange)
+                    : TotemElement.None;
+            }
+        }
+
+        /// <summary>Raised on the shooter's own machine right after a trigger pull's fire message is sent (not a guided rocket's turn), with
+        /// everything that message carried: Tobias's air totem fires its copy from it.</summary>
+        public event System.Action<SentShot> ShotSent;
+
+        /// <summary>
+        /// Owner only: a copy of a shot just sent, from another point toward the same cursor (Tobias's air totem). It travels as the same fire
+        /// message, so every client builds it like his own shot; no heat, no cooldown, no extra pull.
+        /// </summary>
+        public void FireEcho(in SentShot shot, Vector3 origin, Vector3 direction)
+        {
+            if (!photonView.IsMine)
+                return;
+            photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, shot.WeaponId, origin, direction, shot.TargetPoint, shot.ConeAngle,
+                           unchecked(shot.Seed * 31 + 17), shot.ChargeFraction, shot.DamageMultiplier, shot.RangeMultiplier);
         }
 
         private void OnEnable()
@@ -506,6 +538,8 @@ namespace Overpower.Weapons
                            direction, targetPoint, coneAngle, seed, chargeFraction,
                            shotDamageMultiplier, rangeMultiplier);
             HopOnRelease(fired, chargeFraction);
+            ShotSent?.Invoke(new SentShot(fired.Id, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
+                                          shotDamageMultiplier, rangeMultiplier));
             if (fired.IsGuided)
             {
                 guidedSentNotTurned = true;
@@ -941,6 +975,34 @@ namespace Overpower.Weapons
             // An enemy's shot is drawn only while it is inside my team's sight, so one from the fog appears as it crosses the fog's edge (own team's
             // always). Visuals only: the shot flies and hits as before. (D2)
             VisibleWhenSeen.Attach(projectile, shot.ShooterTeamId);
+        }
+    }
+
+    /// <summary>One trigger pull as its fire message carried it (WeaponFiring.ShotSent).</summary>
+    public readonly struct SentShot
+    {
+        public readonly int WeaponId;
+        public readonly Vector3 Origin;
+        public readonly Vector3 Direction;
+        public readonly Vector3 TargetPoint;
+        public readonly float ConeAngle;
+        public readonly int Seed;
+        public readonly float ChargeFraction;
+        public readonly float DamageMultiplier;
+        public readonly float RangeMultiplier;
+
+        public SentShot(int weaponId, Vector3 origin, Vector3 direction, Vector3 targetPoint, float coneAngle, int seed, float chargeFraction,
+                        float damageMultiplier, float rangeMultiplier)
+        {
+            WeaponId = weaponId;
+            Origin = origin;
+            Direction = direction;
+            TargetPoint = targetPoint;
+            ConeAngle = coneAngle;
+            Seed = seed;
+            ChargeFraction = chargeFraction;
+            DamageMultiplier = damageMultiplier;
+            RangeMultiplier = rangeMultiplier;
         }
     }
 }

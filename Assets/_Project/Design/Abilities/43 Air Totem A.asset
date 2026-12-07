@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 43 Air Totem A
+  m_EditorClassIdentifier: 
+  id: 43
+  displayName: Air Totem
+  description: A totem floats beside you, toward the cursor, and keeps that place
+    as you move. Whenever you fire, it fires the same shot toward the cursor.
+  slot: 1
+  icon: {fileID: 21300000, guid: 9a5f21c1cd6749c4ba51d94343435a7e, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 0
+  modulePrefab: {fileID: 4886283724264248844, guid: 2f53af427f8a05241a6fec59bfcd59da, type: 3}

@@ -1,0 +1,246 @@
+using Photon.Pun;
+using UnityEngine;
+using Overpower.Arena;
+using Overpower.Combat;
+using Overpower.Match;
+
+namespace Overpower.Abilities
+{
+    /// <summary>
+    /// Totem Tobias's Shift (card B8): the first press starts a shuffle through Fire, Earth and Ice; right click (TakesPressOf, instead of
+    /// the air totem) or the shuffle running out stops it on the element showing; the next press places that element's totem at the
+    /// cursor (tossed beyond Toss Beyond), which costs the cooldown. A press during the shuffle places the element showing at once.
+    /// WHO DECIDES: the caster's client starts, stops and places; the start carries the first element, the stop and the place carry the
+    /// element, so every client shows the same. Every client runs the placed totem itself (ElementTotem). Moves nobody.
+    /// </summary>
+    public sealed class ElementTotemAbility : AbilityModule, ISlotIcon
+    {
+        private const byte PhaseStopped = 1;
+        private const int ActionStart = 0;
+        private const int ActionPlace = 1;
+
+        // Not a design number: how far back toward Tobias a spot outside the arena is tried again.
+        private const float SearchStep = 0.25f;
+
+        // Not a design number: the floor probe looks this far above the chosen spot.
+        private const float FloorProbeUp = 1.5f;
+
+        [Header("Shuffle")]
+        [SerializeField, Min(0.05f), Tooltip("How long each element shows during the shuffle, in seconds: shorter is harder to stop on the one you want.")]
+        private float shuffleStepSeconds = 0.6f;
+
+        [SerializeField, Min(0.1f), Tooltip("How long the shuffle runs before it stops by itself on the element showing, in seconds.")]
+        private float shuffleMaxSeconds = 6f;
+
+        [Header("Placing")]
+        [SerializeField, Min(0f), Tooltip("How far from Tobias the totem can be put, in metres; the cursor further away puts it this far.")]
+        private float maxToss = 10f;
+
+        [SerializeField, Min(0f), Tooltip("Beyond this many metres the totem is thrown in an arc to the cursor; closer, he sets it down.")]
+        private float tossBeyond = 2f;
+
+        [SerializeField, Min(0.1f), Tooltip("How long the totem stands, in seconds.")]
+        private float lastsSeconds = 6f;
+
+        [Header("Fire")]
+        [SerializeField, Min(0f), Tooltip("Damage a second to every enemy near the Fire totem.")]
+        private float fireDamagePerSecond = 8f;
+
+        [SerializeField, Min(0.1f), Tooltip("How far the Fire totem burns, in metres (radius): the ring on the floor.")]
+        private float fireRadius = 3.5f;
+
+        [Header("Earth")]
+        [SerializeField, Range(0f, 1f), Tooltip("How much slower enemies near the Earth totem move: 0.2 is 20% slower. It goes half a second after they step out.")]
+        private float earthSlow = 0.2f;
+
+        [SerializeField, Min(0.1f), Tooltip("How far the Earth totem slows, in metres (radius).")]
+        private float earthRadius = 4f;
+
+        [Header("Ice")]
+        [SerializeField, Min(0.1f), Tooltip("How often the Ice totem gives the allies near it (Tobias too) a barrier, in seconds; the first at once.")]
+        private float icePulseSeconds = 2.5f;
+
+        [SerializeField, Min(0.1f), Tooltip("How far the Ice totem reaches, in metres (radius).")]
+        private float iceRadius = 4f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("How much less the next hit on a barrier's wearer deals: 0.35 is 35% less. A burn or a zone's tick does not use it up.")]
+        private float iceBarrierShare = 0.35f;
+
+        [SerializeField, Min(0.1f), Tooltip("How long a barrier waits for a hit before it melts, in seconds. A little longer than the pulse, so an " +
+                 "ally who stays near the totem always has one.")]
+        private float iceBarrierSeconds = 3f;
+
+        [Header("HUD")]
+        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Fire (or Fire waits to be placed).")]
+        private Sprite fireIcon;
+
+        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Earth.")]
+        private Sprite earthIcon;
+
+        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Ice.")]
+        private Sprite iceIcon;
+
+        // Every client: the shuffle as the caster's messages describe it.
+        private readonly ElementShuffle shuffle = new ElementShuffle();
+        private ElementGlyphView glyph;
+
+        public ShufflePhase Phase => shuffle.Phase;
+
+        /// <summary>The element the shuffle shows now (or the one waiting to be placed); None while idle.</summary>
+        public TotemElement ShowingElement => shuffle.Showing(Time.time, shuffleStepSeconds, shuffleMaxSeconds);
+
+        public float ShuffleStepSeconds => shuffleStepSeconds;
+        public float ShuffleMaxSeconds => shuffleMaxSeconds;
+        public float MaxToss => maxToss;
+        public float LastsSeconds => lastsSeconds;
+
+        public TotemAura Aura => new TotemAura
+        {
+            FireDamagePerSecond = fireDamagePerSecond, FireRadius = fireRadius,
+            EarthSlow = earthSlow, EarthRadius = earthRadius,
+            IcePulseSeconds = icePulseSeconds, IceRadius = iceRadius, IceShare = iceBarrierShare, IceSeconds = iceBarrierSeconds,
+        };
+
+        /// <summary>The slot glows while the shuffle runs and while a chosen element waits to be placed.</summary>
+        public override bool IsActive => shuffle.Phase != ShufflePhase.Idle;
+
+        public Sprite SlotIcon
+        {
+            get
+            {
+                switch (ShowingElement)
+                {
+                    case TotemElement.Fire: return fireIcon;
+                    case TotemElement.Earth: return earthIcon;
+                    case TotemElement.Ice: return iceIcon;
+                    default: return null;
+                }
+            }
+        }
+
+        // The cooldown starts when the totem is placed, not when the shuffle starts.
+        protected override bool SpendsChargeOnCast => false;
+
+        public override void OnEquip()
+        {
+            glyph = ElementGlyphView.Create(this, Owner.Weapon, Owner.PhotonView, Owner.Health != null ? Owner.Health.Theme : null);
+        }
+
+        private void OnDestroy()
+        {
+            if (glyph != null)
+                Destroy(glyph.gameObject);
+        }
+
+        // ---- owner only ---------------------------------------------------------------------------
+
+        public override bool TryBuildCast(in CastContext ctx, out CastPayload payload)
+        {
+            if (shuffle.Phase == ShufflePhase.Idle)
+            {
+                payload = new CastPayload { Origin = ctx.Origin, IntArg = ActionStart, Seed = ElementShuffle.StartIndexFromSeed(Random.Range(0, 3)) };
+                return true;
+            }
+
+            TotemElement element = ShowingElement;
+            if (element == TotemElement.None || !SpendCharge())
+            {
+                payload = default;
+                return false;
+            }
+            payload = new CastPayload
+            {
+                Origin = ctx.Origin,
+                Point = TotemSpot(ctx.Origin, ctx.TargetPoint),
+                IntArg = ActionPlace,
+                Seed = (int)element,
+            };
+            return true;
+        }
+
+        public override bool TakesPressOf(Data.AbilitySlot slot)
+        {
+            if (slot != Data.AbilitySlot.Attachment || shuffle.Phase != ShufflePhase.Shuffling)
+                return false;
+            SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
+            return true;
+        }
+
+        public override void OwnerTick(float deltaTime, bool held, bool canAct)
+        {
+            if (shuffle.RunsOut(Time.time, shuffleMaxSeconds))
+                SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
+        }
+
+        private void SendStop(TotemElement element) => SendPhase(PhaseStopped, new CastPayload { IntArg = (int)element });
+
+        internal override bool IsFollowUpCast(in CastPayload payload) => payload.IntArg == ActionPlace;
+
+        /// <summary>The cursor's spot within Max Toss, walked back toward Tobias to the first spot inside the arena, on its floor.</summary>
+        private Vector3 TotemSpot(Vector3 origin, Vector3 target)
+        {
+            Vector3 spot = TotemPlacementRule.ElementPoint(origin, target, maxToss);
+            Vector3 toSpot = spot - origin;
+            toSpot.y = 0f;
+            float distance = toSpot.magnitude;
+            Vector3 direction = distance > 0.0001f ? toSpot / distance : Vector3.zero;
+            while (true)
+            {
+                Vector3 candidate = origin + direction * distance;
+                if (ArenaSymmetry.IsInsideArena(candidate, 0f))
+                {
+                    candidate.y = GroundSnap.TryFindGroundY(candidate + Vector3.up * FloorProbeUp, out float floor) ? floor : origin.y;
+                    return candidate;
+                }
+                if (distance <= 0f)
+                    return origin;
+                distance = Mathf.Max(0f, distance - SearchStep);
+            }
+        }
+
+        // ---- every client -------------------------------------------------------------------------
+
+        public override void ExecuteCast(in CastEvent cast)
+        {
+            if (cast.Phase == PhaseStopped)
+            {
+                shuffle.Choose((TotemElement)cast.Payload.IntArg);
+                return;
+            }
+            if (cast.Phase != 0)
+                return;
+
+            if (cast.Payload.IntArg == ActionStart)
+            {
+                shuffle.Start(cast.Payload.Seed, Time.time - cast.SecondsLate);
+                return;
+            }
+
+            shuffle.Clear();
+            var element = (TotemElement)cast.Payload.Seed;
+            Vector3 hand = cast.Payload.Origin + Vector3.up;
+            bool tossed = TotemPlacementRule.Tossed(cast.Payload.Origin, cast.Payload.Point, tossBeyond);
+            int placedMs = PhotonNetwork.InRoom ? unchecked(PhotonNetwork.ServerTimestamp - Mathf.RoundToInt(cast.SecondsLate * 1000f)) : 0;
+            ElementTotem.Place(Owner.Health != null ? Owner.Health.Theme : null, Definition.Id, cast.CasterActor, cast.CasterTeam, element,
+                               cast.Payload.Point, hand, tossed, lastsSeconds - cast.SecondsLate, Aura, placedMs);
+        }
+
+        /// <summary>A death ends the shuffle and drops a chosen element on every client; a placed totem stands on. Swapped out (a new
+        /// kit), his totem goes too.</summary>
+        public override void Interrupt(InterruptReason reason)
+        {
+            if (reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
+                return;
+            shuffle.Clear();
+            if (reason == InterruptReason.Unequipped && Owner != null)
+                ElementTotem.LiveFor(Owner.ActorNumber)?.Remove();
+        }
+
+        public override string ShopStatsText() =>
+            ShopNumberFormat.Lines($"Shuffle: a new element every {ShopNumberFormat.Compact(shuffleStepSeconds)}s, up to {ShopNumberFormat.Compact(shuffleMaxSeconds)}s",
+                                   $"Totem up to {ShopNumberFormat.Compact(maxToss)}m away · stands {ShopNumberFormat.Compact(lastsSeconds)}s",
+                                   $"Fire: {ShopNumberFormat.Compact(fireDamagePerSecond)} a second within {ShopNumberFormat.Compact(fireRadius)}m",
+                                   $"Earth: enemies within {ShopNumberFormat.Compact(earthRadius)}m {ShopNumberFormat.Compact(earthSlow * 100f)}% slower",
+                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m: next hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less");
+    }
+}

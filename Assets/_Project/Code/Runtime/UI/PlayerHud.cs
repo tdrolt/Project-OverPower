@@ -681,6 +681,8 @@ namespace Overpower.UI
                 SlotUi ui = abilitySlotUi[i];
                 IAbilityStatus status = abilityRunner.StatusFor(slot);
                 CastBlock block = abilityRunner.BlockFor(slot);
+                if (status is ISlotIcon live)
+                    ShowLiveIcon(ui, live, status.Definition);
 
                 int charges = status != null ? status.ChargesAvailable : 0;
                 int maxCharges = status != null ? status.MaxCharges : 0;
@@ -790,6 +792,17 @@ namespace Overpower.UI
                 case CastBlock.Held: return "held";
                 default: return "";
             }
+        }
+
+        /// <summary>An ability whose icon changes while it runs (Tobias's shuffle): its icon of the moment, else its own.</summary>
+        private static void ShowLiveIcon(SlotUi ui, ISlotIcon live, AbilityDefinition def)
+        {
+            Sprite wanted = live.SlotIcon != null ? live.SlotIcon : def != null ? def.Icon : null;
+            if (wanted == null || ui.icon.sprite == wanted)
+                return;
+            ui.icon.sprite = wanted;
+            ui.icon.enabled = true;
+            ui.fallbackNameText.enabled = false;
         }
 
         private static void ApplyIconOrFallback(SlotUi ui, Sprite icon, string displayName)

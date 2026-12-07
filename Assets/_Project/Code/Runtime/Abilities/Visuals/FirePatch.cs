@@ -72,6 +72,18 @@ namespace Overpower.Abilities
             return patch;
         }
 
+        /// <summary>Puts the fire out now (the thing that lit it went early): its flames stop catching and it goes back soon after.</summary>
+        public void Douse()
+        {
+            if (!gameObject.activeSelf)
+                return;
+            douseAt = Mathf.Min(douseAt, Time.time);
+            returnAt = Mathf.Min(returnAt, Time.time + DouseFadeSeconds);
+        }
+
+        // Not a look number: how long the flames already alight take to burn out once doused.
+        private const float DouseFadeSeconds = 0.6f;
+
         private void Update()
         {
             if (burning && Time.time >= douseAt)

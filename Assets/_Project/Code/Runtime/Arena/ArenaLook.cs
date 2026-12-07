@@ -520,6 +520,68 @@ namespace Overpower.Arena
         [Tooltip("Heard where the two marked things are yanked together.")]
         public AudioClip linkSnapSound;
 
+        [Header("Totem Tobias")]
+        [Tooltip("Fire's colour wherever Tobias shows an element: the Fire totem, the glyph on his gun, its HUD icon's family. Fire is a triangle.")]
+        public Color totemFireColor = new Color(1f, 0.36f, 0.1f, 1f);
+        [Tooltip("Earth's colour: the Earth totem, the glyph on his gun. Earth is a square.")]
+        public Color totemEarthColor = new Color(0.78f, 0.56f, 0.24f, 1f);
+        [Tooltip("Ice's colour: the Ice totem, the glyph on his gun, the barrier shell on an ally. Ice is a diamond.")]
+        public Color totemIceColor = new Color(0.45f, 0.88f, 1f, 1f);
+        [Tooltip("The air totem's colour (a ring floating beside him); his team's colour edges it.")]
+        public Color airTotemColor = new Color(0.9f, 0.96f, 1f, 1f);
+        [Tooltip("How much the totems' shapes, the gun glyph and the barrier shell glow: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float totemGlow = 2.2f;
+        [Tooltip("How tall the element totem's pole stands, in metres; its element shape sits on top.")]
+        [Min(0.2f)] public float totemHeight = 1.7f;
+        [Tooltip("How big the element shape on top of the totem is, in metres across.")]
+        [Min(0.1f)] public float totemEmblemSize = 1.1f;
+        [Tooltip("How thick the totem's lines are drawn, in metres.")]
+        [Min(0.01f)] public float totemLineWidth = 0.15f;
+        [Tooltip("How thick the totem's aura ring on the floor is drawn, in metres. The ring is the aura's real reach.")]
+        [Min(0.01f)] public float totemRingWidth = 0.09f;
+        [Tooltip("How see-through the aura ring is: 1 solid, lower fainter, so it marks the area without covering the floor.")]
+        [Range(0f, 1f)] public float totemRingAlpha = 0.55f;
+        [Tooltip("How many element shapes circle the aura ring (flames for Fire, stones for Earth, shards for Ice).")]
+        [Range(0, 12)] public int totemRingShapes = 6;
+        [Tooltip("How fast those shapes circle the ring, in degrees a second.")]
+        public float totemRingSpin = 40f;
+        [Tooltip("How thick the flames on the floor round the Fire totem are: 1 as thick as Firebob's trail, lower thinner, so its shape and ring still read.")]
+        [Range(0f, 1f)] public float totemFireDensity = 0.35f;
+        [Tooltip("How long the totem flies when tossed beyond Toss Beyond, in seconds (look only: it works from where it lands at once).")]
+        [Min(0f)] public float totemTossSeconds = 0.3f;
+        [Tooltip("How high the thrown totem arcs on its way to the cursor, in metres.")]
+        [Min(0f)] public float totemTossArc = 1.6f;
+        [Tooltip("How long the Ice totem's pulse ring takes to race out to the aura's edge, in seconds.")]
+        [Min(0.05f)] public float totemPulseSeconds = 0.45f;
+        [Tooltip("How far the shell of the Ice barrier sits from the middle of a body, in metres (radius).")]
+        [Min(0.2f)] public float barrierShellRadius = 0.8f;
+        [Tooltip("How thick the barrier shell's lines are drawn, in metres.")]
+        [Min(0.01f)] public float barrierShellWidth = 0.06f;
+        [Tooltip("How big the element glyph over his gun is, in metres across: the element his shot has or the shuffle is showing.")]
+        [Min(0.05f)] public float elementGlyphSize = 0.7f;
+        [Tooltip("How high above the floor the glyph lies, in metres: it lies flat just ahead of his gun, so the nameplate never covers it.")]
+        [Min(0f)] public float elementGlyphHeight = 0.12f;
+        [Tooltip("How far ahead of him, the way he faces, the glyph lies, in metres.")]
+        [Min(0f)] public float elementGlyphForward = 1.1f;
+        [Tooltip("How big the air totem's ring is, in metres across.")]
+        [Min(0.1f)] public float airTotemSize = 0.8f;
+        [Tooltip("How fast the air totem's ring spins, in degrees a second.")]
+        public float airTotemSpin = 220f;
+        [Tooltip("How far the air totem bobs up and down as it floats, in metres.")]
+        [Min(0f)] public float airTotemBob = 0.1f;
+        [Tooltip("Heard by everyone near Tobias each time his shuffle steps to the next element.")]
+        public AudioClip shuffleTickSound;
+        [Tooltip("Heard when the shuffle stops on an element (right click, or it runs out).")]
+        public AudioClip shuffleStopSound;
+        [Tooltip("Heard by everyone near where the element totem lands, set down or thrown.")]
+        public AudioClip totemPlaceSound;
+        [Tooltip("Heard at the Ice totem each time it gives the allies near it a barrier.")]
+        public AudioClip barrierPulseSound;
+        [Tooltip("Heard on a player whose Ice barrier takes a hit.")]
+        public AudioClip barrierBreakSound;
+        [Tooltip("Heard where the air totem appears beside him.")]
+        public AudioClip airTotemSound;
+
         [Header("Sprint")]
         [Tooltip("How many grey speed-lines stream behind a sprinting player's feet.")]
         [Range(1, 6)] public int sprintLineCount = 3;

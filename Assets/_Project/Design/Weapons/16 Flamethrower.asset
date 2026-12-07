@@ -70,6 +70,10 @@ MonoBehaviour:
   guidedMaxBonus: 0
   guidedRedirectBonus: 0
   redirectSfx: {fileID: 0}
+  elementShotRange: 0
+  fireElementShot: {fileID: 0}
+  earthElementShot: {fileID: 0}
+  iceElementShot: {fileID: 0}
   muzzleVfx: {fileID: 0}
   fireSfx: {fileID: 8300000, guid: 334ee4d9f5e96474c8068e8d7733e185, type: 3}
   impactVfx: {fileID: 0}

@@ -16,14 +16,16 @@ MonoBehaviour:
   displayName: Totem Tobias
   role: Zone holder
   icon: {fileID: 0}
-  weapon: {fileID: 11400000, guid: 0023f41e1c59d7c4cb3f34c116cacfe1, type: 2}
-  weaponLine: 'Pistol: reliable single shots, a little slower and shorter.'
-  secondary: {fileID: 11400000, guid: b816fdb581ae1c7478158614e4501c67, type: 2}
-  secondaryLine: 'Air totem: a floating totem beside you fires your shot whenever
-    you fire.'
-  shift: {fileID: 11400000, guid: cda13ec1718a61b4da8f687c6f0d8a04, type: 2}
-  shiftLine: 'Element totem: shuffle Fire, Earth and Ice, stop on one, place it;
-    it changes your shot nearby.'
+  weapon: {fileID: 11400000, guid: dccf763e375a500468d70e6d760fba19, type: 2}
+  weaponLine: 'Pistol: reliable single shots, a little slower and shorter. Within
+    15 m of your element totem it fires that element''s shot.'
+  secondary: {fileID: 11400000, guid: 546400096cf310245a5ab1d7e7737ee6, type: 2}
+  secondaryLine: 'Air totem: floats beside you (up to 3.5 m) for 8 s and fires your
+    shot at the cursor whenever you fire.'
+  shift: {fileID: 11400000, guid: 22ca63c45deb11d4a9fbfd90ef1f5b3f, type: 2}
+  shiftLine: 'Element totem: Shift shuffles Fire, Earth and Ice; right click stops
+    it; Shift places it (up to 10 m) for 6 s. Fire burns, Earth slows, Ice shields
+    your team''s next hit.'
   ultimate: {fileID: 11400000, guid: b29e4ff381e327c45997b558263bb6b1, type: 2}
   ultimateLine: 'Totem burst: by the totem that is out, spinning fire, an earth throw
     or an ice ward.'

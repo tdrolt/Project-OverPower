@@ -36,6 +36,7 @@ namespace Overpower.Net
             { StatusLabelProperty.Key, null },
             { GroundedProperty.Key, null },
             { BurnStackProperty.Key, null },
+            { BarrierProperty.Key, null },
             { ItemProperties.ItemsKey, null },
             { ItemProperties.WindowKey, null },
             { AoeZoneRecast.PropertyKey, null },

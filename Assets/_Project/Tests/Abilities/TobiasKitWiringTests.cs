@@ -1,0 +1,157 @@
+using System.Reflection;
+using NUnit.Framework;
+using Overpower.Abilities;
+using Overpower.Arena;
+using Overpower.Combat;
+using Overpower.Data;
+using Overpower.Net;
+using Overpower.UI;
+using Overpower.Weapons;
+using UnityEditor;
+using UnityEngine;
+
+namespace Overpower.Tests
+{
+    /// <summary>Totem Tobias, part one (card B8): the game asks the totem rules where it matters, his shot is swapped in one place, the air
+    /// totem's copy travels as a fire message, right click reaches the shuffle, the barrier is decided in the one damage funnel, and the
+    /// kit's assets hold together (structure, never tuning numbers).</summary>
+    public class TobiasKitWiringTests
+    {
+        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private const string TobiasPath = "Assets/_Project/Design/Kits/08 Totem Tobias.asset";
+
+        private static MethodInfo Of(System.Type type, string name) => type.GetMethod(name, Any);
+        private static MethodInfo Getter(System.Type type, string name) => type.GetProperty(name, Any).GetMethod;
+        private static KitDefinition Tobias() => AssetDatabase.LoadAssetAtPath<KitDefinition>(TobiasPath);
+
+        // ---- his shot ------------------------------------------------------------------------------------
+
+        [Test]
+        public void HisNextShotIsSwappedForTheElementShotInOnePlace()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_WeaponForNextShot", Of(typeof(WeaponDefinition), nameof(WeaponDefinition.ElementShotFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_WeaponForNextShot", Getter(typeof(WeaponFiring), nameof(WeaponFiring.ShotElement))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_ShotElement", Of(typeof(ElementShotRule), nameof(ElementShotRule.ShotElement))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_ShotElement", Of(typeof(ElementTotem), nameof(ElementTotem.LiveFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Getter(typeof(WeaponFiring), nameof(WeaponFiring.WeaponForNextShot))));
+        }
+
+        [Test]
+        public void TheAirTotemFiresHisShotAsAFireMessageOfItsOwn()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", typeof(SentShot).GetConstructors()[0]), "every pull is told");
+            MethodInfo rpc = typeof(Photon.Pun.PhotonView).GetMethod(nameof(Photon.Pun.PhotonView.RPC),
+                new[] { typeof(string), typeof(Photon.Pun.RpcTarget), typeof(object[]) });
+            Assert.IsNotEmpty(IlWiring.CallOffsets(Of(typeof(WeaponFiring), nameof(WeaponFiring.FireEcho)), rpc), "no new RPC: the fire RPC carries the copy");
+            Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), nameof(AirTotemAbility.OnEquip), typeof(WeaponFiring).GetEvent(nameof(WeaponFiring.ShotSent)).AddMethod));
+            Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), "HandleShotSent", Of(typeof(WeaponFiring), nameof(WeaponFiring.FireEcho))));
+            Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), "HandleShotSent", Of(typeof(ElementShotRule), nameof(ElementShotRule.EchoDirection))));
+            Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), nameof(AirTotemAbility.TryBuildCast), Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.AirOffset))));
+        }
+
+        // ---- the shuffle and the element totem ------------------------------------------------------------
+
+        [Test]
+        public void RightClickReachesTheShuffleBeforeTheAirTotem()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "Update", Of(typeof(AbilityRunner), "AnotherTakesPress")));
+            Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "AnotherTakesPress", Of(typeof(AbilityModule), nameof(AbilityModule.TakesPressOf))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.Stop))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), Of(typeof(ElementShuffle), nameof(ElementShuffle.RunsOut))));
+        }
+
+        [Test]
+        public void PlacingCostsTheCooldownAndPutsTheTotemWhereTheRuleSays()
+        {
+            MethodInfo spend = typeof(AbilityModule).GetMethod("SpendCharge", Any);
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TryBuildCast), spend));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "TotemSpot", Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.ElementPoint))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.Tossed))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementTotem), nameof(ElementTotem.Place))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementShuffle), nameof(ElementShuffle.Choose))));
+        }
+
+        [Test]
+        public void TheAuraBurnsSlowsAndShieldsThroughTheSharedEffects()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Update", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.PulseDue))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotem), "TouchBodies", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.Inside))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBurn))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemSlow))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBarrier))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))) ||
+                          IlWiring.Uses(typeof(ElementTotem), "TouchBodies", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))));
+        }
+
+        [Test]
+        public void TheHudShowsTheShuffleOnTheShiftSlot()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "UpdateAbilitySlots", Of(typeof(PlayerHud), "ShowLiveIcon")));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "ShowLiveIcon", Getter(typeof(ISlotIcon), nameof(ISlotIcon.SlotIcon))));
+            Assert.IsTrue(typeof(ISlotIcon).IsAssignableFrom(typeof(ElementTotemAbility)));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementGlyphView), "LateUpdate", Getter(typeof(WeaponFiring), nameof(WeaponFiring.ShotElement))));
+        }
+
+        // ---- the barrier -----------------------------------------------------------------------------------
+
+        [Test]
+        public void TheBarrierIsDecidedInTheOneDamageFunnelOnTheVictimsClient()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(BarrierRule), nameof(BarrierRule.Takes))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(BarrierRule), nameof(BarrierRule.Reduced))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.ConsumeBarrier))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.ConsumeBarrier), Of(typeof(PlayerStatusEffects), "PublishBarrier")));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), "Start", Of(typeof(BarrierShellView), nameof(BarrierShellView.TryCreate))));
+            Assert.IsTrue(MatchPropertyReset.Build().ContainsKey(BarrierProperty.Key), "a new match starts with no barriers");
+        }
+
+        // ---- assets --------------------------------------------------------------------------------------
+
+        [Test]
+        public void TobiasHasHisPistolAirTotemAndElementTotemAndIsNotPlayableYet()
+        {
+            KitDefinition tobias = Tobias();
+            Assert.NotNull(tobias);
+            Assert.IsFalse(tobias.Playable, "part two switches him on with his ultimates");
+            CollectionAssert.IsEmpty(tobias.Validate());
+
+            WeaponDefinition gun = tobias.Weapon;
+            var baseline = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/01 Baseline.asset");
+            Assert.IsFalse(gun.SoldInShop, "kit only");
+            Assert.Greater(gun.FireInterval, baseline.FireInterval, "slower than the Baseline");
+            Assert.Less(gun.MaxRange, baseline.MaxRange, "shorter than the Baseline");
+            Assert.Greater(gun.ElementShotRange, 0f, "his shot can change near the totem");
+            Assert.AreEqual(0f, baseline.ElementShotRange, "today's Baseline never changes its shot");
+            Assert.NotNull(gun.Icon);
+            var weapons = AssetDatabase.LoadAssetAtPath<WeaponCatalogue>("Assets/_Project/Design/Weapons/WeaponCatalogue.asset");
+            Assert.AreSame(gun, weapons.Resolve(gun.Id), "the fire RPC finds it by id");
+            foreach (TotemElement kind in new[] { TotemElement.None, TotemElement.Fire, TotemElement.Earth, TotemElement.Ice })
+                Assert.NotNull(gun.ElementShotFor(kind), kind.ToString());
+
+            var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
+            AbilityDefinition air = tobias.Secondary;
+            Assert.AreEqual(AbilitySlot.Attachment, air.Slot);
+            Assert.NotNull(air.ModulePrefab.GetComponent<AirTotemAbility>());
+            AbilityDefinition element = tobias.Shift;
+            Assert.AreEqual(AbilitySlot.Mobility, element.Slot);
+            ElementTotemAbility module = element.ModulePrefab.GetComponent<ElementTotemAbility>();
+            Assert.NotNull(module);
+            foreach (string icon in new[] { "fireIcon", "earthIcon", "iceIcon" })
+                Assert.NotNull(new SerializedObject(module).FindProperty(icon).objectReferenceValue, icon);
+            foreach (AbilityDefinition ability in new[] { air, element })
+            {
+                Assert.IsFalse(ability.MovesUser, ability.name + ": not a movement kit");
+                Assert.IsFalse(ability.SoldInShop, ability.name);
+                Assert.NotNull(ability.Icon, ability.name);
+                Assert.IsNotEmpty(ability.Description, ability.name);
+                Assert.IsTrue(look.TryGetLook(ability.Id, out AbilityLook row), ability.name);
+                Assert.AreNotEqual(LookShape.NoLook, row.Shape, ability.name);
+            }
+            foreach (AbilitySlot slot in new[] { AbilitySlot.Primary, AbilitySlot.Attachment, AbilitySlot.Mobility, AbilitySlot.Ultimate })
+                Assert.IsNotEmpty(tobias.LineFor(slot), slot.ToString());
+            foreach (AudioClip clip in new[] { look.shuffleTickSound, look.shuffleStopSound, look.totemPlaceSound, look.barrierPulseSound,
+                                               look.barrierBreakSound, look.airTotemSound })
+                Assert.NotNull(clip);
+        }
+    }
+}

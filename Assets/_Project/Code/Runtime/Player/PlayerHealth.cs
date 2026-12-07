@@ -621,6 +621,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             ? info.WithAmount(MarkLedger.ScaledAmount(info.Amount, mark, info.MarkedDamageMultiplier))
             : info;
 
+        // Tobias's Ice barrier softens this one hit and is gone; decided here, on the victim's own client, like every hit.
+        bool barrierTakesIt = BarrierRule.Takes(landed.Source, landed.Amount, selfHarm);
+        if (barrierTakesIt && statusEffects != null && statusEffects.Barrier > 0f)
+            landed = landed.WithAmount(BarrierRule.Reduced(landed.Amount, statusEffects.ConsumeBarrier()));
+
         // This player's Delay stores its share of the hit to be paid later (never again when that share is being paid).
         if (items != null && !payingDelayed)
         {

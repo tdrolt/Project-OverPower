@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound }
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound, Barrier, AuraSlow }
 
     public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll, StrongestRefresh }
 
@@ -51,6 +51,8 @@ namespace Overpower.Combat
     ///   BurnStack       - CountToCapRefreshAll: Firebob's burn; stacks add up to burnStackCap and every new one restarts them all (card B4).
     ///   ChillSlow, StrikeSlow, Wound - StrongestRefresh: the items' own effects (card C2); one each, a new one restarts the time and keeps the
     ///                     stronger number. The two slows count inside Slow (its magnitude up to slowCap, its time for the label).
+    ///   Barrier, AuraSlow - StrongestRefresh: Tobias's Ice barrier (used up by the next hit, PlayerHealth) and his Earth totem's slow, renewed
+    ///                     while an enemy stands in it, so standing there is one slow, never a pile; AuraSlow counts inside Slow like the items'.
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -171,7 +173,8 @@ namespace Overpower.Combat
         public float Magnitude(StatusKind kind)
         {
             if (kind == StatusKind.Slow)
-                return Mathf.Min(MagnitudeOf(StatusKind.Slow) + MagnitudeOf(StatusKind.ChillSlow) + MagnitudeOf(StatusKind.StrikeSlow), slowCap);
+                return Mathf.Min(MagnitudeOf(StatusKind.Slow) + MagnitudeOf(StatusKind.ChillSlow) + MagnitudeOf(StatusKind.StrikeSlow)
+                                 + MagnitudeOf(StatusKind.AuraSlow), slowCap);
             if (kind == StatusKind.Vulnerability)
                 return Mathf.Min(MagnitudeOf(kind), vulnerabilityCap);
             return MagnitudeOf(kind);
@@ -191,7 +194,8 @@ namespace Overpower.Combat
         public float Remaining(StatusKind kind)
         {
             if (kind == StatusKind.Slow)
-                return Mathf.Max(RemainingOf(StatusKind.Slow), Mathf.Max(RemainingOf(StatusKind.ChillSlow), RemainingOf(StatusKind.StrikeSlow)));
+                return Mathf.Max(Mathf.Max(RemainingOf(StatusKind.Slow), RemainingOf(StatusKind.AuraSlow)),
+                                 Mathf.Max(RemainingOf(StatusKind.ChillSlow), RemainingOf(StatusKind.StrikeSlow)));
             return RemainingOf(kind);
         }
 
@@ -256,6 +260,8 @@ namespace Overpower.Combat
                 case StatusKind.ChillSlow: return StackRule.StrongestRefresh;
                 case StatusKind.StrikeSlow: return StackRule.StrongestRefresh;
                 case StatusKind.Wound: return StackRule.StrongestRefresh;
+                case StatusKind.Barrier: return StackRule.StrongestRefresh;
+                case StatusKind.AuraSlow: return StackRule.StrongestRefresh;
                 default: return StackRule.Refresh;
             }
         }

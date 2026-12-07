@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3964520402871435385
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4958588371776845253}
+  - component: {fileID: 2757297855971138675}
+  m_Layer: 0
+  m_Name: Element Totem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4958588371776845253
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3964520402871435385}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2757297855971138675
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3964520402871435385}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 602708c1717908540ba0d43ed8768fbd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cooldownSeconds: 9
+  charges: 1
+  shuffleStepSeconds: 0.6
+  shuffleMaxSeconds: 6
+  maxToss: 10
+  tossBeyond: 2
+  lastsSeconds: 6
+  fireDamagePerSecond: 8
+  fireRadius: 3.5
+  earthSlow: 0.2
+  earthRadius: 4
+  icePulseSeconds: 2.5
+  iceRadius: 4
+  iceBarrierShare: 0.35
+  iceBarrierSeconds: 3
+  fireIcon: {fileID: 21300000, guid: 719741890c35c0c4b9e1325eb1bcaf16, type: 3}
+  earthIcon: {fileID: 21300000, guid: ce16d4e19708139458056f92ef817909, type: 3}
+  iceIcon: {fileID: 21300000, guid: e1cdd4854a6a73745b86592878b38827, type: 3}

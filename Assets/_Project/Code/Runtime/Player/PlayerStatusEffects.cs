@@ -104,6 +104,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     // The Grounded end last published (GroundedProperty), 0 = none.
     private int publishedGroundedEndMs;
 
+    // The Ice barrier's end last published (BarrierProperty), 0 = none.
+    private int publishedBarrierEndMs;
+
     public bool IsStunned => state.IsActive(StatusKind.Stun);
     /// <summary>Stunned as every client sees it: IsStunned is true on the owner only, a remote copy knows the stun from the label the
     /// owner publishes.</summary>
@@ -154,6 +157,54 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
     /// <summary>0..1: how much less every heal gives (an enemy's Wound item). Owner only, like the statuses.</summary>
     public float Wound => state.Magnitude(StatusKind.Wound);
+
+    /// <summary>0..1: how much less the next hit deals (Totem Tobias's Ice barrier); 0 with none. Owner only, like the statuses.</summary>
+    public float Barrier => state.Magnitude(StatusKind.Barrier);
+
+    /// <summary>Owner only: the barrier's share, and the barrier is gone (PlayerHealth.ApplyDamage, for the one hit that uses it).</summary>
+    public float ConsumeBarrier()
+    {
+        if (!photonView.IsMine)
+            return 0f;
+        float share = Barrier;
+        state.Clear(StatusKind.Barrier);
+        PublishBarrier();
+        return share;
+    }
+
+    /// <summary>The Ice barrier as every client sees it, for the shell round the body: the owner's real state, the published end on a
+    /// copy. False while dead.</summary>
+    public bool ShowsBarrier
+    {
+        get
+        {
+            if (lifecycle != null && !lifecycle.IsAlive)
+                return false;
+            if (photonView.IsMine)
+                return state.IsActive(StatusKind.Barrier);
+            int endMs = BarrierEndServerMs;
+            return endMs != 0 && BarrierProperty.Shows(endMs, PhotonNetwork.ServerTimestamp);
+        }
+    }
+
+    /// <summary>When the barrier would end in server ms as this client knows it, 0 with none: the shell tells a barrier used up by a hit
+    /// (gone before this) from one that ran out.</summary>
+    public int BarrierEndServerMs
+    {
+        get
+        {
+            if (photonView.IsMine)
+                return state.IsActive(StatusKind.Barrier)
+                    ? unchecked(PhotonNetwork.ServerTimestamp + Mathf.RoundToInt(state.Remaining(StatusKind.Barrier) * 1000f))
+                    : 0;
+            Photon.Realtime.Player owner = photonView.Owner;
+            return owner != null && owner.CustomProperties != null
+                   && owner.CustomProperties.TryGetValue(BarrierProperty.Key, out object raw)
+                   && BarrierProperty.TryDecode(raw, out int endMs)
+                ? endMs
+                : 0;
+        }
+    }
 
     /// <summary>0..1 - what PlayerHealth.CurrentDamageReduction() reports to DamageResolver; the one
     /// place every reduction source is combined.</summary>
@@ -213,6 +264,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         // Flames on the body that grow with Firebob's burn stacks, and one pip per stack at the feet, on every copy.
         Overpower.Abilities.BurnStacksView.TryCreate(transform, this, photonView,
             playerHealth != null ? playerHealth.Theme : null, feetBelowRoot);
+        // A shell of ice round the body while Tobias's barrier waits for the next hit, on every copy.
+        Overpower.Abilities.BarrierShellView.TryCreate(transform, this, photonView,
+            playerHealth != null ? playerHealth.Theme : null, body != null ? body.center.y : 1f);
     }
 
     /// <summary>How many of Firebob's burn stacks this player carries, as every client sees it: the owner's real state, the published
@@ -246,6 +300,21 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         publishedBurnStacks = stacks;
         publishedBurnEndMs = endMs;
         PlayerProps.Set(photonView.Owner, new Hashtable { { BurnStackProperty.Key, stacks > 0 ? BurnStackProperty.Encode(stacks, endMs) : BurnStackProperty.None() } });
+    }
+
+    /// <summary>Owner only: publishes the Ice barrier's end when one lands or is renewed, and none once a hit uses it or a respawn clears it.</summary>
+    private void PublishBarrier()
+    {
+        if (!PhotonNetwork.InRoom || photonView.Owner == null)
+            return;
+        bool on = state.IsActive(StatusKind.Barrier);
+        int endMs = on
+            ? BarrierProperty.Encode(unchecked(PhotonNetwork.ServerTimestamp + Mathf.RoundToInt(state.Remaining(StatusKind.Barrier) * 1000f)))
+            : BarrierProperty.None();
+        if (on == (publishedBarrierEndMs != 0) && Mathf.Abs(unchecked(endMs - publishedBarrierEndMs)) <= LabelEndToleranceMs)
+            return;
+        publishedBarrierEndMs = endMs;
+        PlayerProps.Set(photonView.Owner, new Hashtable { { BarrierProperty.Key, endMs } });
     }
 
     /// <summary>Owner only: publishes Grounded's end when it lands, restarts or is cleared.</summary>
@@ -418,6 +487,8 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             PublishGrounded();
         if (landed.kind == StatusKind.BurnStack)
             PublishBurnStacks();
+        if (landed.kind == StatusKind.Barrier)
+            PublishBarrier();
 
         Overpower.Arena.ArenaLook look = playerHealth != null && playerHealth.Theme != null ? playerHealth.Theme.arenaLook : null;
         if (look != null && StunShakeRule.ShakesOnApply(spec.kind, BodyRole.IsLocalHuman(photonView), look.stunShakeOn, look.stunShakeStrength)
@@ -589,6 +660,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             PublishStatusLabel(); // a respawn wipes the label off every client at once (death is covered by TryGetStatusLabel's alive check)
             PublishGrounded();
             PublishBurnStacks();
+            PublishBarrier();
         }
     }
 

@@ -100,6 +100,12 @@ MonoBehaviour:
   - abilityId: 42
     shape: 29
     family: 3
+  - abilityId: 43
+    shape: 30
+    family: 7
+  - abilityId: 44
+    shape: 31
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -331,6 +337,36 @@ MonoBehaviour:
   linkShotSound: {fileID: 8300000, guid: b5cb7209cd2fbb84d8fec2f4eed7e00f, type: 3}
   linkMarkSound: {fileID: 8300000, guid: b8e28c1c4b74c844697bd99fe69f4967, type: 3}
   linkSnapSound: {fileID: 8300000, guid: 5adfe5cbf42b56547a54141119354fde, type: 3}
+  totemFireColor: {r: 1, g: 0.36, b: 0.1, a: 1}
+  totemEarthColor: {r: 0.78, g: 0.56, b: 0.24, a: 1}
+  totemIceColor: {r: 0.45, g: 0.88, b: 1, a: 1}
+  airTotemColor: {r: 0.9, g: 0.96, b: 1, a: 1}
+  totemGlow: 2.2
+  totemHeight: 1.7
+  totemEmblemSize: 1.1
+  totemLineWidth: 0.15
+  totemRingWidth: 0.09
+  totemRingAlpha: 0.55
+  totemRingShapes: 6
+  totemRingSpin: 40
+  totemFireDensity: 0.35
+  totemTossSeconds: 0.3
+  totemTossArc: 1.6
+  totemPulseSeconds: 0.45
+  barrierShellRadius: 0.8
+  barrierShellWidth: 0.06
+  elementGlyphSize: 0.7
+  elementGlyphHeight: 0.12
+  elementGlyphForward: 1.1
+  airTotemSize: 0.8
+  airTotemSpin: 220
+  airTotemBob: 0.1
+  shuffleTickSound: {fileID: 8300000, guid: 722156e59dd3ee841bec0e3ac188f622, type: 3}
+  shuffleStopSound: {fileID: 8300000, guid: 1389daf9e4522c44da1443f879225e47, type: 3}
+  totemPlaceSound: {fileID: 8300000, guid: bb69ba6764cc625478f384686ce0d21a, type: 3}
+  barrierPulseSound: {fileID: 8300000, guid: 98010841359a3e740a5e7efc059161db, type: 3}
+  barrierBreakSound: {fileID: 8300000, guid: b136472097db7a3408d7b09194ee622f, type: 3}
+  airTotemSound: {fileID: 8300000, guid: 07890baf0f865e04bb8d9db505f82d9d, type: 3}
   sprintLineCount: 3
   sprintLineLength: 0.75
   sprintLineWidth: 0.12

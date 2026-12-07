@@ -76,6 +76,10 @@ namespace Overpower.Abilities
         /// differently from a stun (the Raybeam's wind-up). Override one of the two, never both.</summary>
         public virtual void OwnerTick(float deltaTime, bool held, CastBlock actorBlock) => OwnerTick(deltaTime, held, actorBlock == CastBlock.None);
 
+        /// <summary>Owner only, before another slot's buffered press is gated: true takes that press for this ability instead (Tobias's
+        /// right click stops his shuffle rather than placing the air totem), and it is spent. Asked only while the player can act.</summary>
+        public virtual bool TakesPressOf(AbilitySlot slot) => false;
+
         /// <summary>Owner only. Sends a later moment of this ability (a channel completing or being
         /// cancelled) through the runner's one RPC, so every client's ExecuteCast sees it with the
         /// given phase. The id travels with it, so it can never reach the wrong module.</summary>

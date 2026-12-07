@@ -183,7 +183,11 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
             // keep running (a held Sprint reads canAct false through OwnerTick).
             CastBlock slotBlock = CastGate.ForMovement(actorBlock, grounded, module.Definition.MovesUser, trapped);
 
-            if (LockedByAnother(i))
+            if (pressBuffers[i].IsPending(now, window) && actorBlock == CastBlock.None && AnotherTakesPress(i))
+            {
+                pressBuffers[i].TryConsume(now, window);
+            }
+            else if (LockedByAnother(i))
             {
                 // A press during another ability's channel (the Raybeam's) is dropped, not saved for after.
                 if (pressBuffers[i].IsPending(now, window))
@@ -207,6 +211,16 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
             bool held = slotBlock == CastBlock.None && IsHeld(SlotFromIndex(i));
             module.OwnerTick(deltaTime, held, slotBlock);
         }
+    }
+
+    /// <summary>Owner only: another slot's module takes this slot's press for itself (AbilityModule.TakesPressOf).</summary>
+    private bool AnotherTakesPress(int slotIndex)
+    {
+        AbilitySlot slot = SlotFromIndex(slotIndex);
+        for (int i = 0; i < SlotCount; i++)
+            if (i != slotIndex && modules[i] != null && modules[i].TakesPressOf(slot))
+                return true;
+        return false;
     }
 
     /// <summary>Owner only: an ability (the Raybeam's channel) keeps this player from shooting and from using another ability.</summary>

@@ -345,6 +345,32 @@ namespace Overpower.Data
         /// <summary>True for Missile Marcel's guided rocket.</summary>
         public bool IsGuided => guidedMaxBonus > 0f;
 
+        [Header("Element shots (Totem Tobias)")]
+        [Min(0f), Tooltip("How close to his element totem he must stand for his shot to change to the totem's element, in metres. 0 = this " +
+                 "gun never changes its shot (every weapon but his). Further away he fires this gun's own shot.")]
+        [SerializeField] private float elementShotRange = 0f;
+        public float ElementShotRange => elementShotRange;
+
+        [Tooltip("The shot he fires near a Fire totem (its own weapon asset, found by its id). Empty = his plain shot there too. The fire " +
+                 "pace and heat stay this gun's.")]
+        [SerializeField] private WeaponDefinition fireElementShot;
+
+        [Tooltip("The shot he fires near an Earth totem. Empty = his plain shot there too.")]
+        [SerializeField] private WeaponDefinition earthElementShot;
+
+        [Tooltip("The shot he fires near an Ice totem. Empty = his plain shot there too.")]
+        [SerializeField] private WeaponDefinition iceElementShot;
+
+        /// <summary>The shot this gun fires for an element; the gun itself for None or an element with no shot of its own.</summary>
+        public WeaponDefinition ElementShotFor(Overpower.Combat.TotemElement element)
+        {
+            WeaponDefinition shot = element == Overpower.Combat.TotemElement.Fire ? fireElementShot
+                                  : element == Overpower.Combat.TotemElement.Earth ? earthElementShot
+                                  : element == Overpower.Combat.TotemElement.Ice ? iceElementShot
+                                  : null;
+            return shot != null ? shot : this;
+        }
+
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +
                  "muzzle effect.")]

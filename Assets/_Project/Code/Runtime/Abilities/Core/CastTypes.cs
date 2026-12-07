@@ -140,4 +140,10 @@ namespace Overpower.Abilities
         /// <summary>A channel, dash or sprint is running right now.</summary>
         bool IsActive { get; }
     }
+
+    /// <summary>An ability whose HUD icon changes while it runs (Tobias's shuffle shows the element). Null keeps the ability's own icon.</summary>
+    public interface ISlotIcon
+    {
+        Sprite SlotIcon { get; }
+    }
 }

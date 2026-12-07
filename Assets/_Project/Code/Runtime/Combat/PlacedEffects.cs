@@ -30,6 +30,18 @@ namespace Overpower.Combat
         public static DamageInfo SkyBeamBurn(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Zone, false, at, abilityId, effectPlacedMs: placedMs);
 
+        /// <summary>A tick of Tobias's Fire totem on an enemy near it; it remembers when the totem was placed.</summary>
+        public static DamageInfo TotemBurn(float amount, int actor, int team, Vector3 at, int abilityId, int placedMs) =>
+            new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: placedMs);
+
+        /// <summary>The Earth totem's slow on an enemy standing near it, renewed while they stay.</summary>
+        public static StatusEffectSpec TotemSlow(float duration, float magnitude, int abilityId, int placedMs) =>
+            new StatusEffectSpec { kind = StatusKind.AuraSlow, duration = duration, magnitude = magnitude, abilityId = abilityId, effectPlacedMs = placedMs };
+
+        /// <summary>The Ice totem's barrier on an ally near it: the next hit on them deals <paramref name="share"/> less.</summary>
+        public static StatusEffectSpec TotemBarrier(float duration, float share, int abilityId, int placedMs) =>
+            new StatusEffectSpec { kind = StatusKind.Barrier, duration = duration, magnitude = share, abilityId = abilityId, effectPlacedMs = placedMs };
+
         public static DamageInfo StatusBurn(float amount, int actor, int team, Vector3 at, int abilityId, int appliedMs) =>
             new DamageInfo(amount, actor, team, -1, DamageSource.Burn, false, at, abilityId, effectPlacedMs: appliedMs);
 
