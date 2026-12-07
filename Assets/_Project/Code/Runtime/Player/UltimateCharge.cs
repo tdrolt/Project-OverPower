@@ -96,6 +96,13 @@ public class UltimateCharge : MonoBehaviour
         }
     }
 
+    /// <summary>Owner only. Battery (an item): how much faster the fight fills the meter (1 = as always).</summary>
+    public float RateMultiplier
+    {
+        get => state.RateMultiplier;
+        set => state.RateMultiplier = value;
+    }
+
     /// <summary>Owner only. Refused unless full; called by an ultimate's own TryBuildCast only.</summary>
     public bool Spend() => state.Spend();
 

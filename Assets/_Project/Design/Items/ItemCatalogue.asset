@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fd5e3e8e36f79934391776176fdbf6a9, type: 3}
+  m_Name: ItemCatalogue
+  m_EditorClassIdentifier: 
+  items:
+  - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+  - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+  - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+  - {fileID: 11400000, guid: 23ba91f9963b0ae4696db54b7d5bcee8, type: 2}
+  - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+  - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+  - {fileID: 11400000, guid: a0bcc03618272a049a1f0309bd4e45f6, type: 2}
+  - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+  - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+  - {fileID: 11400000, guid: a05c4138f0380994faeadc6e0d063de2, type: 2}
+  - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+  - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+  - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+  - {fileID: 11400000, guid: ceb75c21b3e27c741aa0528acc4e8ddd, type: 2}
+  - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+  maxCarried: 3
+  lightPrices: bc020000840300004c040000
+  heavyPrices: 840300004c04000078050000
+  permanentShare: 0.25
+  firstPicks: 1
+  picksPerBreak: 2
+  windowSeconds: 10
+  cooldownSeconds: 75
+  endWarningSeconds: 3
+  readyAtRoundStart: 1
+  needsAnItem: 1
+  cooldownRunsWhileDead: 1
+  deathEndsWindow: 1
+  stunBlocksKey: 1
+  keyIcon: {fileID: 21300000, guid: 4bcf6d640e61481dbc78c8c41f4174da, type: 3}
+  rimColour: {r: 1, g: 0.78, b: 0.2, a: 0.55}
+  rimWarningColour: {r: 1, g: 0.25, b: 0.2, a: 0.7}
+  rimWidth: 18
+  rimPulsesPerSecond: 0.8
+  warningPulsesPerSecond: 3
+  auraColour: {r: 3.2, g: 2.1, b: 0.35, a: 1}
+  auraRadius: 0.95
+  auraHeight: 3.2
+  auraLineWidth: 0.12
+  auraPulsesPerSecond: 1.2
+  startSound: {fileID: 8300000, guid: e414f35bc953bba42afed843e2a48e58, type: 3}
+  warningSound: {fileID: 8300000, guid: 6f15229081a074948b762207e30512e0, type: 3}
+  endSound: {fileID: 8300000, guid: c8a1102f7c69dea40b8f0cb710a5cd65, type: 3}

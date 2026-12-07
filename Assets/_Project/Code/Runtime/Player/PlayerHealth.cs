@@ -150,7 +150,14 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public float Health => health;
     /// <summary>The most health this player can have, from GameplayConfig (100 if that is missing, as elsewhere here).</summary>
-    public float MaxHealth => gameplayConfig != null ? gameplayConfig.MaxHealth : 100f;
+    public float MaxHealth => BaseMaxHealth + platingBonus;
+    private float BaseMaxHealth => gameplayConfig != null ? gameplayConfig.MaxHealth : 100f;
+
+    // The items (PlayerItems, null without them): Plating's extra health on top of the base, and the flag that keeps Delay's own stored
+    // damage from being stored again when it is paid.
+    private PlayerItems items;
+    private float platingBonus;
+    private bool payingDelayed;
     // One ArmorState per client, owner and remote alike: a remote copy's is written by SetHealthFromNetwork through
     // ArmorState.SetFromNetwork, so Armor means the same thing whoever reads it.
     public float Armor => armor.Current;
@@ -178,6 +185,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         lifecycle = GetComponent<PlayerLifecycle>();
         statusEffects = GetComponent<PlayerStatusEffects>();
         respawnShield = GetComponent<Overpower.Dominion.RespawnShield>(); // null in a scene without Dominion
+        items = GetComponent<PlayerItems>();
 
         // A silent null here would make this player un-damageable - the worst failure mode.
         if (gameplayConfig == null)
@@ -449,7 +457,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (gameplayConfig == null || territoryConfig == null)
             return;
 
-        float maxHealth = gameplayConfig.MaxHealth;
+        float maxHealth = MaxHealth;
         if (health >= maxHealth)
             return;
 
@@ -488,6 +496,8 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (rate <= 0f)
             return;
 
+        // An enemy's Wound cuts every heal: zone and spawn regen here, packs and the Heal Zone in Heal.
+        rate = ItemRules.HealAfterWound(rate, statusEffects != null ? statusEffects.Wound : 0f);
         health = Mathf.Min(maxHealth, health + rate * deltaTime);
     }
 
@@ -499,7 +509,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (!photonView.IsMine || isDead || gameplayConfig == null)
             return 0f;
 
-        float applied = HealthPackRules.HealAmount(amount, health, gameplayConfig.MaxHealth);
+        float applied = HealthPackRules.HealAmount(ItemRules.HealAfterWound(amount, statusEffects != null ? statusEffects.Wound : 0f), health, MaxHealth);
         if (applied <= 0f)
             return 0f;
 
@@ -609,9 +619,18 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             ? info.WithAmount(MarkLedger.ScaledAmount(info.Amount, mark, info.MarkedDamageMultiplier))
             : info;
 
+        // This player's Delay stores its share of the hit to be paid later (never again when that share is being paid).
+        if (items != null && !payingDelayed)
+        {
+            float stored = items.StoreDelayed(landed);
+            if (stored > 0f)
+                landed = landed.WithAmount(landed.Amount - stored);
+        }
+
         float vulnerability = statusEffects != null ? statusEffects.Vulnerability : 0f;
+        float armourMultiplier = items != null ? items.ArmourMultiplierFrom(sourcePlayer) : 1f;
         DamageResult result = DamageResolver.Resolve(landed.Amount, landed.IgnoresArmor, health,
-                                                       armor.Current, vulnerability, CurrentDamageReduction())
+                                                       armor.Current, vulnerability, CurrentDamageReduction(), armourMultiplier)
                                              .WithMark(mark);
         armor.Absorb(result.ArmorAbsorbed);
         health -= result.HealthLost;
@@ -619,6 +638,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         UpdateOverheadBar();
 
         Damaged?.Invoke(result, landed);
+
+        // The attacker's Third Strike, Chill Rounds and Wound land on this player with the hit.
+        if (items != null && !result.Lethal)
+            items.AfterLandedHit(landed, sourcePlayer);
 
         if (result.Lethal)
         {
@@ -694,7 +717,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     public void ResetForRespawn()
     {
-        health = gameplayConfig != null ? gameplayConfig.MaxHealth : 100f;
+        health = MaxHealth;
         statusEffects?.ClearAll();
         secondsSinceCombat = CombatClockRule.AfterRespawn(RegenGate, ShopGate, LongestArmourDelay); // you respawn out of combat
         isDead = false;
@@ -713,6 +736,41 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         ClearImmuneLook();
         // A fresh life must not carry marks from the last one either.
         marks.Clear();
+    }
+
+    /// <summary>Plating (an item): the extra health on top of the base, set every frame by PlayerItems on every copy. On the owner a rise adds
+    /// the health and a fall takes away only what is above the new top (ItemRules.HealthAfterPlatingChange), so it never kills.</summary>
+    public void SetPlatingBonus(float bonus)
+    {
+        if (Mathf.Approximately(bonus, platingBonus))
+            return;
+        if (photonView.IsMine && !isDead)
+            health = ItemRules.HealthAfterPlatingChange(health, platingBonus, bonus, BaseMaxHealth);
+        platingBonus = bonus;
+        UpdateOverheadBar();
+    }
+
+    /// <summary>Scavenger (an item): puts this share of the armour bar back at once. Owner only, alive only.</summary>
+    public void RestoreArmourShare(float share)
+    {
+        if (!photonView.IsMine || isDead)
+            return;
+        armor.Restore(armor.Capacity * share);
+        UpdateOverheadBar();
+    }
+
+    /// <summary>Delay (an item): one payment of stored damage, through the funnel like a burn, credited to whoever dealt it. Owner only.</summary>
+    public void ApplyDelayedDamage(float amount, int sourceActor, int sourceTeam)
+    {
+        payingDelayed = true;
+        try
+        {
+            ApplyDamage(new DamageInfo(amount, sourceActor, sourceTeam, -1, DamageSource.Burn, false, transform.position));
+        }
+        finally
+        {
+            payingDelayed = false;
+        }
     }
 
     /// Call when this player deals damage, so dealing it keeps you "in combat" the same way

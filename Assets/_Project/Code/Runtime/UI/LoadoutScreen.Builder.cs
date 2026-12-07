@@ -566,12 +566,24 @@ namespace Overpower.UI
             BuildArmorSection(abilitiesPageRoot.transform);
             BuildAbilitiesUi(abilitiesPageRoot.transform);
 
-            // The kit version: the armour page alone, no tabs, no ability cards (the kit owns the gun and the abilities).
+            if (SellsItems)
+                BuildItemsPage(pages.transform);
+
+            // The kit version: no gun or ability cards (the kit owns them). With items: the Items and Armour tabs; without: the armour page alone.
             if (!SellsGunsAndAbilities)
             {
-                tabRow.SetActive(false);
                 if (abilityColumns != null) abilityColumns.SetActive(false);
+                weaponsTabImage.gameObject.SetActive(false);
+                if (SellsItems)
+                {
+                    itemsTabImage.transform.SetAsFirstSibling();
+                    abilitiesTabImage.GetComponentInChildren<TextMeshProUGUI>().text = theme.loadoutTabArmourText;
+                }
+                else
+                    tabRow.SetActive(false);
             }
+            if (!SellsItems)
+                itemsTabImage.gameObject.SetActive(false);
 
             ShowPage(pageMemory.Last);
             FitPanelToCanvas();
@@ -611,6 +623,8 @@ namespace Overpower.UI
             weaponsTabImage = weaponsTab.GetComponent<Image>();
             Button abilitiesTab = AddButton(row.transform, theme.loadoutTabAbilitiesArmorText, () => ShowPage(ShopPage.AbilitiesAndArmor), theme.loadoutTabWidth, theme.loadoutTabHeight);
             abilitiesTabImage = abilitiesTab.GetComponent<Image>();
+            Button itemsTab = AddButton(row.transform, theme.loadoutTabItemsText, () => ShowPage(ShopPage.Items), theme.loadoutTabWidth, theme.loadoutTabHeight);
+            itemsTabImage = itemsTab.GetComponent<Image>();
         }
 
         private GameObject BuildColumn(Transform parent, float width)

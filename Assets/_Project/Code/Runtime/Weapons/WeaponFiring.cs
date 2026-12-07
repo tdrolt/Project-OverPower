@@ -89,6 +89,11 @@ namespace Overpower.Weapons
         private float fireRateMultiplier = 1f;
         private float rangeMultiplier = 1f;
 
+        // The items (Hollow Points, Overclock, Clean Vent) on top of the comeback buff's numbers, set by PlayerItems; owner state only and sent
+        // with the shot like the buff's, so every client builds the same shot.
+        private float itemDamageMultiplier = 1f;
+        private float itemFireRateMultiplier = 1f;
+
         public WeaponDefinition Weapon => weapon;
 
         /// <summary>Raised on the shooter's own client the moment a shot is actually committed: once for a simultaneous (shotgun-style) pull with its full
@@ -126,6 +131,16 @@ namespace Overpower.Weapons
             fireRateMultiplier = Mathf.Max(0.0001f, fireRate);
             rangeMultiplier = Mathf.Max(0f, range);
         }
+
+        /// <summary>PlayerItems' hook: the items' weapon damage and fire rate (1 = unchanged), multiplied with the comeback buff's. Owner only.</summary>
+        public void SetItemMultipliers(float damage, float fireRate)
+        {
+            itemDamageMultiplier = Mathf.Max(0f, damage);
+            itemFireRateMultiplier = Mathf.Max(0.0001f, fireRate);
+        }
+
+        /// <summary>The damage multiplier a shot fired now carries: the comeback buff's times the items'.</summary>
+        public float ShotDamageMultiplier => damageMultiplier * itemDamageMultiplier;
 
         /// <summary>Where the muzzle currently sits in world space, unclamped: for cosmetics and as SafeMuzzlePosition's input. Never the origin a shot or
         /// cast should use by itself - see SafeMuzzlePosition. Muzzle height and open-ground position are unchanged; the shotgun spread was tuned from
@@ -352,7 +367,7 @@ namespace Overpower.Weapons
             // Re-read every tick (cheap) so a fire-rate buff that changes mid-hold is reflected
             // immediately in both the blocked-tick clamp below and the real fire decision further
             // down, rather than only from the next full cycle.
-            float interval = weapon.FireInterval / fireRateMultiplier;
+            float interval = weapon.FireInterval / (fireRateMultiplier * itemFireRateMultiplier);
 
             // The same rule AbilityRunner gates abilities on: dead beats stunned beats silenced.
             // Routing the trigger through CastGate instead of this class's own if-chain is what
@@ -413,15 +428,16 @@ namespace Overpower.Weapons
             WeaponDefinition fired = WeaponForNextShot;
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
+            float shotDamageMultiplier = ShotDamageMultiplier;
             RefundHeatIfBeamConnects(fired, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
-                                      damageMultiplier, rangeMultiplier);
+                                      shotDamageMultiplier, rangeMultiplier);
 
             // damageMultiplier/rangeMultiplier are appended AFTER chargeFraction and BEFORE PhotonMessageInfo. Appending RPC parameters does not touch the
             // RpcList (it indexes method NAMES, not signatures - see PhotonServerSettings.RpcList), but every client must run this same build for the
             // extra parameters to line up, so rebuild every Player before a two-client check that exercises this RPC.
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
                            direction, targetPoint, coneAngle, seed, chargeFraction,
-                           damageMultiplier, rangeMultiplier);
+                           shotDamageMultiplier, rangeMultiplier);
             LastShotTime = Time.time;
             LastShotInterval = interval;
             RaiseShotShown(interval);

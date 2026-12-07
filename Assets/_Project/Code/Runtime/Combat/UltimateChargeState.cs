@@ -24,6 +24,10 @@ namespace Overpower.Combat
         private float perAssist;
 
         public float Current { get; private set; }
+
+        /// <summary>Battery: every source the fight gives (damage dealt and taken, kills, assists) is multiplied by this; 1 = unchanged.
+        /// A charge pack and F1's fill are not.</summary>
+        public float RateMultiplier { get; set; } = 1f;
         public float Max => maxCharge;
 
         /// <summary>True only at the cap - the sole gate every ultimate's IsReady reads.</summary>
@@ -44,21 +48,21 @@ namespace Overpower.Combat
         }
 
         /// <summary>CombatFeed.DamageDealt - armor + health actually removed from the victim.</summary>
-        public void AddDamageDealt(float amount) => Add(amount * perDamageDealt);
+        public void AddDamageDealt(float amount) => Add(amount * perDamageDealt * RateMultiplier);
 
         /// <summary>PlayerHealth.Damaged - armor + health actually removed from this player. Never
         /// called while invulnerable: the damage funnel already returns default() before Damaged
         /// fires, so there is nothing to add in that window.</summary>
-        public void AddDamageTaken(float amount) => Add(amount * perDamageTaken);
+        public void AddDamageTaken(float amount) => Add(amount * perDamageTaken * RateMultiplier);
 
         /// <summary>An ultimate charge pack: this share of the whole meter (0.3 = 30%).</summary>
         public void AddFraction(float fraction) => Add(maxCharge * fraction);
 
         /// <summary>CombatFeed.Takedown(true).</summary>
-        public void AddKill() => Add(perKill);
+        public void AddKill() => Add(perKill * RateMultiplier);
 
         /// <summary>CombatFeed.Takedown(false).</summary>
-        public void AddAssist() => Add(perAssist);
+        public void AddAssist() => Add(perAssist * RateMultiplier);
 
         /// <summary>
         /// Refused unless the meter is already full: a partial spend would leave an ultimate that

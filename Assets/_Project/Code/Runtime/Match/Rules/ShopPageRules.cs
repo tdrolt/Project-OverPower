@@ -4,8 +4,9 @@ using Overpower.Data;
 
 namespace Overpower.Match
 {
-    /// <summary>The shop's two pages, switched by the two tabs at the top.</summary>
-    public enum ShopPage { Weapons, AbilitiesAndArmor }
+    /// <summary>The shop's pages, switched by the tabs at the top: weapons and abilities with armour in the old game, items and armour in the
+    /// kit version.</summary>
+    public enum ShopPage { Weapons, AbilitiesAndArmor, Items }
 
     /// <summary>Which page the shop reopens on. Kept for the whole session (a static field on the screen
     /// holds one of these), so P, close, P lands where the player last was. An impossible value falls back to the
@@ -17,6 +18,20 @@ namespace Overpower.Match
         public void Remember(ShopPage page)
         {
             Last = System.Enum.IsDefined(typeof(ShopPage), page) ? page : ShopPage.Weapons;
+        }
+    }
+
+    /// <summary>The page the shop shows for the one asked for: the old game has the weapons and abilities pages, the kit version items and
+    /// armour (the armour sits on the abilities page with the ability cards hidden); a kit version without items has the armour page alone.</summary>
+    public static class ShopPageChoice
+    {
+        public static ShopPage For(ShopPage wanted, bool sellsGunsAndAbilities, bool sellsItems)
+        {
+            if (sellsGunsAndAbilities)
+                return wanted == ShopPage.Items ? ShopPage.Weapons : wanted;
+            if (sellsItems)
+                return wanted == ShopPage.Weapons ? ShopPage.Items : wanted;
+            return ShopPage.AbilitiesAndArmor;
         }
     }
 

@@ -301,6 +301,7 @@ namespace Overpower.UI
             lifecycle = GetComponent<PlayerLifecycle>();
             abilityRunner = GetComponent<AbilityRunner>();
             goldWallet = GetComponent<GoldWallet>();
+            items = GetComponent<PlayerItems>();
             // Optional: nothing here needs it besides the match-over gate.
             matchUI = GetComponent<MatchUi>();
             playerHud = GetComponent<PlayerHud>();
@@ -431,7 +432,8 @@ namespace Overpower.UI
             ShopContext ctx = CurrentShopContext();
             bool blocked = ctx.Check(0) != PurchaseBlock.None;
 
-            if (weaponId != lastKnownWeaponId || absorbLevel != lastKnownAbsorbLevel || rechargeLevel != lastKnownRechargeLevel
+            int itemsCode = items != null && items.ItemsOn ? items.Carry.Encode() : lastKnownItemsCode;
+            if (weaponId != lastKnownWeaponId || absorbLevel != lastKnownAbsorbLevel || rechargeLevel != lastKnownRechargeLevel || itemsCode != lastKnownItemsCode
                 || gold != lastKnownGold || blocked != lastKnownBlocked || CurrentRound() != lastKnownRound
                 || ctx.RoundLocked != lastKnownRoundLocked || ctx.LateJoinGunPickLeft != lastKnownGunPickLeft)
                 Refresh(ctx);
@@ -539,6 +541,7 @@ namespace Overpower.UI
             RefreshWeaponTree(ctx);
             RefreshArmor(ctx);
             RefreshAbilities(ctx);
+            RefreshItems(ctx);
             RefreshResetButtons(ctx);
             tooltipTextDirty = true; // A price, a level or the equipped item may have changed under an open pop-up.
 
@@ -562,7 +565,8 @@ namespace Overpower.UI
             ShopPricing.Build(gameplayConfig, playerHealth, goldWallet, photonView.Owner, transform.position,
                 lifecycle == null || lifecycle.IsAlive, DominionCfg,
                 theme != null ? theme.loadoutDominionFreeText : "", theme != null ? theme.loadoutShopClosedText : "",
-                lateJoinGunPickLeft, theme != null ? theme.loadoutLockedUntilBreakText : "", theme != null ? theme.loadoutDominionRoundText : "");
+                lateJoinGunPickLeft, theme != null ? theme.loadoutLockedUntilBreakText : "", theme != null ? theme.loadoutDominionRoundText : "",
+                theme != null ? theme.loadoutItemNoPicksText : "");
 
         /// <summary>Dominion: a refused pick because the shop is shut (no round or break on). True when the caller should stop.</summary>
         private bool RefuseIfClosed(ShopContext ctx, int itemId = -1) => RefuseIf(ctx, ctx.Closed, itemId);
@@ -1116,12 +1120,16 @@ namespace Overpower.UI
             if (weaponsPageRoot == null || abilitiesPageRoot == null)
                 return;
 
-            pageMemory.Remember(SellsGunsAndAbilities ? page : ShopPage.AbilitiesAndArmor);
-            shownPage = pageMemory.Last;
+            pageMemory.Remember(page);
+            shownPage = ShopPageChoice.For(pageMemory.Last, SellsGunsAndAbilities, SellsItems);
             weaponsPageRoot.SetActive(shownPage == ShopPage.Weapons);
             abilitiesPageRoot.SetActive(shownPage == ShopPage.AbilitiesAndArmor);
+            if (itemsPageRoot != null)
+                itemsPageRoot.SetActive(shownPage == ShopPage.Items);
             weaponsTabImage.color = shownPage == ShopPage.Weapons ? theme.loadoutTabActiveColor : theme.loadoutTabInactiveColor;
             abilitiesTabImage.color = shownPage == ShopPage.AbilitiesAndArmor ? theme.loadoutTabActiveColor : theme.loadoutTabInactiveColor;
+            if (itemsTabImage != null)
+                itemsTabImage.color = shownPage == ShopPage.Items ? theme.loadoutTabActiveColor : theme.loadoutTabInactiveColor;
             HideTooltip();
         }
     }

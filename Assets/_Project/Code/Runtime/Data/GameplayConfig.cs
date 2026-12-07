@@ -106,6 +106,12 @@ namespace Overpower.Data
         [SerializeField] private KitCatalogue kits;
         public KitCatalogue Kits => kits;
 
+        [Tooltip("The kit version's items and the OverPower key (X): set = the shop sells items next to the armour and X opens the window " +
+                 "they work in. Only used with Kits set. Empty = no items and no X key.")]
+        [SerializeField] private ItemCatalogue items;
+        /// <summary>Null outside the kit version, so every item path stays off in the old game.</summary>
+        public ItemCatalogue Items => kits != null ? items : null;
+
         [Header("Combat state")]
         [Tooltip("Seconds you must go without dealing or taking any damage before you count as " +
                  "out of combat. Three separate systems read this one timer: armor begins " +

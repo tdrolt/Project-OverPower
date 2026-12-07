@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
+  m_Name: 05 Battery
+  m_EditorClassIdentifier: 
+  effect: 5
+  displayName: Battery
+  band: 0
+  icon: {fileID: 21300000, guid: 86d52e2670774c9185c22a22ad6f3514, type: 3}
+  levelValues:
+  - 0.4
+  - 0.6
+  - 0.8
+  seconds: 0
+  everyHits: 3
+  description: Your ultimate meter fills faster from everything you do in a fight.
+  levelLines:
+  - ultimate fills 40% faster
+  - ultimate fills 60% faster
+  - ultimate fills 80% faster

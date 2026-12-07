@@ -16,12 +16,14 @@ namespace Overpower.Match
         NotInBreak,
         /// <summary>Dominion, while a round is on: this gun, filled ability slot or armour reset is set until the next break.</summary>
         LockedUntilBreak,
+        /// <summary>Dominion, the kit version: every item pick this round has been made. Appended only (telemetry writes the number).</summary>
+        NoPicksLeft,
     }
 
     /// <summary>Which shop section a purchase/refund/refusal belongs to. LoadoutScreen's Purchased/Refunded/PurchaseRefused
     /// events carry it so PlayerTelemetry's `purchase`/`refund`/`shopBlocked` lines write the spec's plain "weapon" / "armor" /
-    /// "attachment" / "mobility" / "ultimate" string without the two inventing their own naming.</summary>
-    public enum PurchaseCategory { Weapon, Armor, Attachment, Mobility, Ultimate }
+    /// "attachment" / "mobility" / "ultimate" / "item" string without the two inventing their own naming. Appended only.</summary>
+    public enum PurchaseCategory { Weapon, Armor, Attachment, Mobility, Ultimate, Item }
 
     /// <summary>The shop's purchase rules, apart from any UI, so the screen and any future shop ask the
     /// same questions in the same order (the first failing reason is the one a player needs to fix).</summary>

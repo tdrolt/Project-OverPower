@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
+  m_Name: 15 Hollow Points
+  m_EditorClassIdentifier: 
+  effect: 15
+  displayName: Hollow Points
+  band: 1
+  icon: {fileID: 21300000, guid: b68edc153f744b788f3be02614dfef65, type: 3}
+  levelValues:
+  - 0.1
+  - 0.15
+  - 0.2
+  seconds: 0
+  everyHits: 3
+  description: Your weapon hits harder (not your abilities or ultimate).
+  levelLines:
+  - +10% weapon damage
+  - +15% weapon damage
+  - +20% weapon damage

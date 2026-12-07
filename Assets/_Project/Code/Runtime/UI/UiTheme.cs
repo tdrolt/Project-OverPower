@@ -560,6 +560,38 @@ namespace Overpower.UI
         public string loadoutTabWeaponsText = "Weapons";
         [Tooltip("Text on the shop's second tab (the armour rows and the Mobility, Attachment and Ultimate cards).")]
         public string loadoutTabAbilitiesArmorText = "Abilities & Armor";
+        [Tooltip("The kit version's items tab (the items shop page).")]
+        public string loadoutTabItemsText = "Items";
+        [Tooltip("The kit version's armour tab (the armour rows on their own).")]
+        public string loadoutTabArmourText = "Armour";
+        [Tooltip("The items page's heading over the item cards.")]
+        public string loadoutItemsHeadingText = "Items — they work while X is on; level 3 keeps a little all the time";
+        [Tooltip("The items page's heading over the three carried slots.")]
+        public string loadoutItemsCarriedHeadingText = "Carried (up to 3, cannot be sold)";
+        [Tooltip("An empty carried slot.")]
+        public string loadoutItemEmptySlotText = "Empty slot";
+        [Tooltip("An item card's level line. {0} = the level carried, {1} = the top level.")]
+        public string loadoutItemLevelFormat = "Level {0} of {1}";
+        [Tooltip("An item card's level line while it is not carried.")]
+        public string loadoutItemNotCarriedText = "Not carried";
+        [Tooltip("An item card's price line at its top level.")]
+        public string loadoutItemTopLevelText = "Top level";
+        [Tooltip("An item card's price line when three items are carried and this is not one of them.")]
+        public string loadoutItemSlotsFullText = "Slots full";
+        [Tooltip("Dominion: the items page's count of picks still to make. {0} = picks left.")]
+        public string loadoutItemPicksFormat = "Picks left: {0}";
+        [Tooltip("Dominion: the reason a pick is refused when none are left.")]
+        public string loadoutItemNoPicksText = "No picks left until the next break";
+        [Tooltip("How many item cards stand in one row on the items page.")]
+        [Min(1)] public int loadoutItemCardsPerRow = 5;
+        [Tooltip("Width of one item card, in canvas units: the row (cards and Loadout Node Spacing between them) must fit Loadout Page Width.")]
+        public float loadoutItemCardWidth = 312f;
+        [Tooltip("Height of one item card, in canvas units.")]
+        public float loadoutItemCardHeight = 96f;
+        [Tooltip("The X slot's text while the window is open.")]
+        public string overPowerKeyOnText = "ON";
+        [Tooltip("The X slot's text while no item is carried (X does nothing yet).")]
+        public string overPowerKeyNoItemsText = "No items";
         [Tooltip("Width of one shop tab, in canvas units.")]
         public float loadoutTabWidth = 300f;
         [Tooltip("Height of one shop tab, in canvas units.")]

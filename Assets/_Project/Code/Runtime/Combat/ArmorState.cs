@@ -110,6 +110,16 @@ namespace Overpower.Combat
             Current = capacity;
         }
 
+        /// <summary>Scavenger: puts this much armour back at once, never past Capacity. Returns what was added.</summary>
+        public float Restore(float amount)
+        {
+            if (amount <= 0f)
+                return 0f;
+            float before = Current;
+            Current = Mathf.Min(capacity, Current + amount);
+            return Current - before;
+        }
+
         /// <summary>
         /// Adopts a value replicated from the owning client, clamped to the current capacity. A remote
         /// client's copy never runs Absorb or Tick (PlayerHealth.Update skips both for non-owners),

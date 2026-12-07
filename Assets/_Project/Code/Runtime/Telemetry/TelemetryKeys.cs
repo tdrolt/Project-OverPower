@@ -49,6 +49,12 @@ namespace Overpower.Telemetry
         public const string Bounty = "bounty";
         public const string UnderAttack = "underAttack";
         public const string Overpower = "overpower";
+        /// <summary>The OverPower key (X, the kit version): State "start" (with Items, the carried items' code) or "end" (with Reason
+        /// "time"/"death"/"reset"), and Health at that moment.</summary>
+        public const string OverPowerKey = "opKey";
+        /// <summary>An item firing off a moment (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent): ItemId is the item's number,
+        /// DurationOrMagnitude the number it gave.</summary>
+        public const string ItemEffect = "itemFx";
         public const string Join = "join";
         public const string Leave = "leave";
         public const string MasterChanged = "masterChanged";
@@ -156,8 +162,10 @@ namespace Overpower.Telemetry
         /// <summary>`purchase`/`shopBlocked`'s item id: a weapon or ability's real id. Armor has no id of its own (only a path and a
         /// level), so LoadoutScreen encodes it: 100 + the absorb level reached/attempted, 200 + the recharge level
         /// (LoadoutScreen.ArmorAbsorbItemBase/ArmorRechargeItemBase), so "absorb reaches 1" (101) and "recharge reaches 1" (201) never
-        /// collide.</summary>
+        /// collide. An item (cat "item") is 1000 plus its number times 10 plus the level reached, clear of the armour numbers: 1133 = Plating level 3.</summary>
         public const string ItemId = "item";
+        /// <summary>`opKey` start: the carried items, as ItemLoadout.Encode packs them (8 bits a slot: number, then level in the low two).</summary>
+        public const string Items = "items";
         public const string Price = "price";
         public const string BalanceAfter = "balAfter";
         public const string Free = "free";

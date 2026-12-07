@@ -49,6 +49,7 @@ namespace Overpower.Telemetry
         private PlayerCombatCredit combatCredit;
         private GoldWallet goldWallet;
         private LoadoutScreen loadoutScreen;
+        private PlayerItems items;
 
         /// <summary>PlayerDisplacement.TeleportTo writes rb.position directly and transform.position lags until the next physics step, so
         /// a same-frame read (respawn's AliveChanged(true), fired right after TeleportToSpawnPoint) saw the corpse's x/z through the
@@ -174,6 +175,7 @@ namespace Overpower.Telemetry
             combatCredit = GetComponent<PlayerCombatCredit>();
             goldWallet = GetComponent<GoldWallet>();
             loadoutScreen = GetComponent<LoadoutScreen>();
+            items = GetComponent<PlayerItems>();
             body = GetComponent<Rigidbody>();
             // Not on the root: a child lookup, as in OverPowerBuff and PlayerLifecycle.
             weaponFiring = GetComponentInChildren<WeaponFiring>(true);
@@ -212,6 +214,12 @@ namespace Overpower.Telemetry
             }
             if (goldWallet != null)
                 goldWallet.Credited += HandleCredited;
+            if (items != null)
+            {
+                items.WindowOpened += HandleKeyWindowOpened;
+                items.WindowEnded += HandleKeyWindowEnded;
+                items.EffectFired += HandleItemEffect;
+            }
             if (loadoutScreen != null)
             {
                 loadoutScreen.Purchased += HandlePurchased;
@@ -259,6 +267,12 @@ namespace Overpower.Telemetry
             }
             if (goldWallet != null)
                 goldWallet.Credited -= HandleCredited;
+            if (items != null)
+            {
+                items.WindowOpened -= HandleKeyWindowOpened;
+                items.WindowEnded -= HandleKeyWindowEnded;
+                items.EffectFired -= HandleItemEffect;
+            }
             if (loadoutScreen != null)
             {
                 loadoutScreen.Purchased -= HandlePurchased;
@@ -425,6 +439,7 @@ namespace Overpower.Telemetry
                 case PurchaseCategory.Attachment: return "attachment";
                 case PurchaseCategory.Mobility: return "mobility";
                 case PurchaseCategory.Ultimate: return "ultimate";
+                case PurchaseCategory.Item: return "item";
                 default: return "other";
             }
         }
@@ -757,6 +772,46 @@ namespace Overpower.Telemetry
             line.Int(TelemetryKeys.AbilityId, abilityId);
             line.Float(TelemetryKeys.Duration, duration);
             line.Float(TelemetryKeys.DurationOrMagnitude, magnitude);
+            Emit();
+        }
+
+        // ---------------------------------------------------------------- the OverPower key (X) and items
+
+        /// <summary>X opened the window: which items worked in it, with their levels.</summary>
+        private void HandleKeyWindowOpened()
+        {
+            if (MatchTelemetry.Instance == null || items == null)
+                return;
+
+            line.Begin(TelemetryKeys.OverPowerKey, MatchTelemetry.Instance.Now);
+            line.String(TelemetryKeys.State, "start");
+            line.Int(TelemetryKeys.Items, items.Carry.Encode());
+            line.Float(TelemetryKeys.Health, playerHealth != null ? playerHealth.Health : 0f);
+            Emit();
+        }
+
+        /// <summary>The window ended: "time", "death" or "reset" (a match or round start).</summary>
+        private void HandleKeyWindowEnded(string reason)
+        {
+            if (MatchTelemetry.Instance == null)
+                return;
+
+            line.Begin(TelemetryKeys.OverPowerKey, MatchTelemetry.Instance.Now);
+            line.String(TelemetryKeys.State, "end");
+            line.String(TelemetryKeys.Reason, reason);
+            line.Float(TelemetryKeys.Health, playerHealth != null ? playerHealth.Health : 0f);
+            Emit();
+        }
+
+        /// <summary>A moment an item fired (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent), with the number it gave.</summary>
+        private void HandleItemEffect(Overpower.Combat.ItemEffect effect, float value)
+        {
+            if (MatchTelemetry.Instance == null)
+                return;
+
+            line.Begin(TelemetryKeys.ItemEffect, MatchTelemetry.Instance.Now);
+            line.Int(TelemetryKeys.ItemId, (int)effect);
+            line.Float(TelemetryKeys.DurationOrMagnitude, value);
             Emit();
         }
 

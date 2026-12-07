@@ -105,6 +105,15 @@ namespace Overpower.Combat
             IsLocked = false;
         }
 
+        /// <summary>Momentum: cuts the charge now recharging by this share of what it still had to wait.</summary>
+        public void CutRemaining(float fraction)
+        {
+            if (Available >= MaxCharges || rechargeSeconds <= 0f)
+                return;
+            timer += (rechargeSeconds - timer) * Mathf.Clamp01(fraction);
+            Tick(0f);
+        }
+
         /// <summary>
         /// Retunes how long one charge takes to return, keeping Available as it was: a designer
         /// changing cooldownSeconds mid-match should not reset or refund anything. Clamped

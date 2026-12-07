@@ -1,17 +1,19 @@
 namespace Overpower.Combat
 {
     /// <summary>
-    /// The one place a status's length is decided as it lands (PlayerStatusEffects.Apply). Every harmful kind takes the
-    /// victim's multiplier (1 today; an item that shortens statuses sets it below 1); Invulnerability is a protection
-    /// and keeps its full length.
+    /// The one place a status's length is decided as it lands (PlayerStatusEffects.Apply). Stuns, holds, grounding and slows (the
+    /// items' slows too) take the victim's multiplier (Tenacity sets it below 1); burns, vulnerability, wounds and every protection keep
+    /// their full length.
     /// </summary>
     public static class StatusDurationRule
     {
-        public static bool IsHarmful(StatusKind kind) => kind != StatusKind.Invulnerability;
+        public static bool Shortens(StatusKind kind) =>
+            kind == StatusKind.Stun || kind == StatusKind.Held || kind == StatusKind.Grounded
+            || kind == StatusKind.Slow || kind == StatusKind.ChillSlow || kind == StatusKind.StrikeSlow;
 
         public static float Effective(StatusKind kind, float duration, float harmfulMultiplier)
         {
-            if (!IsHarmful(kind))
+            if (!Shortens(kind))
                 return duration;
             float scaled = duration * harmfulMultiplier;
             return scaled > 0f ? scaled : 0f;

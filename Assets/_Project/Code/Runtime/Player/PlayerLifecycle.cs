@@ -568,6 +568,8 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
             GetComponent<ScoreboardPublisher>()?.ResetForMatchStart();
         GetComponentInChildren<PlayerOverheat>(true)?.Clear();
         GetComponent<LoadoutScreen>()?.ResetForMatchStart();
+        // The items go at go-live only; a Dominion break's fresh start (the one that keeps the scoreboard) keeps them, so picks add up (card C2).
+        GetComponent<PlayerItems>()?.ResetForMatchStart(keepItems: keepScoreboard);
         playerHealth.ResetForRespawn();
 
         // 4. Back to your own team's spawn - guarded like MoveToSpawnPoint. Everyone moves at once, so the own slot, never the free-slot pick.
@@ -621,6 +623,7 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
         GetComponent<AbilityRunner>()?.ResetForMatchStart();
         playerDisplacement?.Cancel();
         NetworkedDeployable.DestroyAllPlacedBy(photonView.OwnerActorNr);
+        GetComponent<PlayerItems>()?.ResetForRoundStart();
         playerHealth.ResetForRespawn();
 
         RoomManager roomManager = FindObjectOfType<RoomManager>();

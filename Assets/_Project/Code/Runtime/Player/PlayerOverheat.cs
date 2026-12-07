@@ -35,6 +35,12 @@ public class PlayerOverheat : MonoBehaviour
 
     public float Heat => overheat.Heat;
 
+    /// <summary>Coolant (an item): every heat gain is multiplied by this (1 = as always). Owner only.</summary>
+    public float HeatGainMultiplier { get; set; } = 1f;
+
+    /// <summary>Raised with every Vent press's result (R), for Clean Vent. Owner only.</summary>
+    public event System.Action<VentResult> Vented;
+
     /// <summary>0..1, for a HUD bar.</summary>
     public float Normalised => overheat.Normalised;
 
@@ -118,7 +124,7 @@ public class PlayerOverheat : MonoBehaviour
         if (IsSuppressed)
             return;
 
-        overheat.Add(amount);
+        overheat.Add(amount * HeatGainMultiplier);
     }
 
     /// <summary>The laser's half-cost refund when a shot connects.</summary>
@@ -129,7 +135,12 @@ public class PlayerOverheat : MonoBehaviour
 
     /// <summary>Vent's button (R). Public so Play Mode verification can call it directly: the Input
     /// System does not update while the Editor is unfocused.</summary>
-    public VentResult TryVent() => overheat.TryVent();
+    public VentResult TryVent()
+    {
+        VentResult result = overheat.TryVent();
+        Vented?.Invoke(result);
+        return result;
+    }
 
     /// <summary>
     /// OverPowerBuff's hook, keyed like PlayerMotor.AddSpeedMultiplier/RemoveSpeedMultiplier. Existing

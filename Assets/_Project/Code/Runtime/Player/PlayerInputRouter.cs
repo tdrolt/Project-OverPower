@@ -30,7 +30,7 @@ public class PlayerInputRouter : MonoBehaviour
     private InputActionMap gameplayMap;
     private InputAction moveAction, primaryAction, attachmentAction, ultimateAction;
     private InputAction mobilityAction, mapAction, shopAction, scoreboardAction, ventAction;
-    private InputAction turnCameraAction;
+    private InputAction turnCameraAction, overPowerAction;
 
     // Mirrors PlayerLifecycle.IsAlive, updated once per AliveChanged instead of polled per read.
     private bool isAlive = true;
@@ -93,6 +93,9 @@ public class PlayerInputRouter : MonoBehaviour
     /// <summary>The overheat Vent button (R), gated like MobilityPressed (Emit/InputSuppressed).
     /// PlayerOverheat is the only subscriber (owner only).</summary>
     public event System.Action VentPressed;
+
+    /// <summary>The OverPower key (X), gated like VentPressed. PlayerItems is the only subscriber (owner only).</summary>
+    public event System.Action OverPowerPressed;
 
     // Scoreboard, Shop and Map each have their own, narrower emit gate - see EmitScoreboardPressed,
     // ShopSuppressed and MapSuppressed.
@@ -213,13 +216,14 @@ public class PlayerInputRouter : MonoBehaviour
         shopAction = gameplayMap.FindAction("Shop"); scoreboardAction = gameplayMap.FindAction("Scoreboard");
         ventAction = gameplayMap.FindAction("Vent");
         turnCameraAction = gameplayMap.FindAction("TurnCamera");
+        overPowerAction = gameplayMap.FindAction("OverPower");
 
         if (moveAction == null || primaryAction == null || attachmentAction == null || ultimateAction == null ||
             mobilityAction == null || mapAction == null || shopAction == null || scoreboardAction == null ||
-            ventAction == null || turnCameraAction == null)
+            ventAction == null || turnCameraAction == null || overPowerAction == null)
         {
             Debug.LogError($"[PlayerInputRouter] {name}: Gameplay map is missing one or more of the " +
-                            "ten expected actions - check OverpowerControls.inputactions.");
+                            "eleven expected actions - check OverpowerControls.inputactions.");
             gameplayMap = null; // marks setup as failed; every property above checks it
             return;
         }
@@ -236,6 +240,7 @@ public class PlayerInputRouter : MonoBehaviour
         mapAction.started += _ => EmitMap(); shopAction.started += _ => EmitShop();
         scoreboardAction.started += _ => EmitScoreboardPressed(); scoreboardAction.canceled += _ => ScoreboardReleased?.Invoke();
         ventAction.started += _ => Emit(VentPressed);
+        overPowerAction.started += _ => Emit(OverPowerPressed);
     }
 
     private void OnEnable()

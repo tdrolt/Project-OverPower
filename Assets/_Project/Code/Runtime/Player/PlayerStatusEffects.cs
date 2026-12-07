@@ -152,6 +152,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     /// <summary>0..1 fraction of speed lost.</summary>
     public float Slow => state.Magnitude(StatusKind.Slow);
 
+    /// <summary>0..1: how much less every heal gives (an enemy's Wound item). Owner only, like the statuses.</summary>
+    public float Wound => state.Magnitude(StatusKind.Wound);
+
     /// <summary>0..1 - what PlayerHealth.CurrentDamageReduction() reports to DamageResolver; the one
     /// place every reduction source is combined.</summary>
     public float CurrentDamageReduction => reductionStack.Total;

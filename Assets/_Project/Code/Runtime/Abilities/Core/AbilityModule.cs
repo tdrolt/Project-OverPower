@@ -176,6 +176,9 @@ namespace Overpower.Abilities
         /// <summary>Owner only - nobody else's machine counts down your cooldowns.</summary>
         internal void TickCooldown(float deltaTime) => pool?.Tick(deltaTime);
 
+        /// <summary>Momentum: cuts the charge now recharging by this share of its wait. Owner only.</summary>
+        internal void CutCooldown(float fraction) => pool?.CutRemaining(fraction);
+
         /// <summary>Respawn and the test range's "Reset Cooldowns" button.</summary>
         internal void ResetCooldowns() => pool?.RefillAll();
 

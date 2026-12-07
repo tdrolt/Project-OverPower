@@ -557,6 +557,16 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
 
     private void ResetCooldowns() => ForEachModule(module => module.ResetCooldowns());
 
+    /// <summary>Momentum (an item): cuts the running cooldown of the right-click and Shift abilities by this share. Never the ultimate (its
+    /// meter is its gate) and never the weapon. Owner only: nobody else counts these cooldowns.</summary>
+    public void CutRunningCooldowns(float fraction)
+    {
+        if (!photonView.IsMine)
+            return;
+        modules[SlotIndex(AbilitySlot.Attachment)]?.CutCooldown(fraction);
+        modules[SlotIndex(AbilitySlot.Mobility)]?.CutCooldown(fraction);
+    }
+
     private void ForEachModule(System.Action<AbilityModule> action)
     {
         for (int i = 0; i < SlotCount; i++)

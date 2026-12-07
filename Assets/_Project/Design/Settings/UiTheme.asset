@@ -231,6 +231,22 @@ MonoBehaviour:
   loadoutTreeColumnGap: 50
   loadoutTabWeaponsText: Weapons
   loadoutTabAbilitiesArmorText: Abilities & Armor
+  loadoutTabItemsText: Items
+  loadoutTabArmourText: Armour
+  loadoutItemsHeadingText: "Items — they work while X is on; level 3 keeps a little all the time"
+  loadoutItemsCarriedHeadingText: Carried (up to 3, cannot be sold)
+  loadoutItemEmptySlotText: Empty slot
+  loadoutItemLevelFormat: Level {0} of {1}
+  loadoutItemNotCarriedText: Not carried
+  loadoutItemTopLevelText: Top level
+  loadoutItemSlotsFullText: Slots full
+  loadoutItemPicksFormat: 'Picks left: {0}'
+  loadoutItemNoPicksText: No picks left until the next break
+  loadoutItemCardsPerRow: 5
+  loadoutItemCardWidth: 312
+  loadoutItemCardHeight: 96
+  overPowerKeyOnText: ON
+  overPowerKeyNoItemsText: No items
   loadoutTabWidth: 300
   loadoutTabHeight: 46
   loadoutTabActiveColor: {r: 0.3, g: 0.3, b: 0.36, a: 1}

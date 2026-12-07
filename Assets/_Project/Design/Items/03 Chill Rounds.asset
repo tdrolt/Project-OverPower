@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
+  m_Name: 03 Chill Rounds
+  m_EditorClassIdentifier: 
+  effect: 3
+  displayName: Chill Rounds
+  band: 0
+  icon: {fileID: 21300000, guid: 7f262d0867b4437a99d3ce072cf63f31, type: 3}
+  levelValues:
+  - 0.1
+  - 0.15
+  - 0.2
+  seconds: 1
+  everyHits: 3
+  description: Every weapon hit chills the enemy a little; it adds to their other
+    slows.
+  levelLines:
+  - every weapon hit slows 10% for 1 s
+  - every weapon hit slows 15% for 1 s
+  - every weapon hit slows 20% for 1 s

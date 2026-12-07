@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack }
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound }
 
-    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll }
+    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll, StrongestRefresh }
 
     [System.Serializable]
     public struct StatusEffectSpec
@@ -49,6 +49,8 @@ namespace Overpower.Combat
     ///   Grounded        - Refresh: each new hit starts the full time again (the grounding Fence, card B1).
     ///   Held            - LongestWins: a second trap never cuts the first hold short (Larry's trap, card B3).
     ///   BurnStack       - CountToCapRefreshAll: Firebob's burn; stacks add up to burnStackCap and every new one restarts them all (card B4).
+    ///   ChillSlow, StrikeSlow, Wound - StrongestRefresh: the items' own effects (card C2); one each, a new one restarts the time and keeps the
+    ///                     stronger number. The two slows count inside Slow (its magnitude up to slowCap, its time for the label).
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -119,6 +121,11 @@ namespace Overpower.Combat
                         counted.Add(instance);
                     break;
 
+                case StackRule.StrongestRefresh:
+                    float kept = IsActive(spec.kind) ? Mathf.Max(MagnitudeOf(spec.kind), spec.magnitude) : spec.magnitude;
+                    stacksByKind[spec.kind] = new List<Instance> { new Instance { magnitude = kept, remaining = spec.duration } };
+                    break;
+
                 case StackRule.LongestWins:
                     // Only ever one stack. A shorter application landing on top of a longer one
                     // is simply discarded.
@@ -163,22 +170,32 @@ namespace Overpower.Combat
 
         public float Magnitude(StatusKind kind)
         {
+            if (kind == StatusKind.Slow)
+                return Mathf.Min(MagnitudeOf(StatusKind.Slow) + MagnitudeOf(StatusKind.ChillSlow) + MagnitudeOf(StatusKind.StrikeSlow), slowCap);
+            if (kind == StatusKind.Vulnerability)
+                return Mathf.Min(MagnitudeOf(kind), vulnerabilityCap);
+            return MagnitudeOf(kind);
+        }
+
+        private float MagnitudeOf(StatusKind kind)
+        {
             if (!stacksByKind.TryGetValue(kind, out var stacks) || stacks.Count == 0)
                 return 0f;
 
             float sum = 0f;
             foreach (var instance in stacks)
                 sum += instance.magnitude;
-
-            if (kind == StatusKind.Slow)
-                return Mathf.Min(sum, slowCap);
-            if (kind == StatusKind.Vulnerability)
-                return Mathf.Min(sum, vulnerabilityCap);
-
             return sum;
         }
 
         public float Remaining(StatusKind kind)
+        {
+            if (kind == StatusKind.Slow)
+                return Mathf.Max(RemainingOf(StatusKind.Slow), Mathf.Max(RemainingOf(StatusKind.ChillSlow), RemainingOf(StatusKind.StrikeSlow)));
+            return RemainingOf(kind);
+        }
+
+        private float RemainingOf(StatusKind kind)
         {
             if (!stacksByKind.TryGetValue(kind, out var stacks) || stacks.Count == 0)
                 return 0f;
@@ -236,6 +253,9 @@ namespace Overpower.Combat
                 case StatusKind.Grounded: return StackRule.Refresh;
                 case StatusKind.Held: return StackRule.LongestWins;
                 case StatusKind.BurnStack: return StackRule.CountToCapRefreshAll;
+                case StatusKind.ChillSlow: return StackRule.StrongestRefresh;
+                case StatusKind.StrikeSlow: return StackRule.StrongestRefresh;
+                case StatusKind.Wound: return StackRule.StrongestRefresh;
                 default: return StackRule.Refresh;
             }
         }

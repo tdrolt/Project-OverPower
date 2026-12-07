@@ -41,13 +41,16 @@ namespace Overpower.UI
         private readonly string closedText;
         private readonly string lockedText;
         private readonly string roundText;
+        private readonly string noPicksText;
 
         public ShopContext(bool isFree, bool isWarmupSandbox, bool inOwnTerritory, float secondsSinceCombat,
                             float requiredOutOfCombatSeconds, int balance,
                             PurchaseBlock closed = PurchaseBlock.None, DominionShopLimits limits = null,
                             string dominionFreeText = "", string closedText = "",
-                            bool roundLocked = false, bool lateJoinGunPickLeft = false, string lockedText = "", string roundText = "")
+                            bool roundLocked = false, bool lateJoinGunPickLeft = false, string lockedText = "", string roundText = "",
+                            string noPicksText = "")
         {
+            this.noPicksText = noPicksText;
             RoundLocked = roundLocked;
             LateJoinGunPickLeft = lateJoinGunPickLeft;
             this.lockedText = lockedText;
@@ -106,6 +109,7 @@ namespace Overpower.UI
                 case PurchaseBlock.CannotAfford: return $"Need {price - Balance} more credits";
                 case PurchaseBlock.NotInBreak: return string.IsNullOrEmpty(closedText) ? "The shop is closed" : closedText;
                 case PurchaseBlock.LockedUntilBreak: return string.IsNullOrEmpty(lockedText) ? "Locked until the break" : lockedText;
+                case PurchaseBlock.NoPicksLeft: return string.IsNullOrEmpty(noPicksText) ? "No picks left" : noPicksText;
                 default: return "";
             }
         }
@@ -179,7 +183,7 @@ namespace Overpower.UI
 
         public static ShopContext Build(GameplayConfig config, PlayerHealth health, GoldWallet wallet, Player owner, Vector3 position, bool isAlive,
                                         DominionConfig dominion = null, string dominionFreeText = "", string closedText = "",
-                                        bool lateJoinGunPickLeft = false, string lockedText = "", string roundText = "")
+                                        bool lateJoinGunPickLeft = false, string lockedText = "", string roundText = "", string noPicksText = "")
         {
             bool freeLoadout = config == null || config.FreeLoadout;
             bool isFree = IsFreeNow(config);
@@ -191,7 +195,7 @@ namespace Overpower.UI
             int balance = wallet != null ? wallet.Balance : 0;
             return new ShopContext(isFree, isWarmupSandbox, inOwnTerritory, secondsSinceCombat, required, balance,
                 DominionClosed(), DominionLimits(dominion), dominionFreeText, closedText,
-                DominionRoundLocked(), lateJoinGunPickLeft, lockedText, roundText);
+                DominionRoundLocked(), lateJoinGunPickLeft, lockedText, roundText, noPicksText);
         }
 
         private static bool InOwnTerritory(Player owner, Vector3 position)

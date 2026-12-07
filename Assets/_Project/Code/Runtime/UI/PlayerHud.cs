@@ -21,7 +21,7 @@ namespace Overpower.UI
     /// per bar; writes are guarded by change checks so an unmoving bar allocates nothing. The exception is
     /// overheatFill.color, written every frame while warning (to pulse); Graphic.color no-ops when set to its own value.
     /// </summary>
-    public class PlayerHud : MonoBehaviourPun
+    public partial class PlayerHud : MonoBehaviourPun
     {
         [Header("Config")]
         [SerializeField, Tooltip("Match tuning asset. Read LIVE every frame for the overheat warning " +
@@ -276,6 +276,7 @@ namespace Overpower.UI
             ultimateCharge = GetComponent<UltimateCharge>();
             goldWallet = GetComponent<GoldWallet>();
             overPowerBuff = GetComponent<OverPowerBuff>();
+            items = GetComponent<PlayerItems>();
 
             if (gameplayConfig == null)
                 Debug.LogError($"[PlayerHud] {name}: GameplayConfig is not assigned - the overheat warning threshold and max health fall back to hardcoded numbers.");
@@ -334,6 +335,7 @@ namespace Overpower.UI
             UpdateOverheat();
             UpdateWeaponSlot();
             UpdateAbilitySlots();
+            UpdateOverPowerKey();
         }
 
         // ============================================================================================
@@ -450,7 +452,7 @@ namespace Overpower.UI
                 return;
 
             // Read live from the same asset PlayerHealth uses, so retuning it in Play Mode moves the HUD at once.
-            float maxHealth = gameplayConfig != null ? gameplayConfig.MaxHealth : 100f;
+            float maxHealth = playerHealth.MaxHealth; // Plating's extra health included
             HealthArmourBar.Lengths bar = HealthArmourBar.Compute(playerHealth.Health, maxHealth, playerHealth.Armor, playerHealth.ArmorCapacity);
 
             float healthFraction = bar.health;
@@ -948,6 +950,8 @@ namespace Overpower.UI
                 bool isUltimate = AbilitySlotOrder[i].slot == AbilitySlot.Ultimate;
                 abilitySlotUi[i] = BuildSlot(slotsRow.transform, AbilitySlotOrder[i].keyLabel, withCooldown: true, isUltimate: isUltimate);
             }
+
+            BuildOverPowerKey(slotsRow.transform, canvasGo.transform);
 
             // Built LAST and parented to the row (not the panel): a child with ignoreLayout stretched over the row's rect
             // draws over the slots without any layout group counting it, so toggling it never shifts the row.
