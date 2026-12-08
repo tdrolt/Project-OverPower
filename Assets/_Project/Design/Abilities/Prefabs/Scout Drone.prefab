@@ -46,15 +46,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cooldownSeconds: 18
   charges: 1
-  controlSeconds: 5
-  flySpeed: 12
   maxRange: 30
-  sightRadius: 6
+  waitSeconds: 1.5
+  visionSeconds: 4
+  radius: 6
   sightHeight: 30
-  tagSeconds: 4
-  dartRange: 20
-  dartSpeed: 45
-  dartRadius: 0.25
-  dartHitMask:
-    serializedVersion: 2
-    m_Bits: 4294967295

@@ -118,6 +118,9 @@ MonoBehaviour:
   - abilityId: 48
     shape: 35
     family: 6
+  - abilityId: 49
+    shape: 36
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -346,20 +349,27 @@ MonoBehaviour:
   fullAutoRingGlow: 2
   bounceRaySound: {fileID: 8300000, guid: c162576cb4ace5241a2c21535b089364, type: 3}
   droneRingWidth: 0.14
-  droneEnemyRingAlpha: 0.35
+  droneWaitAlpha: 0.45
   droneSeeingGlow: 2
-  droneHoverHeight: 3.2
-  droneSize: 1.1
-  droneFallSeconds: 0.6
-  droneCameraSeconds: 0.35
+  droneHoverHeight: 4
+  droneSize: 0.7
+  droneDeploySound: {fileID: 8300000, guid: 2f54165428363c64ca678860e794d21b, type: 3}
+  droneScanSound: {fileID: 8300000, guid: c23dec839c7228442877466cf60e22db, type: 3}
+  controlledDroneRingWidth: 0.14
+  controlledDroneEnemyRingAlpha: 0.35
+  controlledDroneSeeingGlow: 2
+  controlledDroneHoverHeight: 3.2
+  controlledDroneSize: 1.1
+  controlledDroneFallSeconds: 0.6
+  controlledDroneCameraSeconds: 0.35
   droneDartLength: 1.4
   droneDartWidth: 0.14
   droneTagMarkSize: 1.2
   droneTagMarkHeight: 5.6
-  droneDeploySound: {fileID: 8300000, guid: 2f54165428363c64ca678860e794d21b, type: 3}
+  controlledDroneDeploySound: {fileID: 8300000, guid: 2f54165428363c64ca678860e794d21b, type: 3}
   droneFlightSound: {fileID: 8300000, guid: 07097adb94d0f584db055e4ee695d9dd, type: 3}
   droneDartSound: {fileID: 8300000, guid: 79db700d852341c45845013ea03ebb7b, type: 3}
-  droneScanSound: {fileID: 8300000, guid: c23dec839c7228442877466cf60e22db, type: 3}
+  controlledDroneScanSound: {fileID: 8300000, guid: c23dec839c7228442877466cf60e22db, type: 3}
   skyBeamRingWidth: 0.18
   skyBeamCoreShare: 0.3
   skyBeamHeight: 10

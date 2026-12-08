@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// The tag mark over an enemy Charlie's dart hit, on his team's screens and the tagged player's own: a bobbing diamond in Charlie's team
+    /// The tag mark over an enemy the controlled drone's dart hit, on his team's screens and the tagged player's own: a bobbing diamond in the pilot's team
     /// colour over their head and a ring at their feet, following them for the tag's seconds, with the scan ping when it lands. Not hidden
     /// by the fog: the tag itself shows them to his team.
     /// </summary>
@@ -41,7 +41,7 @@ namespace Overpower.Abilities
             view.colour = TowerLookRules.GlowKeepingHue(LookColours.ForAbility(theme, abilityId, casterTeam, LookFamily.Team), 2.5f);
             view.block = new MaterialPropertyBlock();
 
-            view.diamond = view.Line("Diamond", look.droneRingWidth * 0.9f);
+            view.diamond = view.Line("Diamond", look.controlledDroneRingWidth * 0.9f);
             view.diamond.alignment = LineAlignment.View;
             view.diamond.useWorldSpace = false;
             view.diamond.loop = true;
@@ -49,13 +49,13 @@ namespace Overpower.Abilities
             view.diamond.positionCount = 4;
             view.diamond.SetPositions(new[] { new Vector3(0f, half, 0f), new Vector3(half * 0.6f, 0f, 0f), new Vector3(0f, -half, 0f), new Vector3(-half * 0.6f, 0f, 0f) });
 
-            view.ring = view.Line("Ring", look.droneRingWidth);
+            view.ring = view.Line("Ring", look.controlledDroneRingWidth);
             view.ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             view.ring.alignment = LineAlignment.TransformZ;
             VisualTint.FillFlatCircle(view.ring, look.droneTagMarkSize * 0.75f, RingSegments);
 
-            if (look.droneScanSound != null && AudioManager.Instance != null)
-                AudioManager.Instance.Play3D(look.droneScanSound, body.position);
+            if (look.controlledDroneScanSound != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(look.controlledDroneScanSound, body.position);
             view.LateUpdate();
             return view;
         }

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Charlie's tag dart on every screen: a short bright streak in his team's colour flying from the drone along the dart's line, with its
+    /// The controlled drone's tag dart on every screen: a short bright streak in his team's colour flying from the drone along the dart's line, with its
     /// sound. End stops it where the caster's client found it stopped (a wall, or the enemy it tagged) with a small flash ring; a dart
     /// never ended gives up at its range.
     /// </summary>

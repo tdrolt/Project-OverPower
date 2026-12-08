@@ -5,63 +5,68 @@ using UnityEngine;
 namespace Overpower.Vision
 {
     /// <summary>
-    /// The Scout drones flying right now, on this client: each is one more eye for its team, looking down from high above the drone (so
-    /// walls inside its circle hide nothing, as for a camera in the sky). TeamSight adds the eyes its team shares (ScoutDroneRule.SharesSight)
-    /// to the ones its players see with, so the fog lifts round the drone, enemies there are drawn and the minimap shows them. The drone's
-    /// view (every client) registers its floor point while it flies; a destroyed one drops out on its own.
+    /// The circles Charge Charlie's Scout drones are showing right now, on this client: each is one more eye for his team, looking down
+    /// from high above its centre (so walls inside the circle hide nothing, as for a camera in the sky). TeamSight adds the eyes of the
+    /// circles its team shares (ScoutDroneRule.SharesSight) to the ones its players see with, so the fog lifts there, enemies inside are
+    /// drawn and the minimap shows them. Every client is told of every drone by the cast; nothing more is sent.
     /// </summary>
     public static class DroneSight
     {
-        private sealed class Drone
+        private readonly struct Area
         {
-            public Transform Floor;
-            public int Team;
-            public float Radius, EyeAbove;
-        }
+            public readonly int Team;
+            public readonly Vector3 Centre;
+            public readonly float Radius, EyeAbove, From, Until;
 
-        private static readonly List<Drone> Drones = new List<Drone>();
-
-        /// <summary>A drone of this team flies over `floor` (a point on the floor under it) and sees Radius metres round it from EyeAbove
-        /// metres up, until Stop or until `floor` is destroyed.</summary>
-        public static void Track(Transform floor, int team, float radius, float eyeAbove)
-        {
-            Stop(floor);
-            Drones.Add(new Drone { Floor = floor, Team = team, Radius = radius, EyeAbove = eyeAbove });
-        }
-
-        public static void Stop(Transform floor) => Drones.RemoveAll(d => d.Floor == null || d.Floor == floor);
-
-        /// <summary>Appends one eye per drone my team shares.</summary>
-        public static void AppendEyes(int friendlyTeam, List<Eye> eyes)
-        {
-            for (int i = Drones.Count - 1; i >= 0; i--)
+            public Area(int team, Vector3 centre, float radius, float eyeAbove, float from, float until)
             {
-                Drone d = Drones[i];
-                if (d.Floor == null)
-                {
-                    Drones.RemoveAt(i);
-                    continue;
-                }
-                if (!ScoutDroneRule.SharesSight(friendlyTeam, d.Team))
-                    continue;
-                Vector3 at = d.Floor.position;
-                eyes.Add(new Eye(new Vector2(at.x, at.z), Vector2.zero, new SightShape(0f, 0f, d.Radius), at.y + d.EyeAbove));
+                Team = team;
+                Centre = centre;
+                Radius = radius;
+                EyeAbove = eyeAbove;
+                From = from;
+                Until = until;
             }
         }
 
-        /// <summary>True while a drone of this team flies on this client (the play check reads it).</summary>
-        public static bool AnyFlying(int team)
+        private static readonly List<Area> Areas = new List<Area>();
+
+        /// <summary>A drone of this team shows this circle from time `from` until `until` (Time.time on this client).</summary>
+        public static void Add(int team, Vector3 centre, float radius, float eyeAbove, float from, float until)
         {
-            foreach (Drone d in Drones)
-                if (d.Floor != null && d.Team == team)
+            Prune(Time.time);
+            Areas.Add(new Area(team, centre, radius, eyeAbove, from, until));
+        }
+
+        /// <summary>Appends one eye per circle my team shares and that is showing now.</summary>
+        public static void AppendEyes(int friendlyTeam, float now, List<Eye> eyes)
+        {
+            for (int i = 0; i < Areas.Count; i++)
+            {
+                Area a = Areas[i];
+                if (!ScoutDroneRule.SharesSight(friendlyTeam, a.Team))
+                    continue;
+                if (now < a.From || now >= a.Until)
+                    continue;
+                eyes.Add(new Eye(new Vector2(a.Centre.x, a.Centre.z), Vector2.zero, new SightShape(0f, 0f, a.Radius), a.Centre.y + a.EyeAbove));
+            }
+        }
+
+        /// <summary>True while any drone of this team shows its circle on this client (the recorder and the tests read it).</summary>
+        public static bool AnyShowing(int team, float now)
+        {
+            for (int i = 0; i < Areas.Count; i++)
+                if (Areas[i].Team == team && now >= Areas[i].From && now < Areas[i].Until)
                     return true;
             return false;
         }
 
-        /// <summary>Leaving a room or the Editor's Play Mode: no drone outlives the match it flew in.</summary>
-        public static void Clear() => Drones.Clear();
+        private static void Prune(float now) => Areas.RemoveAll(a => now >= a.Until);
+
+        /// <summary>Leaving a room or the Editor's Play Mode: no circle outlives the match it was cast in.</summary>
+        public static void Clear() => Areas.Clear();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnPlay() => Drones.Clear();
+        private static void ResetOnPlay() => Areas.Clear();
     }
 }

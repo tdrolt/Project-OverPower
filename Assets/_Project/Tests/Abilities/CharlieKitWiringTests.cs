@@ -12,8 +12,8 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>Charge Charlie (card B6): the game asks the charge level, drone, pulse and Sky beam rules where it matters, the drone flies
-    /// on his movement keys, and the kit's assets hold together (structure, never tuning numbers).</summary>
+    /// <summary>Charge Charlie (card B6): the game asks the charge level, drone, pulse and Sky beam rules where it matters, the minimap
+    /// click reaches the drone through the path a real click takes, and the kit's assets hold together (structure, never tuning numbers).</summary>
     public class CharlieKitWiringTests
     {
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -84,82 +84,50 @@ namespace Overpower.Tests
         // ---- the drone ------------------------------------------------------------------------------------
 
         [Test]
-        public void HisMovementKeysFlyTheDroneInsteadOfHimAndHisViewFollowsIt()
+        public void AMinimapClickReachesTheDroneThroughTheSamePressARightClickMakes()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.TryBuildCast), Of(typeof(PlayerInputRouter), nameof(PlayerInputRouter.SetMoveTaken))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "ReleaseControl", Of(typeof(PlayerInputRouter), nameof(PlayerInputRouter.SetMoveTaken))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(PlayerMotor), nameof(PlayerMotor.SteerInput))));
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.SendsSteer))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.SteerKept))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(ArenaSymmetry), nameof(ArenaSymmetry.IsInsideArena))));
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.Step))));
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.TryBuildCast), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.Step))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.OwnerTick), Of(typeof(CameraTracking), nameof(CameraTracking.SetFocusPoint))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "ReleaseControl", Of(typeof(CameraTracking), nameof(CameraTracking.SetFocusPoint))));
-            Assert.IsTrue(IlWiring.Uses(typeof(CameraTracking), "LateUpdate", Of(typeof(CameraViewRules), nameof(CameraViewRules.FocusStep))));
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerMotor), nameof(PlayerMotor.SteerInput), Getter(typeof(PlayerInputRouter), nameof(PlayerInputRouter.SteerAxis))));
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerMotor), nameof(PlayerMotor.SteerInput), Getter(typeof(PlayerInputRouter), nameof(PlayerInputRouter.BotSteerMove))));
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerMotor), nameof(PlayerMotor.MovementInput), Getter(typeof(PlayerInputRouter), nameof(PlayerInputRouter.MoveAxis))));
+            Assert.IsTrue(IlWiring.Uses(typeof(MinimapClickCatcher), nameof(MinimapClickCatcher.OnPointerClick), Of(typeof(MinimapView), nameof(MinimapView.ClickAt))));
+            Assert.IsTrue(IlWiring.Uses(typeof(MinimapView), nameof(MinimapView.ClickAt), Of(typeof(MinimapLayout), nameof(MinimapLayout.MapToWorld))));
+            Assert.IsTrue(IlWiring.Uses(typeof(MinimapView), nameof(MinimapView.ClickAt), Of(typeof(MinimapTargeting), nameof(MinimapTargeting.Pick))));
+            Assert.IsTrue(IlWiring.Uses(typeof(MinimapView), "UpdateAim", Getter(typeof(MinimapTargeting), nameof(MinimapTargeting.Current))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.Pick), Of(typeof(AbilityRunner), nameof(AbilityRunner.PressSlot))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.TryBuildCast), Of(typeof(AoeZoneRecast), nameof(AoeZoneRecast.LandingPoint))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "StartAiming", Of(typeof(MinimapTargeting), nameof(MinimapTargeting.Begin))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "StopAiming", Of(typeof(MinimapTargeting), nameof(MinimapTargeting.End))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.Interrupt), Of(typeof(ScoutDroneAbility), "StopAiming")));
         }
 
         [Test]
-        public void EveryClientFliesTheDroneOnTheSameRuleAndTheCooldownStartsAtTheEnd()
+        public void EveryClientShowsTheCircleAndHisTeamSeesThroughTheDrone()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "get_" + nameof(ScoutDroneAbility.DronePosition), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.PositionAt))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.ExecuteCast), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.Leashed))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "Update", Of(typeof(ScoutDroneView), nameof(ScoutDroneView.FlyTo))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "Launch", Of(typeof(ScoutDroneView), nameof(ScoutDroneView.Begin))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "Launch", Of(typeof(DroneSight), nameof(DroneSight.Track))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "Land", Of(typeof(DroneSight), nameof(DroneSight.Stop))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "Land", Of(typeof(ScoutDroneView), nameof(ScoutDroneView.Fall))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "EndControl", Of(typeof(AbilityModule), "SpendCharge")));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.ExecuteCast), Of(typeof(DroneSight), nameof(DroneSight.Add))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), nameof(ScoutDroneAbility.ExecuteCast), Of(typeof(ScoutDroneView), nameof(ScoutDroneView.Begin))));
             Assert.IsTrue(IlWiring.Uses(typeof(TeamSight), "Refresh", Of(typeof(DroneSight), nameof(DroneSight.AppendEyes))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(DroneSight), nameof(DroneSight.AppendEyes), Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.SharesSight))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneView), "LateUpdate", Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.Phase))));
         }
 
         [Test]
-        public void TheDartAsksTheRuleAndATagRevealsAndMarks()
-        {
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ScoutDroneAbility), "HandlePrimaryPressed", Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.MayFireDart))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "StepDart", Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.Contact))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "EndDart", Of(typeof(TeamSight), nameof(TeamSight.Reveal))));
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ScoutDroneAbility), "EndDart", Of(typeof(ScoutDroneRule), nameof(ScoutDroneRule.ShowsTagMark))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "EndDart", Of(typeof(DroneTagMarkView), nameof(DroneTagMarkView.Begin))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ScoutDroneAbility), "FireDartView", Of(typeof(DroneDartView), nameof(DroneDartView.Begin))));
-        }
-
-        [Test]
-        public void ADroneEyeOnlyJoinsItsOwnTeamsSightWhileItFlies()
+        public void ADroneEyeOnlyJoinsItsOwnTeamsSightWhileItShows()
         {
             DroneSight.Clear();
-            var floor = new GameObject("drone floor").transform;
             try
             {
-                floor.position = new Vector3(10f, 1f, 5f);
-                DroneSight.Track(floor, 2, 6f, 30f);
+                float now = Time.time;
+                DroneSight.Add(2, new Vector3(10f, 0f, 5f), 6f, 30f, now - 1f, now + 3f);
+                DroneSight.Add(2, new Vector3(-10f, 0f, 5f), 6f, 30f, now + 1f, now + 5f);
                 var eyes = new System.Collections.Generic.List<Eye>();
-                DroneSight.AppendEyes(1, eyes);
+                DroneSight.AppendEyes(1, now, eyes);
                 Assert.IsEmpty(eyes, "the other team sees nothing through it");
-                DroneSight.AppendEyes(2, eyes);
-                Assert.AreEqual(1, eyes.Count);
+                DroneSight.AppendEyes(2, now, eyes);
+                Assert.AreEqual(1, eyes.Count, "the one still waiting adds nothing yet");
                 Assert.AreEqual(new Vector2(10f, 5f), eyes[0].Position);
                 Assert.AreEqual(6f, eyes[0].Shape.CircleRadius);
-                Assert.AreEqual(31f, eyes[0].EyeY, "it looks down from above");
-
-                floor.position = new Vector3(-4f, 1f, 2f);
-                eyes.Clear();
-                DroneSight.AppendEyes(2, eyes);
-                Assert.AreEqual(new Vector2(-4f, 2f), eyes[0].Position, "the eye moves with the drone");
-
-                DroneSight.Stop(floor);
-                eyes.Clear();
-                DroneSight.AppendEyes(2, eyes);
-                Assert.IsEmpty(eyes, "a landed drone sees nothing");
+                Assert.AreEqual(30f, eyes[0].EyeY, "it looks down from above");
             }
             finally
             {
                 DroneSight.Clear();
-                Object.DestroyImmediate(floor.gameObject);
             }
         }
 
@@ -256,8 +224,6 @@ namespace Overpower.Tests
             foreach (AbilitySlot slot in new[] { AbilitySlot.Primary, AbilitySlot.Attachment, AbilitySlot.Mobility, AbilitySlot.Ultimate })
                 Assert.IsNotEmpty(charlie.LineFor(slot), slot.ToString());
             Assert.NotNull(look.droneDeploySound);
-            Assert.NotNull(look.droneFlightSound);
-            Assert.NotNull(look.droneDartSound);
             Assert.NotNull(look.droneScanSound);
             Assert.NotNull(look.skyBeamWarnSound);
             Assert.NotNull(look.skyBeamTickSound);

@@ -350,6 +350,9 @@ MonoBehaviour:
   minimapOwnedLinkWidth: 4
   minimapNeutralLinkWidth: 2
   minimapScanRingWidth: 2.5
+  minimapAimColor: {r: 0.45, g: 0.9, b: 1, a: 0.9}
+  minimapAimHint: Click the map to send the drone - right click cancels
+  minimapAimHintFontSize: 15
   scanCountdownFormat: Scan {0}
   scanCountdownFontSize: 28
   scanMinimapCountdownFontSize: 14.3

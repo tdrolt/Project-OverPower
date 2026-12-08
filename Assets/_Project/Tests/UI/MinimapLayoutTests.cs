@@ -207,5 +207,19 @@ namespace Overpower.Tests
             Assert.Greater(Vector2.Distance(pack, zone), bubbleOuter + crossHalf, "the cross does not touch the bubble's outline");
             Assert.Less(Mathf.Abs(pack.y), 340f / 2f, "and it is still inside the map");
         }
+
+        [Test]
+        public void ZoneLinksAreDrawnInConquestAndNotInDominion()
+        {
+            Assert.IsTrue(MinimapLayout.ShowsZoneLinks(false), "Conquest: the lines between zones show the ways in");
+            Assert.IsFalse(MinimapLayout.ShowsZoneLinks(true), "Dominion: no lines, so Conquest players are not misled");
+        }
+
+        [Test]
+        public void TheMapAsksTheModeRuleBeforeShowingALink()
+        {
+            var rule = typeof(MinimapLayout).GetMethod(nameof(MinimapLayout.ShowsZoneLinks));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(MinimapView), "ApplyLinkStyle", rule));
+        }
     }
 }

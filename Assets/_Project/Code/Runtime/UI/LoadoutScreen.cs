@@ -183,6 +183,7 @@ namespace Overpower.UI
         private PurchaseBlock lastDisplayedBlock;
         private int lastDisplayedTenths;
         private bool lastDisplayedRoundLocked;
+        private PurchaseBlock lastDisplayedClosed;
         private string lastStatusText;
 
         // A refused click's reason, shown in the header status line instead of the gate status until Loadout Blocked
@@ -624,7 +625,7 @@ namespace Overpower.UI
             // unchanged but IsWarmupSandbox flips, and is the only thing telling "Free (warm-up)" from "Free (test mode)".
             if (justExpired || !headerInitialized || ctx.IsFree != lastDisplayedIsFree
                 || ctx.IsWarmupSandbox != lastDisplayedIsWarmupSandbox || block != lastDisplayedBlock || tenths != lastDisplayedTenths
-                || ctx.RoundLocked != lastDisplayedRoundLocked)
+                || ctx.RoundLocked != lastDisplayedRoundLocked || ctx.Closed != lastDisplayedClosed)
             {
                 string statusText = ctx.StatusText();
                 statusLabel.text = statusText;
@@ -636,6 +637,7 @@ namespace Overpower.UI
                 lastDisplayedBlock = block;
                 lastDisplayedTenths = tenths;
                 lastDisplayedRoundLocked = ctx.RoundLocked;
+                lastDisplayedClosed = ctx.Closed;
             }
             headerInitialized = true;
         }

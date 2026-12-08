@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using Overpower.Dominion;
 using Overpower.Match;
@@ -133,6 +134,20 @@ namespace Overpower.Tests
             Assert.AreEqual("1200", ctx.PriceLine(1200));
             Assert.AreEqual("Free", ctx.PriceLine(0), "a free first pick still reads Free");
             Assert.AreEqual("1200 · need 1100", Conquest(balance: 100).PriceLine(1200, PurchaseBlock.CannotAfford));
+        }
+
+        [Test] public void TheOpenShopsHeaderRedrawsWhenTheShopOpensOrCloses()
+        {
+            // A Dominion break turns Closed to None while free, block, countdown and round lock can all stay the same: the
+            // header must compare Closed too, or it keeps "The shop opens in the break" while buying works.
+            const BindingFlags any = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            MethodInfo refresh = typeof(LoadoutScreen).GetMethod("RefreshHeader", any);
+            FieldInfo closed = typeof(ShopContext).GetField(nameof(ShopContext.Closed));
+            Assert.IsNotEmpty(IlWiring.FieldLoadOffsets(refresh, closed), "RefreshHeader reads whether the shop is closed");
+            FieldInfo remembered = typeof(LoadoutScreen).GetField("lastDisplayedClosed", any);
+            Assert.NotNull(remembered, "and remembers what it drew");
+            Assert.IsTrue(IlWiring.Stores(typeof(LoadoutScreen), "RefreshHeader", remembered));
+            Assert.AreNotEqual(Dominion(PurchaseBlock.None).StatusText(), Dominion(PurchaseBlock.NotInBreak).StatusText());
         }
     }
 }
