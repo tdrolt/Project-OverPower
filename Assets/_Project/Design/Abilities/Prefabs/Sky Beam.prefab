@@ -48,8 +48,8 @@ MonoBehaviour:
   charges: 1
   range: 15
   radius: 4
-  damagePerTick: 30
-  tickCount: 3
+  damagePerTick: 18
+  tickCount: 5
   tickSeconds: 1
   warnSeconds: 0.5
   steerSpeed: 3

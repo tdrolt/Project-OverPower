@@ -342,13 +342,13 @@ namespace Overpower.Arena
         [Min(0.01f)] public float domeRingWidth = 0.14f;
         [Tooltip("How opaque the floor ring along the Dome wall is: 1 is solid colour, lower lets the floor show through it.")]
         [Range(0f, 1f)] public float domeRingAlpha = 0.9f;
-        [Tooltip("How wide the shockwave ring is that snaps out when the Dome lands and shoves enemies out, in metres.")]
+        [Tooltip("How wide the shockwave ring is that snaps out when the Dome lands and shoves everyone out, in metres.")]
         [Min(0.01f)] public float domeLandRingWidth = 0.3f;
         [Tooltip("How long the Dome takes to pop at the end of its life, in seconds: it swells a little and fades.")]
         [Min(0.01f)] public float domePopSeconds = 0.22f;
         [Tooltip("How much bigger the Dome swells while it pops, as a share of its size (0.15 = 15% bigger).")]
         [Range(0f, 1f)] public float domePopGrowth = 0.15f;
-        [Tooltip("Heard where the Dome lands: a heavy thump with a rising shimmer as it shoves enemies out.")]
+        [Tooltip("Heard where the Dome lands: a heavy thump with a rising shimmer as it shoves everyone out.")]
         public AudioClip domeLandSound;
         [Tooltip("Heard where the Dome pops at the end of its life.")]
         public AudioClip domePopSound;

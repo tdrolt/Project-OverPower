@@ -13,78 +13,65 @@ namespace Overpower.Tests
         private const float Body = 0.4f;
         private const float Clear = 0.1f;
 
-        private static bool Plan(float x, bool enemy, out Vector3 dir, out float dist) =>
-            DomeRule.PushPlan(Vector3.zero, new Vector3(x, 0f, 0f), Body, Radius, 0f, Clear, enemy, Vector3.forward, out dir, out dist);
+        // The rule never asks whose body it is: teammates and Herbert are shoved out like enemies, so nobody is trapped inside.
+        private static bool Plan(float x, out Vector3 dir, out float dist) =>
+            DomeRule.PushPlan(Vector3.zero, new Vector3(x, 0f, 0f), Body, Radius, 0f, Clear, Vector3.forward, out dir, out dist);
 
         // ---- the landing shove --------------------------------------------------------------------------
 
         [Test]
-        public void AnEnemyInsideIsShovedJustOutsideTheWall()
+        public void ABodyInsideIsShovedJustOutsideTheWall()
         {
-            Assert.IsTrue(Plan(0.5f, true, out Vector3 dir, out float dist));
+            Assert.IsTrue(Plan(0.5f, out Vector3 dir, out float dist));
             Assert.AreEqual(Vector3.right, dir);
             Assert.AreEqual(2.5f - 0.5f, dist, 1e-4f);
         }
 
         [Test]
-        public void AnEnemyOnTheCentreGoesOutTheFallbackWay()
+        public void ABodyOnTheCentreGoesOutTheFallbackWay()
         {
-            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, Vector3.zero, Body, Radius, 0f, Clear, true, new Vector3(0f, 3f, -2f), out Vector3 dir, out float dist));
+            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, Vector3.zero, Body, Radius, 0f, Clear, new Vector3(0f, 3f, -2f), out Vector3 dir, out float dist));
             Assert.AreEqual(Vector3.back, dir, "flattened and normalised");
             Assert.AreEqual(2.5f, dist, 1e-4f);
         }
 
         [Test]
-        public void AnEnemyOnTheWallLineGoesOutEvenWhenItsCentreIsInside()
+        public void ABodyOnTheWallLineGoesOutEvenWhenItsCentreIsInside()
         {
-            Assert.IsTrue(Plan(1.9f, true, out Vector3 dir, out float dist));
-            Assert.AreEqual(Vector3.right, dir);
-            Assert.AreEqual(0.6f, dist, 1e-4f);
+            Assert.IsTrue(Plan(1.8f, out Vector3 dir, out float dist));
+            Assert.AreEqual(Vector3.right, dir, "never pulled in: nobody ends up inside");
+            Assert.AreEqual(0.7f, dist, 1e-4f);
         }
 
         [Test]
-        public void AnEnemyClearOfTheWallStays() => Assert.IsFalse(Plan(2.45f, true, out _, out _));
-
-        [Test]
-        public void AFriendInsideStays() => Assert.IsFalse(Plan(1f, false, out _, out _));
-
-        [Test]
-        public void AFriendOutsideStays() => Assert.IsFalse(Plan(3f, false, out _, out _));
-
-        [Test]
-        public void AFriendOnTheWallLineGoesToTheNearerSide()
+        public void ABodyClearOfTheWallStays()
         {
-            Assert.IsTrue(Plan(1.8f, false, out Vector3 inDir, out float inDist), "centre inside: in");
-            Assert.AreEqual(Vector3.left, inDir);
-            Assert.AreEqual(0.3f, inDist, 1e-4f);
-
-            Assert.IsTrue(Plan(2.2f, false, out Vector3 outDir, out float outDist), "centre outside: out");
-            Assert.AreEqual(Vector3.right, outDir);
-            Assert.AreEqual(0.3f, outDist, 1e-4f);
+            Assert.IsFalse(Plan(2.45f, out _, out _));
+            Assert.IsFalse(Plan(3f, out _, out _));
         }
 
         [Test]
         public void HeightDoesNotCount()
         {
-            Assert.IsTrue(DomeRule.PushPlan(new Vector3(0f, 5f, 0f), new Vector3(0f, 0f, 1f), Body, Radius, 0f, Clear, true, Vector3.right,
+            Assert.IsTrue(DomeRule.PushPlan(new Vector3(0f, 5f, 0f), new Vector3(0f, 0f, 1f), Body, Radius, 0f, Clear, Vector3.right,
                                             out Vector3 dir, out float dist));
             Assert.AreEqual(Vector3.forward, dir);
             Assert.AreEqual(1.5f, dist, 1e-4f);
         }
 
         [Test]
-        public void AThickWallIsClearedOnBothSides()
+        public void AThickWallIsClearedFromItsOuterFace()
         {
             const float half = 0.15f;
-            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, new Vector3(0.5f, 0f, 0f), Body, Radius, half, Clear, true, Vector3.forward, out _, out float outDist));
-            Assert.AreEqual(2f + half + Body + Clear - 0.5f, outDist, 1e-4f, "an enemy ends clear of the wall's outer face");
+            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, new Vector3(0.5f, 0f, 0f), Body, Radius, half, Clear, Vector3.forward, out _, out float outDist));
+            Assert.AreEqual(2f + half + Body + Clear - 0.5f, outDist, 1e-4f, "ends clear of the wall's outer face");
 
-            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, new Vector3(1.5f, 0f, 0f), Body, Radius, half, Clear, false, Vector3.forward, out Vector3 inDir, out float inDist),
-                          "a friend touching the wall's inner face is on the wall line");
-            Assert.AreEqual(Vector3.left, inDir);
-            Assert.AreEqual(1.5f - (2f - half - Body - Clear), inDist, 1e-4f);
-            Assert.IsFalse(DomeRule.PushPlan(Vector3.zero, new Vector3(2.6f, 0f, 0f), Body, Radius, half, Clear, true, Vector3.forward, out _, out _),
-                           "an enemy already clear of the outer face stays");
+            Assert.IsTrue(DomeRule.PushPlan(Vector3.zero, new Vector3(1.5f, 0f, 0f), Body, Radius, half, Clear, Vector3.forward, out Vector3 dir, out float dist),
+                          "touching the wall's inner face");
+            Assert.AreEqual(Vector3.right, dir);
+            Assert.AreEqual(2f + half + Body + Clear - 1.5f, dist, 1e-4f);
+            Assert.IsFalse(DomeRule.PushPlan(Vector3.zero, new Vector3(2.6f, 0f, 0f), Body, Radius, half, Clear, Vector3.forward, out _, out _),
+                           "already clear of the outer face stays");
         }
 
         [Test]

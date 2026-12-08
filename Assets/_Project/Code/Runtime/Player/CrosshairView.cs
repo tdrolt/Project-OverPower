@@ -90,7 +90,8 @@ public class CrosshairView : MonoBehaviourPun
         parts.reticle.anchoredPosition = screen / scale;
 
         float outerHalf = CrosshairRules.OuterHalfAngle(weapon.Simultaneous, weapon.SpreadDegrees, aim.EffectiveConeAngle);
-        float target = CrosshairRules.ReticleRadius(outerHalf, theme.crosshairRestRadius, theme.crosshairUnitsPerDegree, theme.crosshairMaxRadius);
+        float unitsPerDegree = CrosshairRules.UnitsPerDegree(theme.crosshairUnitsPerDegree, weapon.AimHexScale);
+        float target = CrosshairRules.ReticleRadius(outerHalf, theme.crosshairRestRadius, unitsPerDegree, theme.crosshairMaxRadius);
         radius = CrosshairRules.Approach(radius, target, Time.deltaTime, theme.crosshairRadiusSmoothSeconds);
 
         bool shot = weaponFiring.LastShotTime != seenShotTime;

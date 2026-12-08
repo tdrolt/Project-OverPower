@@ -53,6 +53,15 @@ namespace Overpower.Abilities
             }
         }
 
+        /// <summary>Turns a FillFlatCircle line so it lies on the floor whatever it hangs from.</summary>
+        public static void LayFlat(LineRenderer line)
+        {
+            if (line == null)
+                return;
+            line.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            line.alignment = LineAlignment.TransformZ;
+        }
+
         /// <summary>A closed circle in the line's own local XZ plane, at the line's own height - a cage bar.</summary>
         public static void FillStandingCircle(LineRenderer line, float radius, int segments)
         {

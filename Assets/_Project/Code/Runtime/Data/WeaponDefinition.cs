@@ -163,6 +163,12 @@ namespace Overpower.Data
         [SerializeField] private float movingBloomPerSecond = 3f;
         public float MovingBloomPerSecond => movingBloomPerSecond;
 
+        [Tooltip("How big this gun's aiming hexagon is drawn for its spread: 1 = the normal size (the UI Theme's Crosshair Units " +
+                 "Per Degree); 0.25 = a quarter as far out for the same spread. Lower it for a very wide gun (a flamethrower, a " +
+                 "shotgun) whose hexagon would otherwise fill the screen. Only the drawing changes: the shots stray exactly as before.")]
+        [SerializeField, Min(0f)] private float aimHexScale = 1f;
+        public float AimHexScale => aimHexScale;
+
         [Header("Overheat")]
         [Tooltip("Heat added per trigger pull - NOT per projectile. A shot that fires five " +
                  "projectiles still adds this amount once. Divide Overheat Max on the Gameplay " +

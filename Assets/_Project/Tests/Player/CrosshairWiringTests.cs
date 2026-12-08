@@ -57,6 +57,14 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TheSpreadHexagonIsSizedByTheGunsOwnHexScale()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.UnitsPerDegree))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate",
+                Getter(typeof(Overpower.Data.WeaponDefinition), nameof(Overpower.Data.WeaponDefinition.AimHexScale))));
+        }
+
+        [Test]
         public void TheSpreadHexagonSpinsWithTheShotRateAndColoursWithTheHeat()
         {
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Getter(typeof(WeaponFiring), nameof(WeaponFiring.LastShotTime))),

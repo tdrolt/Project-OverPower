@@ -9,7 +9,7 @@ using Overpower.Weapons;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Heal Herbert's Dome once it has landed: it shoves enemies out (DomeRule), then its round wall stops every body both ways,
+    /// Heal Herbert's Dome once it has landed: it shoves everyone out, teammates and Herbert too (DomeRule), then its round wall stops every body both ways,
     /// and every projectile inside it flies Projectile Slow Percent slower (ProjectileSlowZones). DomeAbility only throws it.
     /// THE WALL IS ITS OWN LAYER (Dome), not Building like Cover: shots, beams and sight pass it (HitMasks strips it, sight looks
     /// at Building only), walking, Dash, Zip, a knockback and a pull stop at it (PlayerDisplacement's masks carry it), and a Blink
@@ -33,27 +33,26 @@ namespace Overpower.Abilities
         private const float WallUpMargin = 0.04f;
 
         [Header("Dome")]
-        [SerializeField, Tooltip("How wide the dome is, in metres, wall to wall. Card B2 (Tudor): 4.")]
-        private float diameter = 4f;
+        [SerializeField, Tooltip("How wide the dome is, in metres, wall to wall. Tudor: 7.")]
+        private float diameter = 7f;
 
-        [SerializeField, Range(0f, 99f), Tooltip("How much slower every shot flies inside the dome, in percent: 90 means a bullet " +
-                 "crawls at a tenth of its speed and takes about a second to cross, so it can be side-stepped. Lasers pass at full " +
-                 "speed. Card B2 (Tudor): 90 to 95.")]
-        private float projectileSlowPercent = 90f;
+        [SerializeField, Range(0f, 99f), Tooltip("How much slower every shot flies inside the dome, in percent: 95 means a bullet " +
+                 "crawls at a twentieth of its speed, so it can be side-stepped. Lasers pass at full speed. Tudor: 95.")]
+        private float projectileSlowPercent = 95f;
 
         [Header("Landing shove")]
-        [SerializeField, Tooltip("How far clear of the wall, in metres, a shoved enemy ends up when the dome lands on them " +
-                 "(a teammate on the wall line goes the same distance to whichever side is nearer).")]
+        [SerializeField, Tooltip("How far clear of the wall, in metres, a shoved player ends up when the dome lands on them. " +
+                 "Everyone is shoved out, enemies, teammates and Herbert alike, so nobody is ever trapped inside.")]
         private float pushClearance = 0.15f;
 
-        [SerializeField, Tooltip("How fast the landing shove moves an enemy out, in metres per second. Faster reads as a pop; " +
+        [SerializeField, Tooltip("How fast the landing shove moves a player out, in metres per second. Faster reads as a pop; " +
                  "the wall goes up as soon as the longest shove can have finished.")]
         private float pushSpeed = 24f;
 
         private readonly List<Collider> wallPieces = new List<Collider>(WallPieces);
         private int slowHandle;
 
-        // Not a tuning value: bodies one landing can find; a 2 m dome never holds sixteen players.
+        // Not a tuning value: bodies one landing can find; a match never holds sixteen players.
         private static readonly Collider[] bodyBuffer = new Collider[16];
         private readonly HashSet<PlayerDisplacement> shoved = new HashSet<PlayerDisplacement>();
 
@@ -114,8 +113,7 @@ namespace Overpower.Abilities
                 if (target == null || capsule == null || !target.IsAlive)
                     continue;
 
-                bool enemy = !FriendlyFire.IsSelfOrTeammate(OwnerActor, target.ActorNumber, OwnerTeam, target.TeamId);
-                if (!DomeRule.PushPlan(centre, body.transform.position, capsule.radius, Radius, WallThickness * 0.5f, pushClearance, enemy, fallback,
+                if (!DomeRule.PushPlan(centre, body.transform.position, capsule.radius, Radius, WallThickness * 0.5f, pushClearance, fallback,
                                        out Vector3 direction, out float distance))
                     continue;
                 body.Displace(direction, distance, pushSpeed, null, OwnerActor);

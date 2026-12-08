@@ -38,6 +38,7 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 2
   movingBloomPerSecond: 3
+  aimHexScale: 1
   overheatPerShot: 12
   overheatRefundOnHit: 0
   canCharge: 1
@@ -58,8 +59,8 @@ MonoBehaviour:
   sprayStackEverySeconds: 1
   level1Seconds: 0.5
   level2Seconds: 1.2
-  level1Damage: 28
-  level2Damage: 48
+  level1Damage: 25
+  level2Damage: 40
   level1HopMetres: 1
   level2HopMetres: 1.5
   hopSpeed: 14

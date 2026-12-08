@@ -33,6 +33,16 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void AGunsHexScaleSizesItsHexagonPerDegree()
+        {
+            Assert.AreEqual(5f, CrosshairRules.UnitsPerDegree(5f, 1f), 1e-5f, "1 = the theme's size");
+            Assert.AreEqual(1.25f, CrosshairRules.UnitsPerDegree(5f, 0.25f), 1e-5f, "a wide gun draws its stray smaller");
+            Assert.AreEqual(0f, CrosshairRules.UnitsPerDegree(5f, -1f), 1e-5f, "never inside the rest gap");
+            Assert.AreEqual(20f + 30f * 1.25f, CrosshairRules.ReticleRadius(30f, 20f, CrosshairRules.UnitsPerDegree(5f, 0.25f), 120f), 1e-5f,
+                            "a 60 degree spray at a quarter reads well inside the maximum");
+        }
+
+        [Test]
         public void TheReticleSitsAtRestWithNoSpreadAndOpensPerDegree()
         {
             Assert.AreEqual(20f, CrosshairRules.ReticleRadius(0f, restRadius: 20f, unitsPerDegree: 5f, maxRadius: 100f), 1e-5f);

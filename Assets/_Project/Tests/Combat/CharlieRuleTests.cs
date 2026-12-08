@@ -144,6 +144,15 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TwoMoreTicksMakeTheBeamBurnTwoSecondsLonger()
+        {
+            Assert.AreEqual(4, SkyBeamRule.TicksDue(4.49f, 0.5f, 1f, 5));
+            Assert.AreEqual(5, SkyBeamRule.TicksDue(4.5f, 0.5f, 1f, 5), "the fifth lands 4 s after the first");
+            Assert.IsFalse(SkyBeamRule.Over(4.6f, 0.5f, 1f, 5, 0.4f));
+            Assert.IsTrue(SkyBeamRule.Over(4.9f, 0.5f, 1f, 5, 0.4f), "2 s after a 3-tick beam would end");
+        }
+
+        [Test]
         public void ASteeredBeamMovesTowardTheCursorAtItsSpeedAndStops()
         {
             Vector3 from = new Vector3(0f, 1f, 0f);

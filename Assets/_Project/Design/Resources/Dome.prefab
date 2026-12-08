@@ -69,8 +69,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   lifetimeSeconds: 4
-  diameter: 4
-  projectileSlowPercent: 90
+  diameter: 7
+  projectileSlowPercent: 95
   pushClearance: 0.15
   pushSpeed: 24
 --- !u!114 &4985632771659469436

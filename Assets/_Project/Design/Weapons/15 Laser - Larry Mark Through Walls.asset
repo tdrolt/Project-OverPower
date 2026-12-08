@@ -38,7 +38,8 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 2
   movingBloomPerSecond: 2.5
-  overheatPerShot: 20
+  aimHexScale: 1
+  overheatPerShot: 35
   overheatRefundOnHit: 10
   canCharge: 0
   maxChargeSeconds: 0
@@ -46,8 +47,8 @@ MonoBehaviour:
   chargeDamageMultiplier: 1
   chargeRangeMultiplier: 1
   chargeMaxProjectiles: 0
-  markWindowSeconds: 3.5
-  markedDamageMultiplier: 1.5
+  markWindowSeconds: 2
+  markedDamageMultiplier: 1.35
   revealOnHitSeconds: 0
   throughWallsAfterStanding: {fileID: 0}
   standSeconds: 1.5

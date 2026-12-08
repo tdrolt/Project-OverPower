@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 31
   displayName: Dome
-  description: Throw a dome that pushes enemies out. Nobody walks through its wall,
-    and shots inside it crawl.
+  description: Throw a dome that pushes everyone out, your team and you too. Nobody
+    walks through its wall, and shots inside it crawl.
   slot: 1
   icon: {fileID: 21300000, guid: a1b45acabae725f4785fe646f870df3a, type: 3}
   goldCost: 832

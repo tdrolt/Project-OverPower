@@ -229,6 +229,7 @@ namespace Overpower.Abilities
                 reachRing.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 reachRing.receiveShadows = false;
                 VisualTint.FillFlatCircle(reachRing, radius, 96);
+                VisualTint.LayFlat(reachRing);
                 VisualTint.SetLineColor(reachRing, VisualTint.WithAlpha(OutlineColour(), look.motionReachRingAlpha));
             }
             GroundSnap.TryFindGroundY(caster, out float groundY);

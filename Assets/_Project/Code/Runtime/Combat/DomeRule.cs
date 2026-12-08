@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>
-    /// Heal Herbert's Dome landing: who is shoved where before its wall goes up. Enemies always end outside (a body whose
-    /// centre is inside, or whose body still touches the wall from outside); a teammate (Herbert included) is moved only
-    /// when standing on the wall line, to the nearer side, so a friend can stay inside. Flat: height never counts.
+    /// Heal Herbert's Dome landing: who is shoved where before its wall goes up. Everyone ends outside, enemies, teammates and
+    /// Herbert alike (a body whose centre is inside, or whose body still touches the wall from outside), so nobody can be trapped
+    /// inside it. Flat: height never counts.
     /// </summary>
     public static class DomeRule
     {
@@ -26,7 +26,7 @@ namespace Overpower.Combat
         /// False when it stays where it is. <paramref name="fallback"/> is the way out for a body exactly on the centre.
         /// </summary>
         public static bool PushPlan(Vector3 centre, Vector3 body, float bodyRadius, float domeRadius, float wallHalfThickness, float clearance,
-                                    bool enemy, Vector3 fallback, out Vector3 direction, out float distance)
+                                    Vector3 fallback, out Vector3 direction, out float distance)
         {
             direction = Vector3.zero;
             distance = 0f;
@@ -34,34 +34,21 @@ namespace Overpower.Combat
             Vector3 offset = body - centre;
             offset.y = 0f;
             float from = offset.magnitude;
-            Vector3 outward = from >= CentreTolerance ? offset / from : Flat(fallback);
 
             float reach = bodyRadius + wallHalfThickness; // centre distance at which a body touches the wall
-            float outside = domeRadius + reach + clearance;
-            float target;
-            if (enemy)
-            {
-                if (from >= domeRadius + reach)
-                    return false; // already clear of the wall
-                target = outside;
-            }
-            else
-            {
-                if (Mathf.Abs(from - domeRadius) >= reach)
-                    return false; // fully inside or fully outside: a friend stays
-                target = from < domeRadius ? Mathf.Max(0f, domeRadius - reach - clearance) : outside;
-            }
+            if (from >= domeRadius + reach)
+                return false; // already clear of the wall
 
-            float move = target - from;
-            if (Mathf.Abs(move) < MinUsefulMetres)
+            float move = domeRadius + reach + clearance - from;
+            if (move < MinUsefulMetres)
                 return false;
 
-            direction = move > 0f ? outward : -outward;
-            distance = Mathf.Abs(move);
+            direction = from >= CentreTolerance ? offset / from : Flat(fallback);
+            distance = move;
             return true;
         }
 
-        /// <summary>Seconds the wall waits after landing, so the longest shove (an enemy on the centre) has finished first;
+        /// <summary>Seconds the wall waits after landing, so the longest shove (a body on the centre) has finished first;
         /// <paramref name="margin"/> covers the physics step the last bit of the shove lands on.</summary>
         public static float WallUpDelay(float domeRadius, float wallHalfThickness, float clearance, float pushSpeed, float margin) =>
             (domeRadius + wallHalfThickness + WidestBodyRadius + clearance) / Mathf.Max(0.01f, pushSpeed) + Mathf.Max(0f, margin);

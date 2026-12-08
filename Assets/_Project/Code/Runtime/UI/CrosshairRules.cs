@@ -24,6 +24,10 @@ namespace Overpower.UI
             return Mathf.Clamp(radius, restRadius, Mathf.Max(restRadius, maxRadius));
         }
 
+        /// <summary>The theme's size per degree of stray times the gun's own hex scale (never below 0).</summary>
+        public static float UnitsPerDegree(float themeUnitsPerDegree, float weaponHexScale) =>
+            themeUnitsPerDegree * Mathf.Max(0f, weaponHexScale);
+
         public static bool IsCharging(bool chargeHeld, float maxChargeSeconds) => chargeHeld && maxChargeSeconds > 0f;
 
         /// <summary>0 to 1; empty when not charging, so a leftover fraction from a released trigger never shows.</summary>

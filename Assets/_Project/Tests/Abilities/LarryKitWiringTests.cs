@@ -118,6 +118,36 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "UpdateSeenMark", Getter(typeof(MotionSightAbility), nameof(MotionSightAbility.LocalSeenAlpha))), "the enemy's own warning");
         }
 
+        [Test]
+        public void MotionSightsRangeCircleLiesFlatOnTheFloor()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(MotionSightAbility), "UpdateReachRing", Of(typeof(VisualTint), nameof(VisualTint.LayFlat))));
+
+            var go = new GameObject("Flat Ring Probe");
+            try
+            {
+                var line = go.AddComponent<LineRenderer>();
+                go.transform.position = new Vector3(3f, 0.05f, -2f);
+                VisualTint.FillFlatCircle(line, 5f, 12);
+                VisualTint.LayFlat(line);
+                Assert.AreEqual(LineAlignment.TransformZ, line.alignment, "the band faces up, not the camera");
+                float spanX = 0f, spanZ = 0f;
+                for (int i = 0; i < line.positionCount; i++)
+                {
+                    Vector3 world = go.transform.TransformPoint(line.GetPosition(i));
+                    Assert.AreEqual(0.05f, world.y, 1e-4f, $"point {i} is off the floor");
+                    spanX = Mathf.Max(spanX, Mathf.Abs(world.x - 3f));
+                    spanZ = Mathf.Max(spanZ, Mathf.Abs(world.z + 2f));
+                }
+                Assert.AreEqual(5f, spanX, 1e-3f, "the circle spreads across the floor");
+                Assert.AreEqual(5f, spanZ, 1e-3f, "the circle spreads across the floor");
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         // ---- assets --------------------------------------------------------------------------------------
 
         [Test]
@@ -173,9 +203,12 @@ namespace Overpower.Tests
                 Assert.AreEqual(todaysMark.FireInterval, w.FireInterval, w.name);
                 Assert.AreEqual(todaysMark.MaxRange, w.MaxRange, w.name);
                 Assert.AreEqual(todaysMark.WindupSeconds, w.WindupSeconds, w.name);
-                Assert.AreEqual(todaysMark.MarkWindowSeconds, w.MarkWindowSeconds, w.name);
-                Assert.AreEqual(todaysMark.MarkedDamageMultiplier, w.MarkedDamageMultiplier, w.name);
             }
+            // Larry's mark and heat are tuned apart from today's Mark; the through-walls form is the same shot.
+            Assert.AreEqual(kitMark.MarkWindowSeconds, through.MarkWindowSeconds);
+            Assert.AreEqual(kitMark.MarkedDamageMultiplier, through.MarkedDamageMultiplier);
+            Assert.AreEqual(kitMark.OverheatPerShot, through.OverheatPerShot);
+            Assert.AreEqual(kitMark.OverheatRefundOnHit, through.OverheatRefundOnHit);
 
             var catalogue = AssetDatabase.LoadAssetAtPath<WeaponCatalogue>("Assets/_Project/Design/Weapons/WeaponCatalogue.asset");
             Assert.AreSame(kitMark, catalogue.Resolve(kitMark.Id), "the fire RPC finds it by id");
