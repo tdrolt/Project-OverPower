@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 15
   displayName: Hollow Points
   band: 1
+  category: 0
   icon: {fileID: 21300000, guid: b68edc153f744b788f3be02614dfef65, type: 3}
   levelValues:
   - 0.1

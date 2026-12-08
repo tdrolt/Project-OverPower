@@ -52,8 +52,9 @@ namespace Overpower.Telemetry
         /// <summary>The OverPower key (X, the kit version): State "start" (with Items, the carried items' code) or "end" (with Reason
         /// "time"/"death"/"reset"), and Health at that moment.</summary>
         public const string OverPowerKey = "opKey";
-        /// <summary>An item firing off a moment (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent): ItemId is the item's number,
-        /// DurationOrMagnitude the number it gave.</summary>
+        /// <summary>An item firing off a moment (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent, Afterburner on a Shift cast,
+        /// Vampiric Rounds on a weapon hit): ItemId is the item's number, DurationOrMagnitude the number it gave (Vampiric Rounds: the health
+        /// it healed).</summary>
         public const string ItemEffect = "itemFx";
         public const string Join = "join";
         public const string Leave = "leave";

@@ -803,7 +803,8 @@ namespace Overpower.Telemetry
             Emit();
         }
 
-        /// <summary>A moment an item fired (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent), with the number it gave.</summary>
+        /// <summary>A moment an item fired (Momentum or Scavenger on a takedown, Clean Vent on a hit Vent, Afterburner on a Shift cast, Vampiric
+        /// Rounds on a weapon hit), with the number it gave.</summary>
         private void HandleItemEffect(Overpower.Combat.ItemEffect effect, float value)
         {
             if (MatchTelemetry.Instance == null)

@@ -254,7 +254,7 @@ namespace Overpower.Tests
         [Test]
         public void EachEffectBecomesTheNumberTheGameComputesWith()
         {
-            Assert.AreEqual(1.3f, ItemRules.SpeedMultiplier(0.3f), 1e-6f);
+            Assert.AreEqual(1.3f, ItemRules.MoveSpeedMultiplier(0.3f, 0f), 1e-6f);
             Assert.AreEqual(1.2f, ItemRules.DamageMultiplier(0.2f), 1e-6f);
             Assert.AreEqual(1.25f * 1.2f, ItemRules.FireRateMultiplier(0.25f, 0.2f), 1e-6f, "Overclock and Clean Vent multiply");
             Assert.AreEqual(0.4f, ItemRules.HeatMultiplier(0.6f), 1e-6f);
@@ -442,6 +442,60 @@ namespace Overpower.Tests
             Assert.AreEqual(525f, meter.Current, 1e-3f);
             meter.AddFraction(0.1f);
             Assert.AreEqual(625f, meter.Current, 1e-3f, "a charge pack is not faster");
+        }
+        // ---- round 3: Vampiric Rounds and Afterburner ------------------------------------------------
+
+        [Test]
+        public void VampiricRoundsHealsItsShareOfTheDamageTheHitCanStillDeal()
+        {
+            Assert.AreEqual(4.8f, ItemRules.LifestealHeal(40f, 100f, 0.12f), 1e-5f);
+            Assert.AreEqual(1.2f, ItemRules.LifestealHeal(40f, 10f, 0.12f), 1e-5f, "no more than the enemy had left");
+            Assert.AreEqual(0f, ItemRules.LifestealHeal(40f, 100f, 0f), 1e-5f, "not carried or outside the window");
+            Assert.AreEqual(0f, ItemRules.LifestealHeal(-5f, 100f, 0.16f), 1e-5f);
+            Assert.AreEqual(0f, ItemRules.LifestealHeal(40f, -1f, 0.16f), 1e-5f, "a dead enemy gives nothing");
+            Assert.AreEqual(40f, ItemRules.LifestealHeal(40f, 100f, 3f), 1e-5f, "never more than the damage");
+        }
+
+        [Test]
+        public void OnlyAWeaponHitOnALiveUnprotectedEnemyHeals()
+        {
+            Assert.IsTrue(ItemRules.LifestealCounts(true, true, true, false));
+            Assert.IsFalse(ItemRules.LifestealCounts(false, true, true, false), "an ability or a burn");
+            Assert.IsFalse(ItemRules.LifestealCounts(true, false, true, false), "a teammate");
+            Assert.IsFalse(ItemRules.LifestealCounts(true, true, false, false), "already dead");
+            Assert.IsFalse(ItemRules.LifestealCounts(true, true, true, true), "immune or behind the respawn shield");
+        }
+
+        [Test]
+        public void AfterburnerAndTrackstarMultiplyTheMoveSpeed()
+        {
+            Assert.AreEqual(1f, ItemRules.MoveSpeedMultiplier(0f, 0f), 1e-6f);
+            Assert.AreEqual(1.3f, ItemRules.MoveSpeedMultiplier(0f, 0.3f), 1e-6f);
+            Assert.AreEqual(1.15f * 1.4f, ItemRules.MoveSpeedMultiplier(0.15f, 0.4f), 1e-6f);
+            Assert.AreEqual(1f, ItemRules.MoveSpeedMultiplier(-0.5f, -0.5f), 1e-6f, "never slower");
+        }
+
+        [Test]
+        public void OnlyTheShiftAbilityLightsTheAfterburner()
+        {
+            Assert.IsTrue(ItemRules.AfterburnerTriggers(true, 0.2f));
+            Assert.IsFalse(ItemRules.AfterburnerTriggers(false, 0.2f), "right click, the ultimate, the gun");
+            Assert.IsFalse(ItemRules.AfterburnerTriggers(true, 0f), "not carried or outside the window");
+        }
+
+        [Test]
+        public void TheTwoNewItemsHaveTheirOwnNetworkNumbers()
+        {
+            Assert.AreEqual(16, (int)ItemEffect.VampiricRounds);
+            Assert.AreEqual(17, (int)ItemEffect.Afterburner);
+            var carry = new ItemLoadout();
+            carry.Buy((int)ItemEffect.VampiricRounds, 3);
+            carry.Buy((int)ItemEffect.Afterburner, 3);
+            carry.Buy((int)ItemEffect.Afterburner, 3);
+            var copy = new ItemLoadout();
+            copy.Decode(carry.Encode());
+            Assert.AreEqual(1, copy.LevelOf((int)ItemEffect.VampiricRounds));
+            Assert.AreEqual(2, copy.LevelOf((int)ItemEffect.Afterburner));
         }
     }
 }

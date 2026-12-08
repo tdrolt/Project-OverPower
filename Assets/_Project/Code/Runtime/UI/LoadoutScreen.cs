@@ -1130,6 +1130,8 @@ namespace Overpower.UI
             abilitiesTabImage.color = shownPage == ShopPage.AbilitiesAndArmor ? theme.loadoutTabActiveColor : theme.loadoutTabInactiveColor;
             if (itemsTabImage != null)
                 itemsTabImage.color = shownPage == ShopPage.Items ? theme.loadoutTabActiveColor : theme.loadoutTabInactiveColor;
+            if (shownPage == ShopPage.Items)
+                ShowItemPage(itemPageMemory.Last);
             HideTooltip();
         }
     }

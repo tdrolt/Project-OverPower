@@ -15,15 +15,16 @@ MonoBehaviour:
   effect: 10
   displayName: Scavenger
   band: 1
+  category: 1
   icon: {fileID: 21300000, guid: 5db640389e60464da30783112a3f62ea, type: 3}
   levelValues:
   - 0.5
   - 0.75
-  - 1
+  - 0.75
   seconds: 0
   everyHits: 3
   description: A kill or an assist puts armour back on you at once.
   levelLines:
   - a takedown restores 50% of your armour
   - a takedown restores 75% of your armour
-  - a takedown restores 100% of your armour
+  - a takedown restores 75% of your armour in the window; 12.5% outside it

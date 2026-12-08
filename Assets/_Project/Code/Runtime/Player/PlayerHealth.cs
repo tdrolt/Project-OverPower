@@ -548,6 +548,12 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             Photon.Realtime.Player shooterSidePlayer = PhotonNetwork.CurrentRoom?.GetPlayer(info.SourceActorNumber);
             if (ShowsImmuneLook && !Teams.AreSameTeam(shooterSidePlayer, photonView.Owner))
                 CombatEvents.RaiseBlockedSeen(transform);
+
+            // Vampiric Rounds heals the shooter from the same guess: the shooter's health is its own, the victim's real damage is not.
+            if (ItemRules.LifestealCounts(ItemRules.IsWeaponHit(info.WeaponId, info.AbilityId, info.Source),
+                                          !Teams.AreSameTeam(shooterSidePlayer, photonView.Owner), IsAlive,
+                                          ShowsImmuneLook || (respawnShield != null && respawnShield.IsUp)))
+                CombatEvents.RaiseWeaponHitSeen(info.Amount, health + armor.Current);
         }
 
         // Combat order: self, then teammate, then an immunity already running, then the armed trap, then the hit

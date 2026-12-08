@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 3
   displayName: Chill Rounds
   band: 0
+  category: 0
   icon: {fileID: 21300000, guid: 7f262d0867b4437a99d3ce072cf63f31, type: 3}
   levelValues:
   - 0.1

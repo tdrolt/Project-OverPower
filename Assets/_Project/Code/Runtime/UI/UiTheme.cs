@@ -588,6 +588,27 @@ namespace Overpower.UI
         public float loadoutItemCardWidth = 312f;
         [Tooltip("Height of one item card, in canvas units.")]
         public float loadoutItemCardHeight = 96f;
+        [Tooltip("Damage items' colour (red): their page tab, card rims and names. Their pictures are drawn in the same colour, so a change " +
+                 "here wants the pictures redrawn.")]
+        public Color loadoutItemDamageColor = new Color(0.94f, 0.33f, 0.35f, 1f);
+        [Tooltip("Tankiness items' colour (green): their page tab, card rims and names, and the armour cards on that page.")]
+        public Color loadoutItemTankinessColor = new Color(0.39f, 0.8f, 0.25f, 1f);
+        [Tooltip("Mobility items' colour (blue): their page tab, card rims and names.")]
+        public Color loadoutItemMobilityColor = new Color(0.31f, 0.66f, 1f, 1f);
+        [Tooltip("How strongly an item card's rim shows its page colour while you do not carry it: 0 = no rim, 1 = as bright as a carried one.")]
+        [Range(0f, 1f)] public float loadoutItemRimIdleAlpha = 0.25f;
+        [Tooltip("How far an item card's coloured name greys toward the muted text while it cannot be picked (no gold, slots full...): " +
+                 "0 = keeps its full colour, 1 = plain muted grey.")]
+        [Range(0f, 1f)] public float loadoutItemTitleBlockedMix = 0.5f;
+        [Tooltip("How much of its page colour the lit item page tab is filled with: 0 = the plain lit tab, 1 = the full colour (white text " +
+                 "must stay readable on it).")]
+        [Range(0f, 1f)] public float loadoutItemTabActiveMix = 0.55f;
+        [Tooltip("The damage items' page tab.")]
+        public string loadoutItemTabDamageText = "Damage";
+        [Tooltip("The tankiness items' page tab (the armour upgrades are on this page too).")]
+        public string loadoutItemTabTankinessText = "Tankiness";
+        [Tooltip("The mobility items' page tab.")]
+        public string loadoutItemTabMobilityText = "Mobility";
         [Tooltip("How big the X slot is beside the ability slots: 1 = the same size as them, 0.7 = 70%. It stays centred on the row.")]
         [Range(0.3f, 1f)] public float overPowerKeySlotScale = 0.7f;
         [Tooltip("The X slot's text while the window is open.")]

@@ -86,7 +86,7 @@ namespace Overpower.Tests
         [Test]
         public void EachOwnerSideItemReachesTheSystemThatComputesIt()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(ItemRules), nameof(ItemRules.SpeedMultiplier))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(ItemRules), nameof(ItemRules.MoveSpeedMultiplier))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(PlayerMotor), nameof(PlayerMotor.AddSpeedMultiplier))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(ItemRules), nameof(ItemRules.DamageMultiplier))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(ItemRules), nameof(ItemRules.FireRateMultiplier))));
@@ -265,7 +265,7 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheCatalogueSellsTheNineItemsEachWithThreeLevelsAndAPicture()
+        public void TheCatalogueSellsTheSeventeenItemsEachWithThreeLevelsAndAPicture()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset");
             Assert.IsNotNull(config.Items, "the kit version has items");
@@ -283,8 +283,9 @@ namespace Overpower.Tests
             }
             CollectionAssert.AreEquivalent(new[]
             {
-                ItemEffect.ArmourBreaker, ItemEffect.ChillRounds, ItemEffect.Wound, ItemEffect.Battery, ItemEffect.Delay, ItemEffect.Tenacity,
-                ItemEffect.Plating, ItemEffect.Overclock, ItemEffect.HollowPoints,
+                ItemEffect.ArmourBreaker, ItemEffect.ThirdStrike, ItemEffect.ChillRounds, ItemEffect.Wound, ItemEffect.Battery, ItemEffect.Coolant,
+                ItemEffect.CleanVent, ItemEffect.Runner, ItemEffect.Momentum, ItemEffect.Scavenger, ItemEffect.Delay, ItemEffect.Tenacity,
+                ItemEffect.Plating, ItemEffect.Overclock, ItemEffect.HollowPoints, ItemEffect.VampiricRounds, ItemEffect.Afterburner,
             }, effects);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Light).Count);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Heavy).Count);
@@ -295,16 +296,57 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheItemsOutOfTheShopKeepTheirAssetsSoTheyCanReturn()
+        public void EveryItemAssetIsSoldAndSortedOntoAPage()
         {
-            var all = new HashSet<ItemEffect>();
-            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Design/Items" }))
-                all.Add(AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid)).Effect);
-            for (int e = 1; e <= 15; e++)
-                Assert.IsTrue(all.Contains((ItemEffect)e), "no asset for " + (ItemEffect)e);
             ItemCatalogue catalogue = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset").Items;
-            foreach (ItemEffect removed in new[] { ItemEffect.ThirdStrike, ItemEffect.Coolant, ItemEffect.CleanVent, ItemEffect.Runner, ItemEffect.Momentum, ItemEffect.Scavenger })
-                Assert.IsNull(catalogue.Resolve(removed), removed + " is out of the shop");
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Design/Items" }))
+            {
+                ItemDefinition item = AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+                Assert.AreEqual(item, catalogue.Resolve(item.Effect), item.name + " is in the shop");
+                Assert.IsTrue(System.Enum.IsDefined(typeof(ItemCategory), item.Category), item.name);
+            }
+        }
+
+        [Test]
+        public void EveryLevelThreeNumberIsLevelTwosInTheWindow()
+        {
+            ItemCatalogue catalogue = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset").Items;
+            foreach (ItemDefinition item in catalogue.Items)
+                Assert.AreEqual(item.LevelValues[1], item.LevelValues[2], 1e-6f, item.name + ": the third number is unused, kept equal to the second");
+        }
+
+        // ---- round 3: Vampiric Rounds, Afterburner, the three pages ---------------------------------------
+
+        [Test]
+        public void AWeaponHitTheShooterSeesLandHealsThroughVampiricRounds()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(ItemRules), nameof(ItemRules.LifestealCounts))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(CombatEvents), nameof(CombatEvents.RaiseWeaponHitSeen))));
+            Assert.IsTrue(IlWiring.HandsOver(typeof(PlayerItems), "Start", Of(typeof(PlayerItems), "HandleWeaponHitSeen")));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "HandleWeaponHitSeen", Of(typeof(ItemRules), nameof(ItemRules.LifestealHeal))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "HandleWeaponHitSeen", Of(typeof(PlayerHealth), nameof(PlayerHealth.Heal))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.Heal), Of(typeof(ItemRules), nameof(ItemRules.HealAfterWound))), "Deep Wounds cuts it");
+        }
+
+        [Test]
+        public void TheShiftAbilityLightsTheAfterburnerAndItReachesTheMoveSpeed()
+        {
+            Assert.IsTrue(IlWiring.HandsOver(typeof(PlayerItems), "Start", Of(typeof(PlayerItems), "HandleAbilityCast")));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(PlayerItems), "HandleAbilityCast", Of(typeof(ItemRules), nameof(ItemRules.AfterburnerTriggers))));
+            Assert.IsTrue(IlWiring.Stores(typeof(PlayerItems), "HandleAbilityCast", typeof(PlayerItems).GetField("afterburnerLeft", Any)));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", typeof(PlayerItems).GetField("afterburnerLeft", Any)));
+        }
+
+        [Test]
+        public void TheItemsPageShowsOnePageAtATimeInItsColour()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowItemPage), Of(typeof(ItemPages), nameof(ItemPages.OnPage))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowItemPage), Of(typeof(ItemPages), nameof(ItemPages.ShowsArmour))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowItemPage), Of(typeof(ItemPageMemory), nameof(ItemPageMemory.Remember))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowItemPage), Of(typeof(ShopItemLook), nameof(ShopItemLook.TabFill))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "RefreshItems", Of(typeof(ShopItemLook), nameof(ShopItemLook.CardRim))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "RefreshItems", Of(typeof(ShopItemLook), nameof(ShopItemLook.CardTitle))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowPage), Of(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowItemPage))));
         }
 
         [Test]

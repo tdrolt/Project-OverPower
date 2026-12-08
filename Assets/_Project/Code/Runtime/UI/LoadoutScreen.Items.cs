@@ -10,8 +10,9 @@ using Overpower.Match;
 namespace Overpower.UI
 {
     /// <summary>
-    /// The kit version's items page (card C2): the three carried slots, then one card per item showing its level and next price, in the shop's
-    /// card style, then the two armour upgrades as cards of the same style with Reset Armor (the kit version has no separate armour page).
+    /// The kit version's items page (card C2): the three carried slots, then three page tabs (damage, tankiness, mobility, each in its colour)
+    /// and one card per item of the page shown, with its level and next price in the shop's card style; the tankiness page ends with the two
+    /// armour upgrades as cards of the same style with Reset Armor (the kit version has no separate armour page).
     /// An item click buys the next level through the usual gate (gold, territory, out of combat in Conquest; a pick left in Dominion);
     /// PlayerItems applies it and tells everyone. An armour click is the armour page's own purchase (gold in Conquest; free within the round's
     /// allowance in Dominion, no pick spent). Built and refreshed here; the tabs and pages are on the other partials.
@@ -27,6 +28,13 @@ namespace Overpower.UI
         private ItemCardUi absorbCard;
         private ItemCardUi rechargeCard;
         private TextMeshProUGUI armourLimitLabel;
+        private static readonly ItemPageMemory itemPageMemory = new ItemPageMemory();
+        private ItemCategory shownItemPage = ItemCategory.Damage;
+        private readonly Dictionary<ItemCategory, Button> itemPageTabs = new Dictionary<ItemCategory, Button>();
+        private readonly List<GameObject> itemsArmourParts = new List<GameObject>();
+
+        /// <summary>The item page on screen (damage, tankiness or mobility).</summary>
+        public ItemCategory CurrentItemPage => shownItemPage;
 
         private sealed class ItemCardUi
         {
@@ -94,6 +102,7 @@ namespace Overpower.UI
             LayoutElement gapLe = gap.AddComponent<LayoutElement>();
             gapLe.preferredHeight = gapLe.minHeight = theme.loadoutSectionGap * 0.5f;
 
+            BuildItemPageTabs(block);
             AddSectionHeader(block, theme.loadoutItemsHeadingText);
 
             GameObject grid = new GameObject("Item Grid", typeof(RectTransform));
@@ -115,6 +124,7 @@ namespace Overpower.UI
             if (!armourOnItemsPage)
                 return;
 
+            itemsArmourParts.Clear();
             GameObject armourGap = new GameObject("Armour Gap", typeof(RectTransform));
             armourGap.transform.SetParent(block, false);
             LayoutElement armourGapLe = armourGap.AddComponent<LayoutElement>();
@@ -158,7 +168,33 @@ namespace Overpower.UI
             resetArmorImage = resetArmorButton.GetComponent<Image>();
             LayoutElement rowLe = armourRow.AddComponent<LayoutElement>();
             rowLe.preferredWidth = rowWidth;
+            itemsArmourParts.Add(armourGap);
+            itemsArmourParts.Add(armourHeader);
+            itemsArmourParts.Add(armourRow);
         }
+
+        private void BuildItemPageTabs(Transform parent)
+        {
+            GameObject row = new GameObject("Item Page Tabs", typeof(RectTransform));
+            row.transform.SetParent(parent, false);
+            HorizontalLayoutGroup layout = row.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = theme.loadoutNodeSpacing;
+            layout.childAlignment = TextAnchor.MiddleLeft;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+            row.AddComponent<LayoutElement>().flexibleWidth = 1f; // the full width of the block, so the tabs start at its left edge like the headings
+            itemPageTabs.Clear();
+            foreach (ItemCategory page in ItemPages.Order)
+            {
+                ItemCategory shown = page;
+                itemPageTabs[page] = AddButton(row.transform, ItemPageTabText(page), () => ShowItemPage(shown), theme.loadoutTabWidth, theme.loadoutTabHeight);
+            }
+        }
+
+        private string ItemPageTabText(ItemCategory page) =>
+            page == ItemCategory.Tankiness ? theme.loadoutItemTabTankinessText
+            : page == ItemCategory.Mobility ? theme.loadoutItemTabMobilityText
+            : theme.loadoutItemTabDamageText;
 
         private CarriedSlotUi BuildCarriedSlot(Transform parent, int index)
         {
@@ -242,6 +278,29 @@ namespace Overpower.UI
             return new ItemCardUi { outer = outer, inner = inner, icon = icon, label = label, stepRings = rings, stepFills = fills };
         }
 
+        /// <summary>Shows one item page: its cards (and the armour on the tankiness page), its tab lit in its colour; remembered for the next open.
+        /// The carried row and every price stay as they are: the carry does not depend on the page.</summary>
+        public void ShowItemPage(ItemCategory page)
+        {
+            itemPageMemory.Remember(page);
+            shownItemPage = itemPageMemory.Last;
+            if (itemsPageRoot == null)
+                return;
+            ItemCatalogue catalogue = ItemsCatalogue;
+            foreach (KeyValuePair<int, ItemCardUi> pair in itemCards)
+                pair.Value.outer.gameObject.SetActive(ItemPages.OnPage(catalogue != null ? catalogue.Resolve(pair.Key) : null, shownItemPage));
+            bool armour = armourOnItemsPage && ItemPages.ShowsArmour(shownItemPage);
+            foreach (GameObject part in itemsArmourParts)
+                part.SetActive(armour);
+            foreach (KeyValuePair<ItemCategory, Button> pair in itemPageTabs)
+            {
+                bool lit = pair.Key == shownItemPage;
+                pair.Value.GetComponent<Image>().color = ShopItemLook.TabFill(pair.Key, lit, theme);
+                pair.Value.GetComponentInChildren<TextMeshProUGUI>().color = ShopItemLook.TabText(pair.Key, lit, theme);
+            }
+            HideTooltip();
+        }
+
         // ---- buying -----------------------------------------------------------------------------------
 
         /// <summary>Picks still to make this Dominion round; unlimited elsewhere (gold is the limit there).</summary>
@@ -310,7 +369,7 @@ namespace Overpower.UI
                 slot.icon.sprite = item != null ? item.Icon : null;
                 slot.icon.enabled = item != null && item.Icon != null;
                 slot.label.text = item != null
-                    ? $"{item.DisplayName}\n<size={theme.loadoutPriceLineSizePercent}%>{string.Format(CultureInfo.InvariantCulture, theme.loadoutItemLevelFormat, carry.LevelAt(i), ItemRules.MaxLevel)}</size>"
+                    ? $"{Coloured(item.DisplayName, ShopItemLook.CategoryColour(item.Category, theme))}\n<size={theme.loadoutPriceLineSizePercent}%>{string.Format(CultureInfo.InvariantCulture, theme.loadoutItemLevelFormat, carry.LevelAt(i), ItemRules.MaxLevel)}</size>"
                     : theme.loadoutItemEmptySlotText;
                 slot.label.color = item != null ? theme.textColor : theme.mutedTextColor;
                 PlaceCardLabel(slot.label, slot.icon, theme.loadoutCardIconSize * 0.8f);
@@ -336,11 +395,12 @@ namespace Overpower.UI
                     : buy == ItemBuy.SlotsFull ? theme.loadoutItemSlotsFullText
                     : block == PurchaseBlock.NoPicksLeft ? ctx.ReasonText(block, price)
                     : ctx.PriceLine(price, block);
-                ui.label.text = $"{item.DisplayName}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {priceLine}</size>";
-                ui.outer.color = level > 0 ? theme.highlightColor : Color.clear;
-                ui.inner.color = refused || buy == ItemBuy.SlotsFull ? theme.loadoutShopBlockedColor : theme.loadoutSelectableColor;
-                ui.label.color = refused || buy == ItemBuy.SlotsFull ? theme.mutedTextColor : theme.textColor;
-                ui.icon.color = ShopItemLook.IconTint(refused || buy == ItemBuy.SlotsFull, theme);
+                bool unavailable = refused || buy == ItemBuy.SlotsFull;
+                ui.label.text = $"{Coloured(item.DisplayName, ShopItemLook.CardTitle(item.Category, unavailable, theme))}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {priceLine}</size>";
+                ui.outer.color = ShopItemLook.CardRim(item.Category, level > 0, theme);
+                ui.inner.color = unavailable ? theme.loadoutShopBlockedColor : theme.loadoutSelectableColor;
+                ui.label.color = unavailable ? theme.mutedTextColor : theme.textColor;
+                ui.icon.color = ShopItemLook.IconTint(unavailable, theme);
 
                 ArmorStep[] steps = ArmorPathSteps.For(level, ItemRules.MaxLevel, offered ? System.Math.Min(ItemRules.MaxLevel, picksLeft) : 0);
                 for (int i = 0; i < ui.stepRings.Length; i++)
@@ -378,8 +438,8 @@ namespace Overpower.UI
             bool refused = canUpgrade && block != PurchaseBlock.None;
             string levelLine = string.Format(CultureInfo.InvariantCulture, theme.loadoutItemLevelFormat, level, topLevel);
             string status = canUpgrade ? ctx.PriceLine(price, block) : ArmorRowFull(bought, cap, limit);
-            ui.label.text = $"{title}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {status}</size>";
-            ui.outer.color = level > 0 ? theme.highlightColor : Color.clear;
+            ui.label.text = $"{Coloured(title, ShopItemLook.CardTitle(ItemCategory.Tankiness, refused, theme))}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {status}</size>";
+            ui.outer.color = ShopItemLook.CardRim(ItemCategory.Tankiness, level > 0, theme);
             ui.inner.color = refused ? theme.loadoutShopBlockedColor : theme.loadoutSelectableColor;
             ui.label.color = refused ? theme.mutedTextColor : theme.textColor;
             ui.icon.color = ShopItemLook.IconTint(refused, theme);
@@ -390,6 +450,8 @@ namespace Overpower.UI
                 ui.stepFills[i].color = ArmorPathSteps.Fill(steps[i + 1], theme);
             }
         }
+
+        private static string Coloured(string text, Color colour) => $"<color=#{ColorUtility.ToHtmlStringRGBA(colour)}>{text}</color>";
 
         /// <summary>The card's pop-up: what the item does, each level's number with the one carried marked, and the next price.</summary>
         private string ItemPopUpText(int id)

@@ -15,15 +15,16 @@ MonoBehaviour:
   effect: 8
   displayName: Trackstar
   band: 0
+  category: 2
   icon: {fileID: 21300000, guid: 11df6466d889460e863681a1ba84a4a0, type: 3}
   levelValues:
   - 0.15
   - 0.22
-  - 0.3
+  - 0.22
   seconds: 0
   everyHits: 3
   description: You move faster.
   levelLines:
   - +15% move speed
   - +22% move speed
-  - +30% move speed
+  - +22% move speed in the window; +3.75% outside it

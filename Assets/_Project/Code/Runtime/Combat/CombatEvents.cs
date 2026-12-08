@@ -63,6 +63,13 @@ namespace Overpower.Combat
 
         public static void RaiseBlockedSeen(Transform victim) => LocalBlockedSeen?.Invoke(victim);
 
+        /// <summary>The local human's weapon hit landing on an enemy as this screen simulates it: the hit's damage and the health and armour
+        /// that enemy has left here (Vampiric Rounds). A shooter-side guess like LocalBlockedSeen: health is the shooter's own, so its heal
+        /// needs no message.</summary>
+        public static event Action<float, float> LocalWeaponHitSeen;
+
+        public static void RaiseWeaponHitSeen(float damage, float targetLeft) => LocalWeaponHitSeen?.Invoke(damage, targetLeft);
+
         /// <summary>This client's own player left an enemy vulnerable (the Raybeam), judged on this client's copy of the enemy, for how many
         /// seconds. Raised only on the attacker's machine; the enemy's own client holds the real status.</summary>
         public static event Action<Transform, float> LocalVulnerabilitySeen;

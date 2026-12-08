@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 11
   displayName: Pain Inhibitors
   band: 1
+  category: 1
   icon: {fileID: 21300000, guid: c5f4463914db4c09a764c83805830f1a, type: 3}
   levelValues:
   - 0.3

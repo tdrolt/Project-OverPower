@@ -38,6 +38,9 @@ public class PlayerItems : MonoBehaviourPun
     private OverPowerKeyState key;
     private float cleanVentLeft;
     private float cleanVentBonus;
+    private float afterburnerLeft;
+    private float afterburnerBonus;
+    private bool listensForHits;
     private int warnedSecond = -1;
     private float appliedSpeed = 1f;
     private bool lastShown;
@@ -144,6 +147,14 @@ public class PlayerItems : MonoBehaviourPun
             overheat.Vented += HandleVented;
         feed = CombatFeed.For(photonView.OwnerActorNr);
         feed.Takedown += HandleTakedown;
+        if (abilityRunner != null)
+            abilityRunner.Cast += HandleAbilityCast;
+        // Vampiric Rounds: only the human at this keyboard sees their own hits land (a bot here never carries items).
+        if (BodyRole.IsLocalHuman(photonView))
+        {
+            CombatEvents.LocalWeaponHitSeen += HandleWeaponHitSeen;
+            listensForHits = true;
+        }
 
         // A rejoiner keeps what the room kept (less any item since taken out of the shop); anyone else starts with nothing.
         if (photonView.Owner != null && photonView.Owner.HasRejoined)
@@ -163,6 +174,10 @@ public class PlayerItems : MonoBehaviourPun
             overheat.Vented -= HandleVented;
         if (feed != null)
             feed.Takedown -= HandleTakedown;
+        if (abilityRunner != null)
+            abilityRunner.Cast -= HandleAbilityCast;
+        if (listensForHits)
+            CombatEvents.LocalWeaponHitSeen -= HandleWeaponHitSeen;
     }
 
     private void Update()
@@ -188,6 +203,7 @@ public class PlayerItems : MonoBehaviourPun
         TickEndWarning(catalogue);
 
         cleanVentLeft = Mathf.Max(0f, cleanVentLeft - Time.deltaTime);
+        afterburnerLeft = Mathf.Max(0f, afterburnerLeft - Time.deltaTime);
         PushEffects();
         TickDelayed();
     }
@@ -268,6 +284,7 @@ public class PlayerItems : MonoBehaviourPun
         if (Catalogue != null && Catalogue.ReadyAtRoundStart)
             key.MakeReady();
         cleanVentLeft = 0f;
+        afterburnerLeft = 0f;
         delayed.Clear();
         strikes.Clear();
         if (wasOpen)
@@ -284,6 +301,7 @@ public class PlayerItems : MonoBehaviourPun
         delayed.Clear();
         strikes.Clear();
         cleanVentLeft = 0f;
+        afterburnerLeft = 0f;
         if (Catalogue != null && Catalogue.DeathEndsWindow && key.EndWindow())
             EndWindow("death");
     }
@@ -320,7 +338,7 @@ public class PlayerItems : MonoBehaviourPun
     /// <summary>Owner: hands every item's number to the system that already computes with it, each frame (cheap setters).</summary>
     private void PushEffects()
     {
-        float speed = ItemRules.SpeedMultiplier(Value(ItemEffect.Runner));
+        float speed = ItemRules.MoveSpeedMultiplier(Value(ItemEffect.Runner), afterburnerLeft > 0f ? afterburnerBonus : 0f);
         if (motor != null && !Mathf.Approximately(speed, appliedSpeed))
         {
             appliedSpeed = speed;
@@ -372,6 +390,34 @@ public class PlayerItems : MonoBehaviourPun
         cleanVentLeft = item.Seconds;
         PushEffects();
         EffectFired?.Invoke(ItemEffect.CleanVent, bonus);
+    }
+
+    /// <summary>Afterburner: a fresh cast of the Shift ability while it works gives its speed for the item's seconds; the speed taken at the
+    /// cast lasts its seconds even past the window's end, as Clean Vent's fire rate does.</summary>
+    private void HandleAbilityCast(AbilitySlot slot, int abilityId)
+    {
+        float bonus = Value(ItemEffect.Afterburner);
+        if (!ItemRules.AfterburnerTriggers(slot == AbilitySlot.Mobility, bonus))
+            return;
+        ItemDefinition item = Catalogue != null ? Catalogue.Resolve(ItemEffect.Afterburner) : null;
+        if (item == null)
+            return;
+        afterburnerBonus = bonus;
+        afterburnerLeft = item.Seconds;
+        PushEffects();
+        EffectFired?.Invoke(ItemEffect.Afterburner, bonus);
+    }
+
+    /// <summary>Vampiric Rounds: this player's weapon hit landed on an enemy on this screen; heal the item's share through the usual heal
+    /// (Deep Wounds on this player cuts it, never past the top of health).</summary>
+    private void HandleWeaponHitSeen(float damage, float targetLeft)
+    {
+        float share = Value(ItemEffect.VampiricRounds);
+        if (share <= 0f || playerHealth == null)
+            return;
+        float healed = playerHealth.Heal(ItemRules.LifestealHeal(damage, targetLeft, share));
+        if (healed > 0f)
+            EffectFired?.Invoke(ItemEffect.VampiricRounds, healed);
     }
 
     // ---- victim side: the hits this player takes ----------------------------------------------------

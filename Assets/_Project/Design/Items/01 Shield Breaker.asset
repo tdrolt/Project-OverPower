@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 1
   displayName: Shield Breaker
   band: 0
+  category: 0
   icon: {fileID: 21300000, guid: 644617d991f54bbf8a30937d26deffcb, type: 3}
   levelValues:
   - 0.3

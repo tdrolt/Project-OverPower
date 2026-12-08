@@ -15,11 +15,12 @@ MonoBehaviour:
   effect: 9
   displayName: Momentum
   band: 1
+  category: 2
   icon: {fileID: 21300000, guid: 940c0ddd32b04544aa1d8541e4e1466d, type: 3}
   levelValues:
   - 0.25
   - 0.35
-  - 0.45
+  - 0.35
   seconds: 0
   everyHits: 3
   description: A kill or an assist cuts the cooldowns of your right-click and Shift
@@ -27,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - a takedown cuts running cooldowns 25%
   - a takedown cuts running cooldowns 35%
-  - a takedown cuts running cooldowns 45%
+  - a takedown cuts running cooldowns 35% in the window; 6.25% outside it

@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 4
   displayName: Deep Wounds
   band: 0
+  category: 0
   icon: {fileID: 21300000, guid: 5a4b66de5e714bfa834f319f0471eee2, type: 3}
   levelValues:
   - 0.5

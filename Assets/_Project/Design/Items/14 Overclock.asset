@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 14
   displayName: Overclock
   band: 1
+  category: 0
   icon: {fileID: 21300000, guid: 39c92e1bc7a04f50a9b8a6c390460a28, type: 3}
   levelValues:
   - 0.15

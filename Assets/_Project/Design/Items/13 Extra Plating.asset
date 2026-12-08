@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 13
   displayName: Extra Plating
   band: 1
+  category: 1
   icon: {fileID: 21300000, guid: 727d9d6ebd314fde94f439d22a44eb37, type: 3}
   levelValues:
   - 25

@@ -233,7 +233,8 @@ MonoBehaviour:
   loadoutTabWeaponsText: Weapons
   loadoutTabAbilitiesArmorText: Abilities & Armor
   loadoutTabItemsText: Items
-  loadoutItemsHeadingText: "Items — they work while X is on; level 3 keeps a little all the time"
+  loadoutItemsHeadingText: "Items \u2014 they work while X is on; level 3 keeps a
+    little all the time"
   loadoutItemsCarriedHeadingText: Carried (up to 3, cannot be sold)
   loadoutItemEmptySlotText: Empty slot
   loadoutItemLevelFormat: Level {0} of {1}
@@ -245,6 +246,15 @@ MonoBehaviour:
   loadoutItemCardsPerRow: 5
   loadoutItemCardWidth: 312
   loadoutItemCardHeight: 96
+  loadoutItemDamageColor: {r: 0.94, g: 0.33, b: 0.35, a: 1}
+  loadoutItemTankinessColor: {r: 0.39, g: 0.8, b: 0.25, a: 1}
+  loadoutItemMobilityColor: {r: 0.31, g: 0.66, b: 1, a: 1}
+  loadoutItemRimIdleAlpha: 0.25
+  loadoutItemTitleBlockedMix: 0.5
+  loadoutItemTabActiveMix: 0.55
+  loadoutItemTabDamageText: Damage
+  loadoutItemTabTankinessText: Tankiness
+  loadoutItemTabMobilityText: Mobility
   overPowerKeySlotScale: 0.7
   overPowerKeyOnText: ON
   overPowerKeyNoItemsText: No items

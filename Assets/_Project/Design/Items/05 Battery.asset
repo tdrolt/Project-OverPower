@@ -15,6 +15,7 @@ MonoBehaviour:
   effect: 5
   displayName: Battery
   band: 0
+  category: 2
   icon: {fileID: 21300000, guid: 86d52e2670774c9185c22a22ad6f3514, type: 3}
   levelValues:
   - 0.4

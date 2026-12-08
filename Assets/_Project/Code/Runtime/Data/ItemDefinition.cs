@@ -25,6 +25,11 @@ namespace Overpower.Data
         [SerializeField] private ItemBand band;
         public ItemBand Band => band;
 
+        [Tooltip("The shop page it is sold on: Damage (red), Tankiness (green) or Mobility (blue). Its card, name and page tab take that " +
+                 "page's colour (UiTheme > Loadout Item Damage/Tankiness/Mobility Color); draw its picture in the same colour.")]
+        [SerializeField] private ItemCategory category;
+        public ItemCategory Category => category;
+
         [Tooltip("The picture on the item's shop card and its HUD pip.")]
         [SerializeField] private Sprite icon;
         public Sprite Icon => icon;

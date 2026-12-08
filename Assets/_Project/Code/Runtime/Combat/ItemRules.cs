@@ -7,10 +7,13 @@ namespace Overpower.Combat
     public enum ItemEffect
     {
         None = 0, ArmourBreaker = 1, ThirdStrike = 2, ChillRounds = 3, Wound = 4, Battery = 5, Coolant = 6, CleanVent = 7, Runner = 8,
-        Momentum = 9, Scavenger = 10, Delay = 11, Tenacity = 12, Plating = 13, Overclock = 14, HollowPoints = 15,
+        Momentum = 9, Scavenger = 10, Delay = 11, Tenacity = 12, Plating = 13, Overclock = 14, HollowPoints = 15, VampiricRounds = 16, Afterburner = 17,
     }
 
     public enum ItemBand { Light, Heavy }
+
+    /// <summary>The shop page an item is sold on, in the page's colour.</summary>
+    public enum ItemCategory { Damage, Tankiness, Mobility }
 
     /// <summary>
     /// The items' numbers as pure rules (card C2): what a carried item gives in and out of the OverPower window, what the next level costs,
@@ -54,7 +57,8 @@ namespace Overpower.Combat
         /// <summary>A pick is one level, so the levels owned are the picks spent.</summary>
         public static int PicksLeft(int earned, int levelsOwned) => Mathf.Max(0, earned - levelsOwned);
 
-        public static float SpeedMultiplier(float runner) => 1f + Mathf.Max(0f, runner);
+        /// <summary>Trackstar and Afterburner multiply each other and every other speed change the motor holds (no cap in the game).</summary>
+        public static float MoveSpeedMultiplier(float trackstar, float afterburner) => (1f + Mathf.Max(0f, trackstar)) * (1f + Mathf.Max(0f, afterburner));
         public static float DamageMultiplier(float hollowPoints) => 1f + Mathf.Max(0f, hollowPoints);
         public static float FireRateMultiplier(float overclock, float cleanVentBonus) => (1f + Mathf.Max(0f, overclock)) * (1f + Mathf.Max(0f, cleanVentBonus));
         public static float HeatMultiplier(float coolant) => Mathf.Clamp01(1f - coolant);
@@ -64,6 +68,16 @@ namespace Overpower.Combat
         public static float HealAfterWound(float amount, float wound) => amount * Mathf.Clamp01(1f - wound);
         public static float StoredShare(float delay) => Mathf.Clamp01(delay);
         public static float CooldownCut(float momentum) => Mathf.Clamp01(momentum);
+        /// <summary>Afterburner: a fresh cast of the Shift ability while the item gives something.</summary>
+        public static bool AfterburnerTriggers(bool shiftAbility, float afterburner) => shiftAbility && afterburner > 0f;
+
+        /// <summary>Vampiric Rounds: the share of a weapon hit's damage that heals the shooter, never more than the enemy had left.</summary>
+        public static float LifestealHeal(float hitAmount, float targetLeft, float share) =>
+            Mathf.Max(0f, Mathf.Min(hitAmount, targetLeft)) * Mathf.Clamp01(share);
+
+        /// <summary>Vampiric Rounds heals from a weapon hit on a live enemy that nothing (immunity, the respawn shield) stops.</summary>
+        public static bool LifestealCounts(bool weaponHit, bool hostile, bool targetAlive, bool targetProtected) =>
+            weaponHit && hostile && targetAlive && !targetProtected;
 
         /// <summary>Plating's extra health as the bonus changes: a rise adds the difference; a fall takes away only what is above the new top,
         /// so it never kills (health already lost came off the plating first).</summary>
