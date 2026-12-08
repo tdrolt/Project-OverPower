@@ -47,6 +47,6 @@ MonoBehaviour:
   cooldownSeconds: 0
   charges: 1
   fuseSeconds: 3
-  radius: 5
+  radius: 6.5
   damage: 30
   stunSeconds: 1.5

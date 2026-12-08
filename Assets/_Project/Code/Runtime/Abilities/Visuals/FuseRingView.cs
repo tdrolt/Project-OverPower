@@ -17,9 +17,9 @@ namespace Overpower.Abilities
     {
         private const int Segments = 56; // reads round at the game camera's distance; not a look number
         private const float ReachAlpha = 0.35f;
-        private const float FlashFireSeconds = 0.9f;
-        private const float FlashFireDensity = 0.8f;
-        private const float FlashFireShare = 0.55f; // the fire of the blast covers this share of its radius
+        private const float FlashFireSeconds = 1.6f; // the flames catch for half a second, then burn out
+        private const float FlashFireDensity = 2f;
+        private const float FlashFireShare = 0.6f; // the fire of the blast covers this share of its radius
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 

@@ -24,6 +24,12 @@ public class MechAnimator : MonoBehaviourPun
     private PhotonView photonView;
     private float lastShotSeen = float.NegativeInfinity;
     private float shotPoseSeconds;
+    private float shootSpeed = 1f;
+    private bool sprayHeld;
+
+    // A spray's pulses arrive a fire interval apart, later on a remote copy: its pose holds this many intervals so a held spray never
+    // drops out of it between two pulses.
+    private const float SprayPoseIntervals = 2f;
 
     [SerializeField, Tooltip("Where the shortest shoot pose after a shot and the shoot motion's speed-up and blend come from: " +
              "Assets/_Project/Design/Settings/GameplayConfig.asset. Left empty, a shot holds the shoot pose only for the length of the " +
@@ -67,6 +73,7 @@ public class MechAnimator : MonoBehaviourPun
             ApplyParams();
         else
             HoldRemoteShotPose();
+        HoldSprayPose();
     }
 
     private void ApplyParams()
@@ -95,17 +102,44 @@ public class MechAnimator : MonoBehaviourPun
             anim.SetBool(ShootParam, true);
     }
 
+    // While a spray runs the Shoot motion plays up to the drawn-back point and stops there; once the spray ends it plays on.
+    private void HoldSprayPose()
+    {
+        if (!sprayHeld)
+            return;
+        if (!ShootMotion.HoldsPose(Time.time - lastShotSeen, shotPoseSeconds))
+        {
+            sprayHeld = false;
+            anim.SetFloat(ShootSpeedParam, shootSpeed);
+            return;
+        }
+        AnimatorStateInfo state = anim.GetCurrentAnimatorStateInfo(0);
+        if (state.shortNameHash == ShootState)
+        {
+            float holdAt = gameplayConfig != null ? gameplayConfig.SprayRecoilHoldAt : 1f;
+            anim.SetFloat(ShootSpeedParam, ShootMotion.SprayHoldSpeed(state.normalizedTime, holdAt, shootSpeed));
+        }
+    }
+
     private void OnShotShown(float fireIntervalSeconds)
     {
+        bool sprays = weaponFiring != null && weaponFiring.Weapon != null && weaponFiring.Weapon.SprayConeDegrees > 0f;
+        float sinceLast = Time.time - lastShotSeen;
+        float lastPose = shotPoseSeconds;
         lastShotSeen = Time.time;
         float clipSeconds = shootClip != null ? shootClip.length : 0f;
         float maxSpeed = gameplayConfig != null ? gameplayConfig.ShootMotionMaxSpeed : 1f;
         float blend = gameplayConfig != null ? gameplayConfig.ShootMotionBlendSeconds : 0f;
         float minimumPose = gameplayConfig != null ? gameplayConfig.ShootPoseMinimumSeconds : 0f;
-        float speed = ShootMotion.Speed(clipSeconds, fireIntervalSeconds, maxSpeed);
-        shotPoseSeconds = ShootMotion.HoldSeconds(clipSeconds, speed, minimumPose);
+        shootSpeed = ShootMotion.Speed(clipSeconds, fireIntervalSeconds, maxSpeed);
+        shotPoseSeconds = ShootMotion.HoldSeconds(clipSeconds, shootSpeed, minimumPose);
+        sprayHeld = sprays;
+        if (sprays)
+            shotPoseSeconds = Mathf.Max(shotPoseSeconds, fireIntervalSeconds * SprayPoseIntervals);
+        if (!ShootMotion.RestartsMotion(sprays, sinceLast, lastPose))
+            return;
 
-        anim.SetFloat(ShootSpeedParam, speed);
+        anim.SetFloat(ShootSpeedParam, shootSpeed);
         anim.CrossFadeInFixedTime(ShootState, blend, 0, 0f);
     }
 }

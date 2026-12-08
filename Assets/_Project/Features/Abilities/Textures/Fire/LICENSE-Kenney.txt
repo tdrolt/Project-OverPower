@@ -1,0 +1,11 @@
+Fire Toon.png and Fire Glow.png are drawn by Source~/make_toon_fire.py from two textures of Kenney's Particle Pack 1.1
+(https://kenney.nl/assets/particle-pack): flame_05.png and circle_05.png, kept in Source~ (Unity ignores it).
+Only those two files were copied from the pack.
+
+The pack's licence (its License.txt):
+
+	Particle Pack (1.1) by Kenney Vleugels (Kenney.nl)
+	License (Creative Commons Zero, CC0)
+	http://creativecommons.org/publicdomain/zero/1.0/
+	You may use these assets in personal and commercial projects.
+	Credit (Kenney or www.kenney.nl) would be nice but is not mandatory.

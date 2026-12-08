@@ -9,8 +9,9 @@ namespace Overpower.Abilities
     /// same flames drawn again with light added) on top. The Flamethrower's flames jet level from the gun along a flat sector of its cone
     /// (opening along +Z, local space so it turns with the aim), pointing along their flight, growing and slowing as they fly, and each
     /// stays inside the cone: a flame draws only inside the circle that fits its square, and JetWidest keeps that circle inside. The Rocket's
-    /// burning ground is the same flames standing up from a flat circle of its real radius. Particles never move sideways but by their start
-    /// speed (guarded by the shipped-prefab tests).
+    /// burning ground is the same flames standing up from a flat circle of its real radius, and Firebob's wall the same flames climbing
+    /// in pillars along its line; fire on the floor is drawn flat-coloured (FloorMaterial). Particles never move sideways but by their
+    /// start speed (guarded by the shipped-prefab tests).
     /// </summary>
     public static class FlameLook
     {
@@ -94,6 +95,15 @@ namespace Overpower.Abilities
                 return team;
             return heart ? (look.flameCoreMaterial != null ? look.flameCoreMaterial : look.fxAdditive)
                          : (look.flameJetMaterial != null ? look.flameJetMaterial : look.fxAlpha);
+        }
+
+        /// <summary>What fire standing on the floor (the burning ground, Firebob's wall, trail and burning bodies, Tobias' fire) is drawn
+        /// with: the Arena Look's flat-coloured Toon Flame and Toon Heart, which band each flame from its own colour; empty slots fall back
+        /// to SheetMaterial.</summary>
+        public static Material FloorMaterial(ArenaLook look, bool heart, bool teamSheets)
+        {
+            Material toon = heart ? look.toonHeartMaterial : look.toonFlameMaterial;
+            return toon != null ? toon : SheetMaterial(look, heart, teamSheets);
         }
 
         /// <summary>Where the jet leaves from, in the cone's local space (feet at the origin, aim along +Z): the gun's muzzle, pulled inside
@@ -380,7 +390,7 @@ namespace Overpower.Abilities
                 // Drawn after its flame, so the light it adds is never covered by the flame's own see-through colour.
                 renderer.sortingFudge = heart ? -HeartAhead : 0f;
             }
-            SetMaterial(system, SheetMaterial(look, heart, teamSheets));
+            SetMaterial(system, jet ? SheetMaterial(look, heart, teamSheets) : FloorMaterial(look, heart, teamSheets));
             SetGlow(system, heart ? look.flameGlow : look.flameBodyGlow);
         }
 
@@ -535,49 +545,90 @@ namespace Overpower.Abilities
             SameSeed(flames, core);
         }
 
-        /// <summary>Firebob's flame wall: the burning ground's flames standing up from a flat strip <paramref name="length"/> long and
-        /// <paramref name="width"/> wide along the system's local X, kept in from its ends and sides as ApplyFloor keeps them in from its edge,
-        /// at <paramref name="density"/> times the burning ground's flames.</summary>
-        public static void ApplyStrip(ParticleSystem flames, float length, float width, FireColours colours, ArenaLook look, float density)
+        /// <summary>How many pillars of flame stand along a wall <paramref name="length"/> long, about <paramref name="spacing"/> apart: one
+        /// at each end at least.</summary>
+        public static int PillarCount(float length, float spacing) =>
+            Mathf.Max(2, Mathf.RoundToInt(Mathf.Max(0f, length) / Mathf.Max(0.05f, spacing)) + 1);
+
+        /// <summary>Firebob's flame wall (and Tobias' Fire pillars): pillars of flame standing PillarCount along the system's local X over
+        /// <paramref name="length"/>, the end ones kept in by half a flame's drawn width. Each pillar's flames rise from its foot by Flame
+        /// Pillar Rise over their life, tall (Flame Pillar Stretch) and tapering as they climb, Flame Pillar Flames Per Second of them
+        /// times <paramref name="density"/>; their hearts climb inside them and the embers rise along the whole wall.</summary>
+        public static void ApplyPillars(ParticleSystem flames, float length, FireColours colours, ArenaLook look, float density)
         {
             ParticleSystem core = CoreOf(flames);
             Follow(flames, core, look.flameCoreSize);
-            float half = 0.5f * BiggestFlame(flames);
-            float inset = half * FireFrameWidth;
+            float width = Mathf.Max(0.05f, look.flamePillarWidth);
+            int count = PillarCount(length, look.flameWallPillarSpacing);
+            float span = Mathf.Max(0.01f, 0.5f * (length - width * FireFrameWidth));
+            float life = Mathf.Max(0.05f, flames.main.startLifetime.constantMax);
             foreach (ParticleSystem system in flames.GetComponentsInChildren<ParticleSystem>(true))
             {
                 bool flame = system == flames || system == core;
+                bool heart = system == core;
                 ParticleSystem.MainModule main = system.main;
                 main.simulationSpace = ParticleSystemSimulationSpace.Local;
                 main.startSpeed = 0f;
                 main.prewarm = false;
+                main.gravityModifier = 0f;
                 ParticleSystem.ShapeModule shape = system.shape;
                 shape.enabled = true;
-                shape.shapeType = ParticleSystemShapeType.Rectangle;
-                // Only half the inset at the ends: a wall's flames reach nearly to its ends, where its crossing stops.
-                float x = Mathf.Max(0.01f, length - (flame ? inset : 0f));
-                float z = Mathf.Max(0.01f, width - (flame ? inset : 0f));
-                shape.position = new Vector3(0f, flame ? half : 0f, 0f);
-                shape.rotation = new Vector3(90f, 0f, 0f);
-                shape.scale = new Vector3(x, z, 1f);
+                shape.shapeType = ParticleSystemShapeType.SingleSidedEdge;
+                shape.radius = span;
+                shape.radiusMode = ParticleSystemShapeMultiModeValue.Random;
+                shape.radiusSpread = flame ? 1f / (count - 1) : 0f;
+                shape.position = Vector3.zero;
+                shape.rotation = Vector3.zero;
+                shape.scale = Vector3.one;
                 shape.randomDirectionAmount = 0f;
                 shape.sphericalDirectionAmount = 0f;
                 shape.randomPositionAmount = 0f;
                 ParticleSystem.EmissionModule emission = system.emission;
                 emission.SetBursts(System.Array.Empty<ParticleSystem.Burst>());
-                emission.rateOverTime = density * x * z * (flame ? look.fireFieldFlamesPerSquareMetre : look.fireFieldEmbersPerSquareMetre);
-                if (flame)
+                if (!flame)
                 {
-                    bool heart = system == core;
-                    Flames(system, FireOverLife(heart ? colours.Core : colours.Body, look.fireFieldFlameCatch), look.fireFieldFlameOpacity, heart, false, colours.TeamSheets, look);
-                }
-                else
-                {
+                    emission.rateOverTime = density * length * look.fireFieldEmbersPerSquareMetre;
                     Embers(system, colours, look);
+                    continue;
                 }
+                float rate = density * count * look.flamePillarFlamesPerSecond;
+                emission.rateOverTime = rate;
+                int room = Mathf.CeilToInt(rate * life * 1.3f) + 2;
+                if (main.maxParticles < room)
+                    main.maxParticles = room;
+                float scale = heart ? look.flameCoreSize : 1f;
+                main.startSize3D = true;
+                main.startSizeX = new ParticleSystem.MinMaxCurve(width * 0.8f * scale, width * 1.15f * scale);
+                main.startSizeY = new ParticleSystem.MinMaxCurve(width * look.flamePillarStretch * 0.85f * scale, width * look.flamePillarStretch * 1.15f * scale);
+                main.startSizeZ = 1f;
+                Rise(system, look.flamePillarRise, life);
+                Flames(system, FireOverLife(heart ? colours.Core : colours.Body, look.fireFieldFlameCatch), look.fireFieldFlameOpacity, heart, false, colours.TeamSheets, look);
             }
             SameSeed(flames, core);
         }
+
+        /// <summary>Flames that climb <paramref name="rise"/> metres straight up over their <paramref name="life"/>, swelling as they catch
+        /// and tapering to a tip as they climb: a column of fire rather than a carpet.</summary>
+        public static void Rise(ParticleSystem system, float rise, float life)
+        {
+            ParticleSystem.VelocityOverLifetimeModule climb = system.velocityOverLifetime;
+            climb.enabled = true;
+            climb.space = ParticleSystemSimulationSpace.Local;
+            climb.x = 0f;
+            climb.y = Mathf.Max(0f, rise) / Mathf.Max(0.05f, life);
+            climb.z = 0f;
+            climb.orbitalX = 0f;
+            climb.orbitalY = 0f;
+            climb.orbitalZ = 0f;
+            climb.radial = 0f;
+            climb.speedModifier = 1f;
+            ParticleSystem.SizeOverLifetimeModule taper = system.sizeOverLifetime;
+            taper.enabled = true;
+            taper.separateAxes = false;
+            taper.size = new ParticleSystem.MinMaxCurve(1f, TaperCurve);
+        }
+
+        private static readonly AnimationCurve TaperCurve = new AnimationCurve(new Keyframe(0f, 0.55f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.3f));
 
         /// <summary>When, after the burning ground lights, its flames stop catching so the longest-lived of them and their embers has burnt
         /// out by the end of its <paramref name="duration"/>: the field is destroyed then, and every flame still in the air with it.</summary>

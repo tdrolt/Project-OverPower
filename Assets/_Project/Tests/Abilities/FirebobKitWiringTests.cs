@@ -83,6 +83,57 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(FireTrailAbility), "StopRunning", Of(typeof(PlayerMotor), nameof(PlayerMotor.RemoveSpeedMultiplier))));
         }
 
+        [Test]
+        public void TheTrailsPiecesSpreadByTheRuleInTheFireAndOnTheFloor()
+        {
+            MethodInfo spread = Of(typeof(FireTrailRule), nameof(FireTrailRule.PieceRadius));
+            Assert.IsTrue(IlWiring.Uses(typeof(FireTrail), "StandsInAnyPiece", spread), "the burn reaches as far as the piece has spread");
+            Assert.IsTrue(IlWiring.Uses(typeof(FireTrail), "SpreadPieces", spread));
+            Assert.IsTrue(IlWiring.Uses(typeof(FireTrail), "SpreadPieces", Of(typeof(FirePatch), nameof(FirePatch.Spread))), "and its fire spreads with it");
+            Assert.IsTrue(IlWiring.Uses(typeof(FireTrail), "Update", Of(typeof(FireTrail), "SpreadPieces")));
+        }
+
+        [Test]
+        public void TheWallStandsAsPillarsOfFireOverExactlyItsLength()
+        {
+            Assert.AreEqual(2, FlameLook.PillarCount(0.5f, 1f), "never fewer than one at each end");
+            Assert.AreEqual(7, FlameLook.PillarCount(6f, 1f));
+            Assert.AreEqual(9, FlameLook.PillarCount(6f, 0.75f));
+
+            var root = new GameObject("Wall flames", typeof(ParticleSystem));
+            new GameObject(FlameLook.CoreChildName, typeof(ParticleSystem)).transform.SetParent(root.transform, false);
+            new GameObject("Embers", typeof(ParticleSystem)).transform.SetParent(root.transform, false);
+            ArenaLook look = ScriptableObject.CreateInstance<ArenaLook>();
+            try
+            {
+                look.flameWallPillarSpacing = 1f;
+                var ramp = new Gradient();
+                ParticleSystem flames = root.GetComponent<ParticleSystem>();
+                FlameLook.ApplyPillars(flames, 6f, new FlameLook.FireColours(ramp, ramp, Color.white, Color.white), look, 1f);
+                flames.Simulate(1.5f, false, true);
+                var particles = new ParticleSystem.Particle[flames.main.maxParticles];
+                int count = flames.GetParticles(particles);
+                Assert.Greater(count, 0, "it burns");
+                var columns = new System.Collections.Generic.HashSet<int>();
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 at = particles[i].position;
+                    Assert.LessOrEqual(Mathf.Abs(at.x), 3f + 1e-3f, "no fire past the wall's ends");
+                    Assert.LessOrEqual(Mathf.Abs(at.z), 1e-3f, "each pillar stands on the wall's line");
+                    Assert.GreaterOrEqual(at.y, 0f, "rising from the floor");
+                    columns.Add(Mathf.RoundToInt(at.x * 100f));
+                }
+                Assert.LessOrEqual(columns.Count, 7, "standing in pillars, not strewn along it");
+                Assert.Greater(columns.Count, 4, "along the whole length");
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Object.DestroyImmediate(look);
+            }
+            Assert.IsTrue(IlWiring.Uses(typeof(FirePatch), nameof(FirePatch.Take), Of(typeof(FlameLook), nameof(FlameLook.ApplyPillars))), "the wall is lit as pillars");
+        }
+
         // ---- the Fuse ------------------------------------------------------------------------------------
 
         [Test]

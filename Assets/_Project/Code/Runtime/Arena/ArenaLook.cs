@@ -391,12 +391,52 @@ namespace Overpower.Arena
         [Tooltip("Heard on an enemy's own screen the moment Motion Sight outlines them.")]
         public AudioClip motionSeenSound;
 
+        [Header("Fire on the floor")]
+        [Tooltip("The flat-coloured material every fire standing on the floor is drawn with (the Rocket's burning ground, Firebob's wall, " +
+                 "trail and burning players, Tobias' fire): the Toon Fire shader cuts each flame from the Fire Toon sheet into a darker rim, " +
+                 "its own colour and a pale hot middle, with a crisp edge, and shrinks it as it dies instead of fading it. Empty draws them " +
+                 "on the Flamethrower's sheets.")]
+        public Material toonFlameMaterial;
+        [Tooltip("The same, for the hot heart drawn inside each of those flames: paler and brighter, so it blooms a little.")]
+        public Material toonHeartMaterial;
+        [Tooltip("The soft light every fire on the floor throws round itself (Kenney's circle_05, added light): it makes the fire sit on " +
+                 "the floor and read from above even where its flames are thin. Empty draws no light.")]
+        public Material fireGlowMaterial;
+        [Tooltip("How bright the light round a fire on the floor is: 0 none, 1 the fire's own colour added at full strength.")]
+        [Range(0f, 1.5f)] public float fireGlowStrength = 0.8f;
+        [Tooltip("How far the light round a fire reaches, as a multiple of the fire's own size: 1 lights just the burning ground, more " +
+                 "spills a soft glow past its edge.")]
+        [Range(0.8f, 3f)] public float fireGlowReach = 1.7f;
+        [Tooltip("How much the light round a fire flickers: 0 steady, 0.5 wavers by half its brightness.")]
+        [Range(0f, 0.8f)] public float fireGlowFlicker = 0.25f;
+
         [Header("Firebob")]
+        [Tooltip("How far apart the pillars of flame stand along Firebob's wall (and Tobias' Fire pillars), in metres: lower packs more " +
+                 "pillars into the same wall and costs more flames, higher leaves gaps you can see the floor through.")]
+        [Min(0.3f)] public float flameWallPillarSpacing = 1f;
+        [Tooltip("How wide each flame of a pillar is, in metres.")]
+        [Min(0.05f)] public float flamePillarWidth = 1.15f;
+        [Tooltip("How tall each flame of a pillar is next to its width: 1 round, 2 twice as tall as wide.")]
+        [Min(0.5f)] public float flamePillarStretch = 2f;
+        [Tooltip("How high the flames of a pillar climb over their life, in metres: the height of the column of fire.")]
+        [Min(0f)] public float flamePillarRise = 2.4f;
+        [Tooltip("How many flames a second climb each pillar: more makes a solid column, fewer a flickering one, and costs more.")]
+        [Min(0f)] public float flamePillarFlamesPerSecond = 11f;
+        [Tooltip("How big the flames of Firebob's trail are, as a share of the Rocket's burning ground's: low, small fire that smothers " +
+                 "the path rather than standing tall.")]
+        [Range(0.1f, 1f)] public float fireTrailFlameScale = 0.65f;
+        [Tooltip("How long a piece of Firebob's trail takes to spread to its wider size, in seconds: it creeps out rather than snapping.")]
+        [Min(0f)] public float fireTrailSpreadSeconds = 0.3f;
+        [Tooltip("How high the flames on a burning player climb up their body over each flame's life, in metres.")]
+        [Min(0f)] public float burnBodyRise = 1.2f;
+        [Tooltip("How far in front of a burning player (toward the camera) their flames stand, in metres: 0 burns round their feet, where " +
+                 "the body hides half the fire.")]
+        [Min(0f)] public float burnBodyFront = 0.4f;
         [Tooltip("The flames Firebob's wall, his trail and every burning body are built from: the Floor Flames of the Rocket's burning ground " +
                  "(Design/Resources/Fire Field.prefab), copied and laid out over each one's own shape in the fire colours of the UiTheme.")]
         public ParticleSystem firebobFlames;
-        [Tooltip("How thick the flames of Firebob's wall stand, as a multiple of the Rocket's burning ground: higher reads as a solid wall, " +
-                 "and costs more flames.")]
+        [Tooltip("How thick the flames of Firebob's wall stand, as a multiple of Flame Pillar Flames Per Second: higher reads as a solid " +
+                 "wall, and costs more flames.")]
         [Min(0.1f)] public float flameWallFlameDensity = 7f;
         [Tooltip("How thick the flames of Firebob's trail stand, as a multiple of the Rocket's burning ground.")]
         [Min(0.1f)] public float fireTrailFlameDensity = 1.2f;

@@ -35,6 +35,14 @@ namespace Overpower.Abilities
                  "overlap into one unbroken trail.")]
         private float pieceSpacing = 1.2f;
 
+        [SerializeField, Min(0f), Tooltip("How long a piece of fire burns before it spreads, in seconds: the trail he leaves creeps wider " +
+                 "behind him. Longer than the piece burns and it never spreads.")]
+        private float spreadAfterSeconds = 1.5f;
+
+        [SerializeField, Min(0f), Tooltip("How much wider a piece of fire grows when it spreads, as a share of its width: 0.5 is half as " +
+                 "wide again, both the fire you see and where it burns.")]
+        private float spreadShare = 0.5f;
+
         [SerializeField, Min(0.01f), Tooltip("Burn stack every: an enemy in his fire gets one burn stack as they step in, then one more every " +
                  "this many seconds they stay.")]
         private float stackEverySeconds = 1f;
@@ -72,7 +80,8 @@ namespace Overpower.Abilities
             Arena.ArenaLook look = Owner.Health != null && Owner.Health.Theme != null ? Owner.Health.Theme.arenaLook : null;
             trail = FireTrail.Begin(Owner.Health != null ? Owner.Health.Theme : null, Owner.Root.transform, Definition.Id,
                                     cast.CasterActor, cast.CasterTeam, activeSeconds - cast.SecondsLate, pieceSeconds, damagePerSecond,
-                                    pieceRadius, pieceSpacing, stackEverySeconds, tickSeconds, cast.Payload.IntArg);
+                                    pieceRadius, pieceSpacing, spreadAfterSeconds, spreadShare, stackEverySeconds, tickSeconds,
+                                    cast.Payload.IntArg);
             if (look != null && look.fireTrailSound != null && AudioManager.Instance != null)
                 AudioManager.Instance.Play3D(look.fireTrailSound, Owner.Root.transform.position);
 

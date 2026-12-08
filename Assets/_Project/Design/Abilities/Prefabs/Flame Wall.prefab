@@ -47,7 +47,7 @@ MonoBehaviour:
   cooldownSeconds: 14
   charges: 1
   placeRange: 10
-  length: 4
+  length: 6
   thickness: 1
   burnSeconds: 5
   slow: 0.35

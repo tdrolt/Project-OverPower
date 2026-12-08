@@ -199,7 +199,7 @@ MonoBehaviour:
   flameJetMostFlames: 150
   flameJetSlowdown: 0.4
   flameJetRise: 0.35
-  flameGlow: 2
+  flameGlow: 1.5
   flameBodyGlow: 1.05
   flameEmbersPerSecond: 8
   flameJetReach: 0.75
@@ -211,7 +211,7 @@ MonoBehaviour:
   fireFieldFlamesPerSquareMetre: 3.7
   fireFieldEmbersPerSquareMetre: 1.5
   fireFieldFlameCatch: 0.3
-  fireFieldFlameOpacity: 0.7
+  fireFieldFlameOpacity: 0.9
   shotLightCap: 4
   shotLightRange: 8
   shotLightIntensity: 0.25
@@ -282,9 +282,24 @@ MonoBehaviour:
   motionReachRingAlpha: 0.35
   motionSightCastSound: {fileID: 8300000, guid: 03063c6141b720e4bade0c00fa03548c, type: 3}
   motionSeenSound: {fileID: 8300000, guid: b1baa382140a631419d61e3be7192377, type: 3}
+  toonFlameMaterial: {fileID: 2100000, guid: 488428f945e28344bb95c0cd1d56816b, type: 2}
+  toonHeartMaterial: {fileID: 2100000, guid: 82ae399f730a828499261ffa5bae60f5, type: 2}
+  fireGlowMaterial: {fileID: 2100000, guid: f1917ef973ebd5549a244fdf17cc24a7, type: 2}
+  fireGlowStrength: 0.8
+  fireGlowReach: 1.7
+  fireGlowFlicker: 0.25
+  flameWallPillarSpacing: 1
+  flamePillarWidth: 1.15
+  flamePillarStretch: 2
+  flamePillarRise: 2.4
+  flamePillarFlamesPerSecond: 11
+  fireTrailFlameScale: 0.65
+  fireTrailSpreadSeconds: 0.3
+  burnBodyRise: 1.2
+  burnBodyFront: 0.4
   firebobFlames: {fileID: 5644420597749877126, guid: 2f2435d199922474c953d0afc0c70e4e, type: 3}
-  flameWallFlameDensity: 7
-  fireTrailFlameDensity: 1.2
+  flameWallFlameDensity: 1.2
+  fireTrailFlameDensity: 2.5
   flameWallSound: {fileID: 8300000, guid: 7a2c0e311f3c788418239cad377d6c7c, type: 3}
   fireTrailSound: {fileID: 8300000, guid: 8c6f80fd8c5b21648af5e6086c4c4486, type: 3}
   fuseToneSound: {fileID: 8300000, guid: 19180bcfc2c25e1419b700b55454296f, type: 3}
@@ -292,9 +307,9 @@ MonoBehaviour:
   fuseRingWidth: 0.16
   fuseRingGlow: 2.5
   fuseBlastSeconds: 0.45
-  burnBodyRadius: 0.35
-  burnBodyFlameScale: 0.4
-  burnBodyFlamesPerStack: 6
+  burnBodyRadius: 0.5
+  burnBodyFlameScale: 0.65
+  burnBodyFlamesPerStack: 8
   burnBodyGrowthPerStack: 0.35
   burnPipSize: 0.2
   burnPipSpacing: 0.32

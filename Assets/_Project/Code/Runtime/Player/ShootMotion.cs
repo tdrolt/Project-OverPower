@@ -31,5 +31,14 @@ namespace Overpower.Arena
         }
 
         public static bool HoldsPose(float secondsSinceShotSeen, float poseSeconds) => secondsSinceShotSeen < poseSeconds;
+
+        /// <summary>Every shot kicks the gun back again, but a spray weapon's pulses while its pose still holds keep it drawn back: only
+        /// the first pulse of a spray (or one after the pose ran out) plays the motion.</summary>
+        public static bool RestartsMotion(bool sprays, float secondsSinceShotSeen, float poseSeconds) =>
+            !sprays || !HoldsPose(secondsSinceShotSeen, poseSeconds);
+
+        /// <summary>The Shoot state's speed while a spray is held: the motion plays until <paramref name="holdAt"/> of the clip, where the
+        /// gun is drawn furthest back, and stops there.</summary>
+        public static float SprayHoldSpeed(float normalizedTime, float holdAt, float speed) => normalizedTime >= holdAt ? 0f : speed;
     }
 }

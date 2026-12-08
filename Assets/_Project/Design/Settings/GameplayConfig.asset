@@ -60,4 +60,5 @@ MonoBehaviour:
   shootPoseMinimumSeconds: 0.2
   shootMotionMaxSpeed: 5
   shootMotionBlendSeconds: 0.05
+  sprayRecoilHoldAt: 0.4
   testRangeEnabled: 1

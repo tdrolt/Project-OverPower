@@ -27,6 +27,7 @@ namespace Overpower.Abilities
                  "fly and rise, and their colours come from the Arena Look and the UiTheme. Authored here: one life for every flame (the " +
                  "longest Start Lifetime) and the smallest flame's share of the biggest (Start Size).")]
         private ParticleSystem tongues;
+        private FireGlow glow;
 
         [SerializeField, Tooltip("The faint aiming outline at the true range and angle. Its opacity for the CASTER's " +
                  "own screen is Edge Opacity below; for everyone else it is Non-Caster Edge Opacity.")]
@@ -144,8 +145,26 @@ namespace Overpower.Abilities
             if (tongues == null)
                 return;
             jetSystems ??= tongues.GetComponentsInChildren<ParticleSystem>(true);
-            FlameLook.Apply(tongues, range, fullAngleDegrees, FlameLook.Colours(theme, FlameLook.Edge(theme, abilityId), team), look);
+            FlameLook.FireColours colours = FlameLook.Colours(theme, FlameLook.Edge(theme, abilityId), team);
+            FlameLook.Apply(tongues, range, fullAngleDegrees, colours, look);
+            LightFloor(range, fullAngleDegrees, colours.Body.Evaluate(0.25f));
         }
+
+        // The light the spray throws on the floor it burns: an oval from the gun to the end of its reach, as wide as the cone gets there.
+        private void LightFloor(float range, float fullAngleDegrees, Color fire)
+        {
+            if (glow == null)
+                glow = FireGlow.Attach(transform, look);
+            if (glow == null)
+                return;
+            float across = 2f * range * Mathf.Tan(Mathf.Clamp(fullAngleDegrees * 0.5f, 0f, 80f) * Mathf.Deg2Rad);
+            glow.transform.localPosition = new Vector3(0f, glow.transform.localPosition.y, range * 0.5f);
+            glow.Light(new Vector2(across * SprayGlowWidth, range * look.fireGlowReach * SprayGlowLength), fire, look, float.PositiveInfinity, 0.2f);
+        }
+
+        // Not look numbers: the oval's share of the cone's far width and of its reach, so it stays under the flames.
+        private const float SprayGlowWidth = 0.7f;
+        private const float SprayGlowLength = 0.6f;
 
         /// <summary>Tip on the floor under <paramref name="apex"/>, opening along <paramref name="forward"/>'s flat direction; the flames
         /// leave from <paramref name="muzzle"/>, the gun's muzzle.</summary>

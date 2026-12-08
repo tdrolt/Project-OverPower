@@ -321,6 +321,12 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float shootMotionBlendSeconds = 0.05f;
         public float ShootMotionBlendSeconds => shootMotionBlendSeconds;
 
+        [Tooltip("Where in the shoot motion a held spray (Firebob's flamethrower) stops it, as a share of the motion: the gun kicks back " +
+                 "once and stays drawn back for as long as the spray runs, instead of rocking with every pulse. 0.4 is where the gun is " +
+                 "furthest back; lower holds it before the kick, higher after it has started forward again.")]
+        [SerializeField, Range(0f, 1f)] private float sprayRecoilHoldAt = 0.4f;
+        public float SprayRecoilHoldAt => sprayRecoilHoldAt;
+
         [Header("Debug")]
         [Tooltip("Turns the whole practice range and all of its dummy targets on or off in one " +
                  "click. Handy while tuning weapons. Only the Editor and development builds have it; a " +

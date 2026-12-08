@@ -61,6 +61,7 @@ namespace Overpower.Weapons
         [SerializeField, Tooltip("The bright ring drawn at the fire's true edge - Assets/_Project/Features/UI/Aim Cone Line.mat. " +
                  "It is in the SHOOTER's team colour, so a player can tell whose fire they are standing in; the flames say it is fire.")]
         private LineRenderer rim;
+        private FireGlow glow;
 
         [SerializeField, Tooltip("Assets/_Project/Design/Settings/UiTheme.asset: the fire colours and Arena Look for the flames, and the team " +
                  "colours (Shot Color For) for the rim.")]
@@ -185,6 +186,8 @@ namespace Overpower.Weapons
             // Vision: shown when any part of the disc is in sight, or it reaches my team (it burns us).
             VisibleWhenSeen gate = GetComponent<VisibleWhenSeen>();
             if (gate != null)
+                gate.RefreshRenderers(); // the fire's light was added by ShowLook
+            if (gate != null)
                 gate.SetSeenRadius(radius, true);
                 gate.SetPlacerTeam(sourceTeamId);
 
@@ -209,7 +212,18 @@ namespace Overpower.Weapons
                 bool laidOut = theme != null && theme.arenaLook != null;
                 flames.gameObject.SetActive(laidOut);
                 if (laidOut)
-                    FlameLook.ApplyFloor(flames, radius, FlameLook.Colours(theme, fire, sourceTeamId), theme.arenaLook);
+                {
+                    FlameLook.FireColours colours = FlameLook.Colours(theme, fire, sourceTeamId);
+                    FlameLook.ApplyFloor(flames, radius, colours, theme.arenaLook);
+                    if (glow == null)
+                        glow = FireGlow.Attach(transform, theme.arenaLook);
+                    if (glow != null)
+                    {
+                        float burnsOut = FlameLook.FloorBurnsOutAt(duration, flames);
+                        glow.Light(Vector2.one * (2f * radius * theme.arenaLook.fireGlowReach), colours.Body.Evaluate(0.25f), theme.arenaLook,
+                                   Time.time + burnsOut, duration - burnsOut);
+                    }
+                }
             }
 
             if (rim != null)

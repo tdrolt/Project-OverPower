@@ -162,5 +162,33 @@ namespace Overpower.Tests
             AnimatorState shoot = controller.layers[0].stateMachine.states.Select(s => s.state).First(s => s.name == MechAnimatorGraphTests.ShootState);
             Assert.AreSame(shoot.motion, clip, "the clip must be the one the Shoot state plays");
         }
+
+        // ---- a held spray (Firebob's flamethrower) -------------------------------------------------------
+
+        [Test]
+        public void AGunRestartsItsMotionEveryShotButAHeldSprayDoesNot()
+        {
+            Assert.IsTrue(ShootMotion.RestartsMotion(false, 0.05f, 0.5f), "an ordinary gun rocks back with every shot");
+            Assert.IsFalse(ShootMotion.RestartsMotion(true, 0.05f, 0.5f), "a spray still held keeps the gun drawn back");
+            Assert.IsTrue(ShootMotion.RestartsMotion(true, 0.6f, 0.5f), "a spray started again after its pose ran out kicks back once more");
+            Assert.IsTrue(ShootMotion.RestartsMotion(true, float.PositiveInfinity, 0.5f), "the first pulse of a spray");
+        }
+
+        [Test]
+        public void AHeldSprayStopsTheMotionWhereTheGunIsDrawnBack()
+        {
+            Assert.AreEqual(4f, ShootMotion.SprayHoldSpeed(0.2f, 0.4f, 4f), 1e-5f, "on its way back");
+            Assert.AreEqual(0f, ShootMotion.SprayHoldSpeed(0.4f, 0.4f, 4f), 1e-5f, "held there");
+            Assert.AreEqual(0f, ShootMotion.SprayHoldSpeed(0.9f, 0.4f, 4f), 1e-5f, "never rocking forward again while it sprays");
+        }
+
+        [Test]
+        public void TheMechAsksTheSprayRulesForEveryShotItShows()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(MechAnimator), "OnShotShown",
+                typeof(ShootMotion).GetMethod(nameof(ShootMotion.RestartsMotion))), "a held spray does not restart the motion");
+            Assert.IsTrue(IlWiring.Uses(typeof(MechAnimator), "HoldSprayPose", typeof(ShootMotion).GetMethod(nameof(ShootMotion.SprayHoldSpeed))));
+            Assert.IsTrue(IlWiring.Uses(typeof(MechAnimator), "Update", typeof(MechAnimator).GetMethod("HoldSprayPose", Any)), "on every copy");
+        }
     }
 }

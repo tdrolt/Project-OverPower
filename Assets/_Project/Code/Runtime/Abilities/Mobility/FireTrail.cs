@@ -24,6 +24,8 @@ namespace Overpower.Abilities
         {
             public Vector3 Position;
             public float DroppedAt;
+            public FirePatch Fire;
+            public float Radius;
         }
 
         private readonly List<Piece> pieces = new List<Piece>();
@@ -40,6 +42,8 @@ namespace Overpower.Abilities
         private float damagePerSecond;
         private float radius;
         private float spacing;
+        private float spreadAfter;
+        private float spreadShare;
         private float stackEvery;
         private float tickSeconds;
         private int placedMs;
@@ -48,8 +52,8 @@ namespace Overpower.Abilities
         private Vector3 lastDrop;
 
         public static FireTrail Begin(UiTheme theme, Transform follow, int abilityId, int ownerActor, int ownerTeam, float activeSeconds,
-                                      float pieceSeconds, float damagePerSecond, float radius, float spacing, float stackEvery,
-                                      float tickSeconds, int placedMs)
+                                      float pieceSeconds, float damagePerSecond, float radius, float spacing, float spreadAfter,
+                                      float spreadShare, float stackEvery, float tickSeconds, int placedMs)
         {
             var go = new GameObject("Fire Trail");
             FireTrail trail = go.AddComponent<FireTrail>();
@@ -63,6 +67,8 @@ namespace Overpower.Abilities
             trail.damagePerSecond = damagePerSecond;
             trail.radius = radius;
             trail.spacing = spacing;
+            trail.spreadAfter = spreadAfter;
+            trail.spreadShare = spreadShare;
             trail.stackEvery = stackEvery;
             trail.tickSeconds = tickSeconds;
             trail.placedMs = placedMs;
@@ -90,11 +96,28 @@ namespace Overpower.Abilities
                 Destroy(gameObject);
                 return;
             }
+            SpreadPieces(now);
 
             if (now >= nextTickAt)
             {
                 nextTickAt = now + tickSeconds;
                 BurnStanding(now);
+            }
+        }
+
+        // A piece spreads once, the fire on the floor with it; where it burns is asked of the rule again on every tick.
+        private void SpreadPieces(float now)
+        {
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                Piece piece = pieces[i];
+                float reach = FireTrailRule.PieceRadius(piece.DroppedAt, now, radius, spreadAfter, spreadShare);
+                if (reach <= piece.Radius)
+                    continue;
+                piece.Radius = reach;
+                if (piece.Fire != null)
+                    piece.Fire.Spread(reach);
+                pieces[i] = piece;
             }
         }
 
@@ -108,9 +131,10 @@ namespace Overpower.Abilities
             Vector3 floor = here;
             if (GroundSnap.TryFindGroundY(here + Vector3.up, out float y))
                 floor.y = y;
-            pieces.Add(new Piece { Position = floor, DroppedAt = now });
             ArenaLook look = theme != null ? theme.arenaLook : null;
-            FirePatch.Take(theme, abilityId, ownerTeam, floor, follow.forward, radius, 0f, look != null ? look.fireTrailFlameDensity : 1f, pieceSeconds);
+            FirePatch fire = FirePatch.Take(theme, abilityId, ownerTeam, floor, follow.forward, radius, 0f,
+                                            look != null ? look.fireTrailFlameDensity : 1f, pieceSeconds, FirePatch.Kind.Trail);
+            pieces.Add(new Piece { Position = floor, DroppedAt = now, Fire = fire, Radius = radius });
         }
 
         private void BurnStanding(float now)
@@ -118,7 +142,7 @@ namespace Overpower.Abilities
             near.Clear();
             foreach (Piece piece in pieces)
             {
-                int count = Physics.OverlapCapsuleNonAlloc(piece.Position, piece.Position + Vector3.up * BodyHeight, radius, OverlapBuffer, ~0,
+                int count = Physics.OverlapCapsuleNonAlloc(piece.Position, piece.Position + Vector3.up * BodyHeight, piece.Radius, OverlapBuffer, ~0,
                                                            QueryTriggerInteraction.Ignore);
                 for (int i = 0; i < count; i++)
                 {
@@ -132,8 +156,8 @@ namespace Overpower.Abilities
             {
                 Component body = (Component)target;
                 // A body is in the fire once its own edge touches it, like on the Rocket's burning ground.
-                float reach = radius + (body.TryGetComponent(out CapsuleCollider capsule) ? capsule.radius * body.transform.lossyScale.x : 0f);
-                if (!StandsInAnyPiece(body.transform.position, reach))
+                float edge = body.TryGetComponent(out CapsuleCollider capsule) ? capsule.radius * body.transform.lossyScale.x : 0f;
+                if (!StandsInAnyPiece(body.transform.position, edge, now))
                     continue;
                 Vector3 bodyAt = body.transform.position;
                 target.ApplyDamage(PlacedEffects.TrailBurn(damagePerSecond * tickSeconds, ownerActor, ownerTeam, bodyAt, abilityId, placedMs));
@@ -148,10 +172,10 @@ namespace Overpower.Abilities
             }
         }
 
-        private bool StandsInAnyPiece(Vector3 bodyAt, float reach)
+        private bool StandsInAnyPiece(Vector3 bodyAt, float edge, float now)
         {
             foreach (Piece piece in pieces)
-                if (FireTrailRule.StandsIn(piece.Position, bodyAt, reach))
+                if (FireTrailRule.StandsIn(piece.Position, bodyAt, FireTrailRule.PieceRadius(piece.DroppedAt, now, radius, spreadAfter, spreadShare) + edge))
                     return true;
             return false;
         }

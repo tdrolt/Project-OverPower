@@ -176,7 +176,43 @@ namespace Overpower.Tests
             Assert.IsFalse(FireTrailRule.StandsIn(new Vector3(1f, 0f, 1f), new Vector3(1.8f, 0f, 1f), 0.7f));
         }
 
+        [Test]
+        public void APieceSpreadsByItsShareOnceItHasBurntLongEnough()
+        {
+            Assert.AreEqual(0.8f, FireTrailRule.PieceRadius(4f, 4f, 0.8f, 1.5f, 0.5f), 1e-5f, "dropped");
+            Assert.AreEqual(0.8f, FireTrailRule.PieceRadius(4f, 5.49f, 0.8f, 1.5f, 0.5f), 1e-5f, "not yet");
+            Assert.AreEqual(1.2f, FireTrailRule.PieceRadius(4f, 5.5f, 0.8f, 1.5f, 0.5f), 1e-5f, "half as wide again");
+            Assert.AreEqual(1.2f, FireTrailRule.PieceRadius(4f, 9f, 0.8f, 1.5f, 0.5f), 1e-5f, "and stays so");
+            Assert.AreEqual(0.8f, FireTrailRule.PieceRadius(4f, 9f, 0.8f, 1.5f, 0f), 1e-5f, "no spread");
+        }
+
+        [Test]
+        public void AnEnemyAtTheSpreadEdgeBurnsOnlyAfterTheSpread()
+        {
+            var piece = new Vector3(1f, 0f, 1f);
+            var body = new Vector3(2f, 0f, 1f);
+            Assert.IsFalse(FireTrailRule.StandsIn(piece, body, FireTrailRule.PieceRadius(0f, 1f, 0.8f, 1.5f, 0.5f)));
+            Assert.IsTrue(FireTrailRule.StandsIn(piece, body, FireTrailRule.PieceRadius(0f, 1.6f, 0.8f, 1.5f, 0.5f)));
+        }
+
+        [Test]
+        public void ALongerWallCatchesFurtherAlongItsLengthOnly()
+        {
+            Vector3 along = Vector3.right;
+            Assert.IsTrue(FlameWallRule.Inside(Vector3.zero, along, 6f, 1f, new Vector3(2.9f, 0f, 0.4f)));
+            Assert.IsFalse(FlameWallRule.Inside(Vector3.zero, along, 6f, 1f, new Vector3(3.1f, 0f, 0f)), "past its end");
+            Assert.IsFalse(FlameWallRule.Inside(Vector3.zero, along, 6f, 1f, new Vector3(0f, 0f, 0.6f)), "as thin as before");
+        }
+
         // ---- the Fuse ------------------------------------------------------------------------------------
+
+        [Test]
+        public void AWiderFuseCatchesAndRingsToItsWholeReach()
+        {
+            Assert.IsTrue(FuseRule.Catches(Vector3.zero, new Vector3(0f, 0f, 6.4f), 6.5f));
+            Assert.IsFalse(FuseRule.Catches(Vector3.zero, new Vector3(0f, 0f, 6.6f), 6.5f));
+            Assert.AreEqual(6.5f, FuseRule.RingRadius(3f, 3f, 6.5f), 1e-5f);
+        }
 
         [Test]
         public void TheFuseGoesOffOnlyAtTheEndOfItsTime()

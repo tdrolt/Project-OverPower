@@ -8,8 +8,8 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Firebob's burn on a player, on every client's copy (built by PlayerStatusEffects): flames round their feet that grow with each
-    /// stack, and one glowing pip on the floor at their feet per stack (1 to 3), read from PlayerStatusEffects.ShownBurnStacks. Shown while the
+    /// Firebob's burn on a player, on every client's copy (built by PlayerStatusEffects): flames that climb their body from round their
+    /// feet, bigger, thicker and with a wider glow on the floor at each stack, and one glowing pip on the floor at their feet per stack (1 to 3), read from PlayerStatusEffects.ShownBurnStacks. Shown while the
     /// player is shown, like the stun's arcs.
     /// </summary>
     [DisallowMultipleComponent]
@@ -18,6 +18,7 @@ namespace Overpower.Abilities
         public const int MostPips = 3; // the pips drawn; stacks past this still light all three. Not a look number.
         private const int PipSegments = 12;
         private const float PipLift = 0.06f; // just over the floor, so it never flickers into it
+        private const float GlowFadeSeconds = 0.4f; // not a look number: the burn's light dies with its last flames
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
@@ -26,6 +27,7 @@ namespace Overpower.Abilities
         private ArenaLook look;
         private UiTheme theme;
         private ParticleSystem flames;
+        private FireGlow glow;
         private Transform pipRow;
         private LineRenderer[] pips;
         private VisibleWhenSeen gate;
@@ -74,7 +76,12 @@ namespace Overpower.Abilities
                 pips[i] = line;
             }
 
+            FireGlow light = FireGlow.Attach(root.transform, look);
+            if (light != null)
+                light.gameObject.SetActive(false);
+
             BurnStacksView view = root.AddComponent<BurnStacksView>();
+            view.glow = light;
             view.source = source;
             view.body = body;
             view.look = look;
@@ -107,6 +114,8 @@ namespace Overpower.Abilities
                 toCamera = toCamera.sqrMagnitude > 0.0001f ? toCamera.normalized : Vector3.back;
                 pipRow.SetPositionAndRotation(transform.position + toCamera * look.burnPipOffset + Vector3.up * PipLift,
                                               Quaternion.LookRotation(-toCamera, Vector3.up));
+                // In front of the body, where the camera sees them, not behind it or under the bars over the head.
+                flames.transform.SetPositionAndRotation(transform.position + toCamera * look.burnBodyFront, Quaternion.LookRotation(-toCamera, Vector3.up));
             }
         }
 
@@ -120,29 +129,49 @@ namespace Overpower.Abilities
             if (stacks <= 0)
             {
                 flames.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                if (glow != null)
+                    glow.Douse(GlowFadeSeconds);
                 return;
             }
 
             if (!flames.gameObject.activeSelf)
                 flames.gameObject.SetActive(true);
-            FlameLook.ApplyPatch(flames, look.burnBodyRadius, FlameLook.Colours(theme, LookColours.For(LookFamily.Fire, -1, theme), -1), look, 1f);
-            // The burning ground's flames, shrunk to a body and grown with each stack: scaled as a whole (Hierarchy) so the hearts shrink too.
-            float scale = look.burnBodyFlameScale * (1f + look.burnBodyGrowthPerStack * (stacks - 1));
+            // The wall's pillars of flame across the front of the body, scaled as a whole (Hierarchy) so the hearts shrink too and
+            // grown with each stack; the numbers below are in that scaled fire's own units.
+            float growth = 1f + look.burnBodyGrowthPerStack * (stacks - 1);
+            float scale = look.burnBodyFlameScale * growth;
             flames.transform.localScale = Vector3.one * scale;
+            float across = 2f * look.burnBodyRadius / scale + look.flamePillarWidth * FlameLook.FireFrameWidth;
+            int pillars = FlameLook.PillarCount(across, look.flameWallPillarSpacing);
+            float rate = look.burnBodyFlamesPerStack * stacks;
             ParticleSystem core = FlameLook.CoreOf(flames);
+            if (was <= 0)
+            {
+                FlameLook.ApplyPillars(flames, across, FlameLook.Colours(theme, LookColours.For(LookFamily.Fire, -1, theme), -1), look,
+                                       rate / Mathf.Max(0.01f, pillars * look.flamePillarFlamesPerSecond));
+                foreach (ParticleSystem system in flames.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ParticleSystem.MainModule main = system.main;
+                    main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+                }
+            }
+            // Another stack: the same fire, wider and thicker, without putting out the flames already burning.
+            float span = 0.5f * (across - look.flamePillarWidth * FlameLook.FireFrameWidth);
             foreach (ParticleSystem system in flames.GetComponentsInChildren<ParticleSystem>(true))
             {
-                ParticleSystem.MainModule main = system.main;
-                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                if (system != flames && system != core)
-                    continue; // the embers keep the burning ground's own rate
                 ParticleSystem.ShapeModule shape = system.shape;
-                shape.radius = look.burnBodyRadius / scale;
+                shape.radius = span;
+                if (system != flames && system != core)
+                    continue;
                 ParticleSystem.EmissionModule emission = system.emission;
-                emission.rateOverTime = look.burnBodyFlamesPerStack * stacks;
+                emission.rateOverTime = rate;
+                FlameLook.Rise(system, look.burnBodyRise / scale, system.main.startLifetime.constantMax);
             }
             if (was <= 0 || !flames.isPlaying)
                 flames.Play(true);
+            if (glow != null)
+                glow.Light(Vector2.one * (2f * look.burnBodyRadius * look.fireGlowReach * growth), LookColours.For(LookFamily.Fire, -1, theme),
+                           look, float.PositiveInfinity, GlowFadeSeconds);
         }
     }
 }
