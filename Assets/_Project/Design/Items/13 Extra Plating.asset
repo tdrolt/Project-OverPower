@@ -10,21 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
-  m_Name: 04 Wound
+  m_Name: 13 Extra Plating
   m_EditorClassIdentifier: 
-  effect: 4
-  displayName: Wound
-  band: 0
-  icon: {fileID: 21300000, guid: 5a4b66de5e714bfa834f319f0471eee2, type: 3}
+  effect: 13
+  displayName: Extra Plating
+  band: 1
+  icon: {fileID: 21300000, guid: 727d9d6ebd314fde94f439d22a44eb37, type: 3}
   levelValues:
-  - 0.5
-  - 0.65
-  - 0.8
-  seconds: 3
+  - 25
+  - 40
+  - 40
+  seconds: 0
   everyHits: 3
-  description: 'Enemies you damage heal much less for a few seconds: packs, zones
-    and healers all do less.'
+  description: Extra health for the window. Damage takes it first; what is left goes
+    when the window ends, and that never kills you.
   levelLines:
-  - enemies you hurt heal 50% less for 3 s
-  - enemies you hurt heal 65% less for 3 s
-  - enemies you hurt heal 80% less for 3 s
+  - +25 health
+  - +40 health
+  - +40 health in the window; +6.25 health outside it

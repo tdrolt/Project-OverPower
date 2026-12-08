@@ -564,8 +564,6 @@ namespace Overpower.UI
         public string loadoutTabAbilitiesArmorText = "Abilities & Armor";
         [Tooltip("The kit version's items tab (the items shop page).")]
         public string loadoutTabItemsText = "Items";
-        [Tooltip("The kit version's armour tab (the armour rows on their own).")]
-        public string loadoutTabArmourText = "Armour";
         [Tooltip("The items page's heading over the item cards.")]
         public string loadoutItemsHeadingText = "Items — they work while X is on; level 3 keeps a little all the time";
         [Tooltip("The items page's heading over the three carried slots.")]
@@ -590,6 +588,8 @@ namespace Overpower.UI
         public float loadoutItemCardWidth = 312f;
         [Tooltip("Height of one item card, in canvas units.")]
         public float loadoutItemCardHeight = 96f;
+        [Tooltip("How big the X slot is beside the ability slots: 1 = the same size as them, 0.7 = 70%. It stays centred on the row.")]
+        [Range(0.3f, 1f)] public float overPowerKeySlotScale = 0.7f;
         [Tooltip("The X slot's text while the window is open.")]
         public string overPowerKeyOnText = "ON";
         [Tooltip("The X slot's text while no item is carried (X does nothing yet).")]
@@ -1180,10 +1180,9 @@ namespace Overpower.UI
                  "client's own synced server clock - it MUST stay in the text, or the number never shows. The countdown's " +
                  "own length is GameplayConfig > Match Start Countdown Seconds.")]
         public string matchCountdownText = "MATCH STARTS IN {0}";
-        [Tooltip("Gap from the top of the screen to the top of the warm-up bar, in reference pixels. It must clear " +
-                 "a two-line toast above it (the longest a warm-up can raise is the 'capital under attack' respawn " +
-                 "toast), or the two run into each other.")]
-        public float warmupTopOffset = 130f;
+        [Tooltip("The gap between the boxes stacked in the bottom-right corner, in reference pixels: the shop corner (credits and SHOP), " +
+                 "the kit button above it, the warm-up box above that.")]
+        public float cornerColumnGap = 10f;
         [Tooltip("Toast shown the instant the match goes live with all three teams - the ordinary case.")]
         public string matchLiveToastText = "The match is live! Zones, credits, loadouts and respawn timers are reset.";
         [Tooltip("Toast shown the instant a host-started match goes live with two teams - lose your base and your " +
@@ -2244,37 +2243,35 @@ namespace Overpower.UI
         [Tooltip("Shown when a join was refused for any other reason.")]
         public string lobbyJoinFailedText = "Could not join that lobby.";
 
-        [Header("Warm-up bar")]
-        [Tooltip("Fill of the warm-up bar at the top of the arena.")]
+        [Header("Warm-up box")]
+        [Tooltip("Fill of the warm-up box in the bottom-right corner (as wide as the shop corner, above it and the kit button).")]
         public Color warmupBarFill = new Color(0.102f, 0.11f, 0.133f, 0.88f);
-        [Tooltip("How round the corners of the warm-up bar are, in reference pixels.")]
+        [Tooltip("How round the corners of the warm-up box are, in reference pixels.")]
         public float warmupBarRadius = 12f;
-        [Tooltip("Empty space inside the bar with the End warm-up button: left and right, then top and bottom, in reference pixels.")]
+        [Tooltip("Empty space inside the host's box (with End warm-up): left, then top and bottom, in reference pixels.")]
         public Vector2 warmupBarPaddingHost = new Vector2(36f, 18f);
-        [Tooltip("Empty space inside the bar without a button: left and right, then top and bottom, in reference pixels.")]
+        [Tooltip("Empty space inside everyone else's box: left and right, then top and bottom, in reference pixels.")]
         public Vector2 warmupBarPaddingGuest = new Vector2(42f, 18f);
-        [Tooltip("Space between the bar's text and the End warm-up button, in reference pixels.")]
+        [Tooltip("Space between the box's lines and above End warm-up, in reference pixels.")]
         public float warmupBarGap = 30f;
-        [Tooltip("Text size of WARM-UP and of the countdown, in reference pixels.")]
+        [Tooltip("Text size of WARM-UP and of the countdown, in reference pixels. A countdown too long for the box shrinks to fit.")]
         public float warmupBarTitleSize = 36f;
-        [Tooltip("Text size of the second line, in reference pixels.")]
+        [Tooltip("Text size of the second line (it wraps inside the box), in reference pixels.")]
         public float warmupBarInfoSize = 21f;
-        [Tooltip("Height of End warm-up, in reference pixels.")]
+        [Tooltip("Height of End warm-up (it is as wide as the box), in reference pixels.")]
         public float warmupBarButtonHeight = 72f;
-        [Tooltip("Empty space left and right inside End warm-up, in reference pixels.")]
-        public float warmupBarButtonPadding = 39f;
         [Tooltip("Text size of End warm-up, in reference pixels.")]
         public float warmupBarButtonTextSize = 30f;
         [Tooltip("The first line of the bar.")]
         public string warmupBarTitleText = "WARM-UP";
         [Tooltip("The host's second line: {0} is the player count.")]
-        public string warmupBarInfoFormat = "Free shop \u00b7 nothing counts \u00b7 {0}";
+        public string warmupBarInfoFormat = "Free shop \u00b7 nothing counts\n{0}";
         [Tooltip("The player count: {0} is how many.")]
         public string warmupBarPlayersText = "{0} players";
         [Tooltip("The player count when there is one.")]
         public string warmupBarOnePlayerText = "1 player";
         [Tooltip("Everyone else's second line: {0} is the host's name.")]
-        public string warmupBarGuestFormat = "Free shop \u00b7 nothing counts \u00b7 {0} ends the warm-up";
+        public string warmupBarGuestFormat = "Free shop \u00b7 nothing counts\n{0} ends the warm-up";
         [Tooltip("The host's button.")]
         public string warmupBarButtonText = "END WARM-UP";
         [Tooltip("Under the greyed End warm-up: {0} is the team with nobody present.")]
@@ -2309,7 +2306,8 @@ namespace Overpower.UI
         public string kitScreenChipFormat = "KIT: {0}  \u00b7  CHANGE";
         [Tooltip("The same button while the player has no kit.")]
         public string kitScreenChipNoneText = "PICK A KIT";
-        [Tooltip("Gap from the top of the screen to the top of the kit screen and of its button, in reference pixels: below the warm-up bar, so End warm-up stays clickable.")]
+        [Tooltip("Gap from the top of the screen to the top of the kit screen, in reference pixels: low enough to clear the minimap in the top-left " +
+                 "corner. The screen also keeps clear of the bottom-right column (shop corner, kit button, warm-up box), so End warm-up stays clickable.")]
         public float kitScreenTopOffset = 250f;
         [Tooltip("Size of one kit card, in reference pixels.")]
         public Vector2 kitScreenCardSize = new Vector2(400f, 300f);
@@ -2341,8 +2339,11 @@ namespace Overpower.UI
         public float kitScreenBorderWidth = 1.5f;
         [Tooltip("How big the timer's number pops each second while it ticks (the last seconds): 1.3 = 30% bigger at the start of each second.")]
         public float kitScreenTickPulse = 1.3f;
-        [Tooltip("Size of the button that opens the kit screen while it is closed, in reference pixels.")]
-        public Vector2 kitScreenChipSize = new Vector2(360f, 54f);
+        [Tooltip("Height of the button that opens the kit screen while it is closed, in reference pixels. It sits just above the shop corner " +
+                 "(credits and SHOP) and is as wide as it.")]
+        public float kitScreenChipHeight = 44f;
+        [Tooltip("Text size on the kit button, in reference pixels. A kit name too long for the button shrinks to fit.")]
+        public float kitScreenChipTextSize = 20f;
 
         [Header("Chat")]
         [Tooltip("How see-through the dark chat panel is: 0 = invisible, 1 = solid. Board 7A: about 0.38.")]
@@ -2409,7 +2410,7 @@ namespace Overpower.UI
         public float lobbyRoomModeButtonSlack = 4f;
         [Tooltip("Height of a name line in the No role box, as a share of its text size.")]
         public float lobbyRoomSideNameLine = 1.4f;
-        [Tooltip("Empty space right of End warm-up inside the host's bar, in reference pixels (the left side uses the padding above).")]
+        [Tooltip("Empty space right of the contents inside the host's warm-up box, in reference pixels (the left side uses Warmup Bar Padding Host).")]
         public float warmupBarHostRightPadding = 20.88f;
         [Tooltip("Empty space left and right inside the name box on the name screen, in reference pixels.")]
         public float nameScreenFieldPadding = 23.04f;
@@ -2610,5 +2611,18 @@ namespace Overpower.UI
         public float resultPanelTitleSize = 72f;
         [Tooltip("Width of the button on the YOU WIN / YOU LOSE card (Quit, or Back to the lobby list once the match is over), in reference pixels.")]
         public float resultPanelButtonWidth = 440f;
+
+        /// <summary>How high the shop corner reaches above the screen's bottom in canvas units, with the credits readout (its tallest): what the
+        /// kit button and the warm-up box stack on.</summary>
+        public float ShopCornerTop() =>
+            ShopCornerRules.Top(ShopCornerRules.PanelHeight(true, loadoutToggleButtonHeight, goldShopGap,
+                    Overpower.Dominion.DominionScoreBarRules.GoldReadoutHeight(bodyTextSize), shopCornerPadding),
+                loadoutToggleButtonMargin, shopCornerPadding, hudScale * shopCornerScale);
+
+        /// <summary>The shop corner's width in canvas units: the width of the column stacked on it.</summary>
+        public float ShopCornerWidth() => ShopCornerRules.Width(loadoutToggleButtonWidth, shopCornerPadding, hudScale * shopCornerScale);
+
+        /// <summary>The gap from the shop corner's right side to the screen's, in canvas units.</summary>
+        public float ShopCornerRightInset() => ShopCornerRules.RightInset(loadoutToggleButtonMargin, shopCornerPadding, hudScale * shopCornerScale);
     }
 }

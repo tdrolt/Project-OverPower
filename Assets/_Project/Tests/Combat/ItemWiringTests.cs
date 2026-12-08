@@ -174,10 +174,42 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TheItemsPageSellsTheArmourThroughTheArmourButtons()
+        {
+            Assert.IsTrue(IlWiring.HandsOver(typeof(LoadoutScreen), "BuildItemsPage", Of(typeof(LoadoutScreen), "OnAbsorbClicked")));
+            Assert.IsTrue(IlWiring.HandsOver(typeof(LoadoutScreen), "BuildItemsPage", Of(typeof(LoadoutScreen), "OnRechargeClicked")));
+            Assert.IsTrue(IlWiring.HandsOver(typeof(LoadoutScreen), "BuildItemsPage", Of(typeof(LoadoutScreen), "OnResetArmorClicked")));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "RefreshItems", Of(typeof(LoadoutScreen), "ArmorCapFor")), "Dominion's round allowance as today");
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "BuildScreenCanvas", Of(typeof(ShopPageChoice), nameof(ShopPageChoice.ArmourOnItemsPage))));
+        }
+
+        [Test]
+        public void TheXSlotIsDrawnAtItsOwnSmallerSize()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "BuildOverPowerKey", typeof(UiTheme).GetField(nameof(UiTheme.overPowerKeySlotScale))));
+        }
+
+        [Test]
+        public void TheArmourMovesOntoTheItemsPageOnlyInTheKitVersionWithItems()
+        {
+            Assert.IsTrue(ShopPageChoice.ArmourOnItemsPage(false, true));
+            Assert.IsFalse(ShopPageChoice.ArmourOnItemsPage(true, false), "the old game keeps Abilities & Armor");
+            Assert.IsFalse(ShopPageChoice.ArmourOnItemsPage(false, false), "kits without items: the armour page alone");
+        }
+
+        [Test]
+        public void ACarryFromAnOldRoomKeepsOnlyItemsTheCatalogueStillSells()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "RefreshCopyCarry", Of(typeof(ItemLoadout), nameof(ItemLoadout.DecodeKnown))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "Start", Of(typeof(ItemLoadout), nameof(ItemLoadout.DecodeKnown))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), nameof(PlayerItems.AttackerValue), Of(typeof(ItemLoadout), nameof(ItemLoadout.DecodeKnown))));
+        }
+
+        [Test]
         public void TheShopShowsTheRightPagesForEachVersion()
         {
             Assert.AreEqual(ShopPage.Items, ShopPageChoice.For(ShopPage.Weapons, false, true), "the kit version opens on items");
-            Assert.AreEqual(ShopPage.AbilitiesAndArmor, ShopPageChoice.For(ShopPage.AbilitiesAndArmor, false, true));
+            Assert.AreEqual(ShopPage.Items, ShopPageChoice.For(ShopPage.AbilitiesAndArmor, false, true), "the armour is on the items page");
             Assert.AreEqual(ShopPage.Weapons, ShopPageChoice.For(ShopPage.Items, true, false), "the old game has no items page");
             Assert.AreEqual(ShopPage.AbilitiesAndArmor, ShopPageChoice.For(ShopPage.Items, false, false), "kits without items: armour only");
         }
@@ -233,31 +265,57 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheCatalogueHoldsFifteenDistinctItemsEachWithThreeLevelsAndAPicture()
+        public void TheCatalogueSellsTheNineItemsEachWithThreeLevelsAndAPicture()
         {
             var config = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset");
             Assert.IsNotNull(config.Items, "the kit version has items");
             ItemCatalogue catalogue = config.Items;
             CollectionAssert.IsEmpty(catalogue.Validate());
-            Assert.AreEqual(15, catalogue.Items.Count);
-            var effects = new HashSet<ItemEffect>();
+            var effects = new List<ItemEffect>();
             foreach (ItemDefinition item in catalogue.Items)
             {
                 CollectionAssert.IsEmpty(item.Validate());
-                Assert.IsTrue(effects.Add(item.Effect));
+                effects.Add(item.Effect);
                 Assert.IsNotNull(item.Icon, item.name);
                 Assert.IsFalse(string.IsNullOrEmpty(item.Description), item.name);
                 for (int level = 1; level <= ItemRules.MaxLevel; level++)
                     Assert.IsFalse(string.IsNullOrEmpty(item.LevelLine(level)), item.name);
             }
-            for (int e = 1; e <= 15; e++)
-                Assert.IsTrue(effects.Contains((ItemEffect)e), "missing " + (ItemEffect)e);
+            CollectionAssert.AreEquivalent(new[]
+            {
+                ItemEffect.ArmourBreaker, ItemEffect.ChillRounds, ItemEffect.Wound, ItemEffect.Battery, ItemEffect.Delay, ItemEffect.Tenacity,
+                ItemEffect.Plating, ItemEffect.Overclock, ItemEffect.HollowPoints,
+            }, effects);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Light).Count);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Heavy).Count);
             Assert.IsNotNull(catalogue.KeyIcon);
             Assert.IsNotNull(catalogue.StartSound);
             Assert.IsNotNull(catalogue.WarningSound);
             Assert.IsNotNull(catalogue.EndSound);
+        }
+
+        [Test]
+        public void TheItemsOutOfTheShopKeepTheirAssetsSoTheyCanReturn()
+        {
+            var all = new HashSet<ItemEffect>();
+            foreach (string guid in AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/_Project/Design/Items" }))
+                all.Add(AssetDatabase.LoadAssetAtPath<ItemDefinition>(AssetDatabase.GUIDToAssetPath(guid)).Effect);
+            for (int e = 1; e <= 15; e++)
+                Assert.IsTrue(all.Contains((ItemEffect)e), "no asset for " + (ItemEffect)e);
+            ItemCatalogue catalogue = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset").Items;
+            foreach (ItemEffect removed in new[] { ItemEffect.ThirdStrike, ItemEffect.Coolant, ItemEffect.CleanVent, ItemEffect.Runner, ItemEffect.Momentum, ItemEffect.Scavenger })
+                Assert.IsNull(catalogue.Resolve(removed), removed + " is out of the shop");
+        }
+
+        [Test]
+        public void EveryLevelThreeLineSaysItIsLevelTwoInTheWindowPlusAPermanentPart()
+        {
+            ItemCatalogue catalogue = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset").Items;
+            foreach (ItemDefinition item in catalogue.Items)
+            {
+                StringAssert.StartsWith(item.LevelLine(2) + " in the window", item.LevelLine(3), item.name);
+                StringAssert.Contains("outside it", item.LevelLine(3), item.name);
+            }
         }
 
         [Test]

@@ -6,8 +6,8 @@ namespace Overpower.Data
 {
     /// <summary>
     /// One item (card C2): its name, band, picture, its number at each of the three levels and a line per level for the shop. What the number
-    /// means is fixed by the effect (a share like 0.3 for "+30%", health for Plating); it only works in the OverPower window, except level 3's
-    /// permanent share (Item Catalogue).
+    /// means is fixed by the effect (a share like 0.3 for "+30%", health for Extra Plating); it only works in the OverPower window, except
+    /// level 3's permanent share (Item Catalogue).
     /// </summary>
     [CreateAssetMenu(menuName = "OverPower/Item")]
     public sealed class ItemDefinition : ScriptableObject
@@ -17,7 +17,7 @@ namespace Overpower.Data
         public ItemEffect Effect => effect;
         public int Id => (int)effect;
 
-        [Tooltip("The item's name as players read it in the shop and on the HUD, e.g. Armour Breaker.")]
+        [Tooltip("The item's name as players read it in the shop and on the HUD, e.g. Shield Breaker.")]
         [SerializeField] private string displayName = "";
         public string DisplayName => displayName;
 
@@ -29,13 +29,15 @@ namespace Overpower.Data
         [SerializeField] private Sprite icon;
         public Sprite Icon => icon;
 
-        [Tooltip("What the item gives at level 1, 2 and 3 while the window is open. A share for every percent (0.3 = +30%, 30% slower, 30% " +
-                 "shorter...), health points for Plating.")]
+        [Tooltip("What the item gives at level 1 and 2 while the window is open. A share for every percent (0.3 = +30%, 30% slower, 30% " +
+                 "shorter...), health points for Extra Plating. Level 3 gives level 2's number in the window (it is no stronger there) and adds " +
+                 "a small part of level 1's number all the time (Item Catalogue > Permanent Share), so the third number is not used: keep it " +
+                 "equal to the second.")]
         [SerializeField] private float[] levelValues = { 0f, 0f, 0f };
         public IReadOnlyList<float> LevelValues => levelValues;
 
-        [Tooltip("Seconds the item's effect lasts, for the items that have one: Third Strike's and Chill Rounds' slow, Wound's healing cut, " +
-                 "Clean Vent's faster firing, the seconds Delay spreads stored damage over. Ignored by the others.")]
+        [Tooltip("Seconds the item's effect lasts, for the items that have one: Third Strike's and Chill Rounds' slow, Deep Wounds' healing cut, " +
+                 "Clean Vent's faster firing, the seconds Pain Inhibitors spreads stored damage over. Ignored by the others.")]
         [SerializeField, Min(0f)] private float seconds;
         public float Seconds => seconds;
 
@@ -47,7 +49,8 @@ namespace Overpower.Data
         [SerializeField, TextArea] private string description = "";
         public string Description => description;
 
-        [Tooltip("One short line per level (1, 2, 3) saying what that level gives, e.g. +30% damage to armour.")]
+        [Tooltip("One short line per level (1, 2, 3) saying what that level gives, e.g. +30% damage to armour. Level 3's line is level 2's " +
+                 "followed by ' in the window; ' and the part it keeps outside it, e.g. +45% damage to armour in the window; +7.5% outside it.")]
         [SerializeField] private string[] levelLines = { "", "", "" };
         public string LevelLine(int level) => levelLines != null && level >= 1 && level <= levelLines.Length ? levelLines[level - 1] : "";
 

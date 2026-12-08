@@ -745,7 +745,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         marks.Clear();
     }
 
-    /// <summary>Plating (an item): the extra health on top of the base, set every frame by PlayerItems on every copy. On the owner a rise adds
+    /// <summary>Extra Plating (an item): the extra health on top of the base, set every frame by PlayerItems on every copy. On the owner a rise adds
     /// the health and a fall takes away only what is above the new top (ItemRules.HealthAfterPlatingChange), so it never kills.</summary>
     public void SetPlatingBonus(float bonus)
     {
@@ -766,7 +766,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         UpdateOverheadBar();
     }
 
-    /// <summary>Delay (an item): one payment of stored damage, through the funnel like a burn, credited to whoever dealt it. Owner only.</summary>
+    /// <summary>Pain Inhibitors (an item): one payment of stored damage, through the funnel like a burn, credited to whoever dealt it. Owner only.</summary>
     public void ApplyDelayedDamage(float amount, int sourceActor, int sourceTeam)
     {
         payingDelayed = true;

@@ -7,7 +7,7 @@ using Overpower.Data;
 namespace Overpower.UI
 {
     /// <summary>
-    /// The OverPower key on the local HUD (card C1): an X slot beside the ability slots that fills back up over the cooldown, glows and empties
+    /// The OverPower key on the local HUD (card C1): a smaller X slot beside the ability slots (UiTheme > Over Power Key Slot Scale) that fills back up over the cooldown, glows and empties
     /// over the window, with a pip per carried item; and a rim round the whole screen while the window is open, breathing, then flashing in
     /// the end warning. Only in the kit version with items (PlayerItems.ItemsOn).
     /// </summary>
@@ -28,15 +28,17 @@ namespace Overpower.UI
             if (catalogue == null)
                 return;
 
-            // Beside the row, not in it: the row's width is the bars' width (its tooltips keep the two equal), so the X slot hangs off its right.
+            // Beside the row, not in it: the row's width is the bars' width (its tooltips keep the two equal), so the X slot hangs off its right,
+            // smaller than the ability slots and centred on the row.
             keySlotUi = BuildSlot(slotsRow, "X", withCooldown: true, isUltimate: true);
             RectTransform slotRt = keySlotUi.icon.transform.parent.parent.parent as RectTransform;
             LayoutElement le = slotRt.GetComponent<LayoutElement>();
             le.ignoreLayout = true;
-            slotRt.anchorMin = slotRt.anchorMax = new Vector2(1f, 1f);
-            slotRt.pivot = new Vector2(0f, 1f);
+            slotRt.anchorMin = slotRt.anchorMax = new Vector2(1f, 0.5f);
+            slotRt.pivot = new Vector2(0f, 0.5f);
             slotRt.anchoredPosition = new Vector2(theme.hudSlotSpacing * 2f, 0f);
             slotRt.sizeDelta = new Vector2(theme.slotWidth, theme.slotIconBoxHeight + theme.slotCooldownAreaHeight);
+            slotRt.localScale = new Vector3(theme.overPowerKeySlotScale, theme.overPowerKeySlotScale, 1f);
             ApplyIconOrFallback(keySlotUi, catalogue.KeyIcon, "OverPower");
             keySlotUi.ultimateChargeFill.color = catalogue.RimColour;
 

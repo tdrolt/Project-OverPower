@@ -8,7 +8,7 @@ namespace Overpower.Combat
     /// Order, fixed and tested:
     ///   1. multiply by (1 + vulnerability)
     ///   2. multiply by (1 - reduction)
-    ///   3. armor absorbs what it can, unless the hit ignores armor (the attacker's Armour Breaker multiplies what meets it)
+    ///   3. armor absorbs what it can, unless the hit ignores armor (the attacker's Shield Breaker multiplies what meets it)
     ///   4. the remainder comes off health, clamped so overkill is not reported
     /// </summary>
     public static class DamageResolver
@@ -21,7 +21,7 @@ namespace Overpower.Combat
                         * (1f + Mathf.Max(0f, vulnerability))
                         * (1f - Mathf.Clamp01(reduction));
 
-            // Armour Breaker: only the part of the hit that meets the armour is multiplied; what the armour cannot hold lands on health at
+            // Shield Breaker: only the part of the hit that meets the armour is multiplied; what the armour cannot hold lands on health at
             // the hit's plain size.
             float absorbed = 0f;
             if (!ignoresArmor && armor > 0f)

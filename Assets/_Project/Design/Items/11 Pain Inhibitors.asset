@@ -10,16 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
-  m_Name: 11 Delay
+  m_Name: 11 Pain Inhibitors
   m_EditorClassIdentifier: 
   effect: 11
-  displayName: Delay
+  displayName: Pain Inhibitors
   band: 1
   icon: {fileID: 21300000, guid: c5f4463914db4c09a764c83805830f1a, type: 3}
   levelValues:
   - 0.3
   - 0.4
-  - 0.5
+  - 0.4
   seconds: 4
   everyHits: 3
   description: Part of every hit you take is held back and reaches you over the next
@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 30% of damage taken arrives over 4 s
   - 40% of damage taken arrives over 4 s
-  - 50% of damage taken arrives over 4 s
+  - 40% of damage taken arrives over 4 s in the window; 7.5% outside it

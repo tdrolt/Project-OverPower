@@ -19,11 +19,11 @@ MonoBehaviour:
   levelValues:
   - 0.1
   - 0.15
-  - 0.2
+  - 0.15
   seconds: 0
   everyHits: 3
   description: Your weapon hits harder (not your abilities or ultimate).
   levelLines:
   - +10% weapon damage
   - +15% weapon damage
-  - +20% weapon damage
+  - +15% weapon damage in the window; +2.5% outside it

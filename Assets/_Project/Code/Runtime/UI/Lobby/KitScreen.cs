@@ -15,14 +15,14 @@ namespace Overpower.UI
     /// <summary>
     /// The kit screen (card B0): one card per kit with its name, role, picture and the four abilities in one line each. Opens by itself
     /// on the warm-up's first frame, when the host starts the match (the pick countdown shows here, its last seconds tick) and for a
-    /// late joiner without a kit; between those a button under the warm-up bar reopens it. A kit a teammate holds is greyed with their
+    /// late joiner without a kit; between those a button in the bottom-right corner, just above the shop corner, reopens it. A kit a teammate holds is greyed with their
     /// name; a kit not built yet is greyed as coming. Clicks go through KitClaims (a room check-and-set); PlayerLoadout equips the kit
     /// on the echo. It also runs the default pick (KitRules.AutoPickDue) and, on the master, frees claims of players who left.
     /// Scene-level like the warm-up bar (a spectator seat never sees it), built in code from UiTheme (LobbyUiKit).
     /// </summary>
     public sealed class KitScreen : MonoBehaviour
     {
-        /// <summary>With the shop: above the HUD. It never covers the warm-up bar (it starts below it), so End warm-up stays clickable.</summary>
+        /// <summary>With the shop: above the HUD. It never covers the bottom-right column (FitToCanvas keeps clear of it), so End warm-up stays clickable.</summary>
         public const int SortingOrder = UiLayers.Shop;
 
         private const float RefreshSeconds = 0.1f;
@@ -163,13 +163,15 @@ namespace Overpower.UI
             LobbyUiKit.Size(gridGo, columns * theme.kitScreenCardSize.x + (columns - 1) * theme.kitScreenCardGap);
             panel.SetActive(false);
 
-            chipButton = kit.MakeButton(transform, "Kit Button", theme.kitScreenChipNoneText, kit.Display, theme.warmupBarButtonTextSize * 0.8f,
+            chipButton = kit.MakeButton(transform, "Kit Button", theme.kitScreenChipNoneText, kit.Display, theme.kitScreenChipTextSize,
                 theme.lobbyOffWhiteColor, theme.lobbyPurpleColor, theme.lobbyCornerRadius, theme.lobbyPurpleColor, 0f);
             chip = chipButton.Root;
             RectTransform chipRect = chipButton.Rect;
-            chipRect.anchorMin = chipRect.anchorMax = chipRect.pivot = new Vector2(0.5f, 1f);
-            chipRect.anchoredPosition = new Vector2(0f, -theme.kitScreenTopOffset);
-            chipRect.sizeDelta = theme.kitScreenChipSize;
+            chipRect.anchorMin = chipRect.anchorMax = chipRect.pivot = new Vector2(1f, 0f);
+            chipButton.Label.enableAutoSizing = true;
+            chipButton.Label.fontSizeMin = theme.kitScreenChipTextSize * 0.6f;
+            chipButton.Label.fontSizeMax = theme.kitScreenChipTextSize;
+            PlaceChip();
             chipButton.Button.onClick.AddListener(Open);
             chip.SetActive(false);
         }
@@ -348,6 +350,7 @@ namespace Overpower.UI
             else
             {
                 chipButton.Label.text = hasKit ? Format(theme.kitScreenChipFormat, held.DisplayName) : theme.kitScreenChipNoneText;
+                PlaceChip();
             }
         }
 
@@ -412,16 +415,27 @@ namespace Overpower.UI
             timerLabel.rectTransform.localScale = new Vector3(scale, scale, 1f);
         }
 
-        /// <summary>Scales the panel down evenly when the window is narrower or shorter than it (4:3, a small window), never up.</summary>
+        /// <summary>Scales the panel down evenly when the window is shorter than it or too narrow to leave the bottom-right column free, never up.</summary>
         private void FitToCanvas()
         {
             RectTransform own = (RectTransform)transform;
             RectTransform rect = (RectTransform)panel.transform;
             float width = rect.rect.width, height = rect.rect.height;
             if (width <= 0f || height <= 0f) return;
-            float scale = Mathf.Min(1f, own.rect.width / width, Mathf.Max(0.1f, own.rect.height - theme.kitScreenTopOffset) / height);
+            float roomAcross = ShopCornerRules.WidthBesideColumn(own.rect.width, theme.ShopCornerRightInset(), theme.ShopCornerWidth(), theme.cornerColumnGap);
+            float scale = Mathf.Min(1f, Mathf.Max(0.1f, roomAcross) / width, Mathf.Max(0.1f, own.rect.height - theme.kitScreenTopOffset) / height);
             if (!Mathf.Approximately(rect.localScale.x, scale))
                 rect.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        /// <summary>The kit button stands just above the shop corner, as wide as it (the bottom of the corner column).</summary>
+        private void PlaceChip()
+        {
+            RectTransform chipRect = chipButton.Rect;
+            Vector2 at = new Vector2(-theme.ShopCornerRightInset(), ShopCornerRules.StackBottom(theme.ShopCornerTop(), theme.cornerColumnGap, 0f, false));
+            Vector2 size = new Vector2(theme.ShopCornerWidth(), theme.kitScreenChipHeight);
+            if (chipRect.anchoredPosition != at) chipRect.anchoredPosition = at;
+            if (chipRect.sizeDelta != size) chipRect.sizeDelta = size;
         }
 
         private void Show(bool panelOn, bool chipOn)

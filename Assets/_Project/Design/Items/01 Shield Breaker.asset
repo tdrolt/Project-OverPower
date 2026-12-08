@@ -10,21 +10,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
-  m_Name: 13 Plating
+  m_Name: 01 Shield Breaker
   m_EditorClassIdentifier: 
-  effect: 13
-  displayName: Plating
-  band: 1
-  icon: {fileID: 21300000, guid: 727d9d6ebd314fde94f439d22a44eb37, type: 3}
+  effect: 1
+  displayName: Shield Breaker
+  band: 0
+  icon: {fileID: 21300000, guid: 644617d991f54bbf8a30937d26deffcb, type: 3}
   levelValues:
-  - 25
-  - 40
-  - 55
+  - 0.3
+  - 0.45
+  - 0.45
   seconds: 0
   everyHits: 3
-  description: Extra health for the window. Damage takes it first; what is left goes
-    when the window ends, and that never kills you.
+  description: 'Your hits tear through armour: every point of damage that lands on
+    an enemy''s armour counts for more.'
   levelLines:
-  - +25 health
-  - +40 health
-  - +55 health
+  - +30% damage to armour
+  - +45% damage to armour
+  - +45% damage to armour in the window; +7.5% outside it

@@ -18,7 +18,6 @@ namespace Overpower.Tests
         {
             Assert.AreEqual(0.3f, ItemRules.Value(Levels, 1, true, 0.25f), 1e-6f);
             Assert.AreEqual(0.45f, ItemRules.Value(Levels, 2, true, 0.25f), 1e-6f);
-            Assert.AreEqual(0.6f, ItemRules.Value(Levels, 3, true, 0.25f), 1e-6f);
             Assert.AreEqual(0f, ItemRules.Value(Levels, 1, false, 0.25f), 1e-6f);
             Assert.AreEqual(0f, ItemRules.Value(Levels, 2, false, 0.25f), 1e-6f);
             Assert.AreEqual(0f, ItemRules.Value(Levels, 0, true, 0.25f), 1e-6f, "not carried");
@@ -32,9 +31,24 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void ALevelPastTheTableUsesTheLastNumber()
+        public void LevelThreeInsideTheWindowGivesLevelTwosNumber()
         {
-            Assert.AreEqual(0.6f, ItemRules.Value(Levels, 5, true, 0.25f), 1e-6f);
+            Assert.AreEqual(0.45f, ItemRules.Value(Levels, 3, true, 0.25f), 1e-6f, "level 3 is no stronger than level 2 in the window");
+            Assert.AreEqual(ItemRules.Value(Levels, 2, true, 0.25f), ItemRules.Value(Levels, 3, true, 0.25f), 1e-6f);
+        }
+
+        [Test]
+        public void LevelThreesOnlyGainIsTheSmallPermanentPartOutsideTheWindow()
+        {
+            Assert.AreEqual(0f, ItemRules.Value(Levels, 2, false, 0.25f), 1e-6f);
+            Assert.AreEqual(0.075f, ItemRules.Value(Levels, 3, false, 0.25f), 1e-6f, "a quarter of level 1's number, not of level 3's");
+        }
+
+        [Test]
+        public void ALevelPastTheTableCountsAsTheTopLevel()
+        {
+            Assert.AreEqual(0.45f, ItemRules.Value(Levels, 5, true, 0.25f), 1e-6f);
+            Assert.AreEqual(0.3f, ItemRules.Value(new[] { 0.3f }, 3, true, 0.25f), 1e-6f, "a short table uses its last number");
             Assert.AreEqual(0f, ItemRules.Value(null, 2, true, 0.25f), 1e-6f);
         }
 
@@ -93,6 +107,23 @@ namespace Overpower.Tests
             carry.Buy(3, 2);
             Assert.AreEqual(ItemBuy.SlotsFull, carry.Check(5, 2));
             Assert.AreEqual(ItemBuy.NextLevel, carry.Check(3, 2));
+        }
+
+        [Test]
+        public void ACarriedItemTheCatalogueNoLongerHasIsLeftOut()
+        {
+            var old = new ItemLoadout();
+            old.Buy(8, 3); old.Buy(1, 3); old.Buy(1, 3); old.Buy(6, 3);
+            var copy = new ItemLoadout();
+            copy.DecodeKnown(old.Encode(), id => id != 8 && id != 6);
+            Assert.AreEqual(1, copy.Count);
+            Assert.AreEqual(1, copy.IdAt(0));
+            Assert.AreEqual(2, copy.LevelOf(1));
+            Assert.AreEqual(0, copy.LevelOf(8));
+            Assert.AreEqual(ItemBuy.NewItem, copy.Check(3, 3), "the slots a removed item held are free again");
+
+            copy.DecodeKnown(old.Encode(), null);
+            Assert.AreEqual(3, copy.Count, "no filter keeps everything");
         }
 
         [Test]

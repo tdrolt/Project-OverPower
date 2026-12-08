@@ -13,7 +13,8 @@ namespace Overpower.Data
     public sealed class ItemCatalogue : ScriptableObject
     {
         [Header("Items")]
-        [Tooltip("Every item, in the order the shop shows them.")]
+        [Tooltip("Every item the shop sells, in the order it shows them. An item left out is not sold and does nothing even if an old " +
+                 "carry still names it; its asset stays in Design/Items so it can come back.")]
         [SerializeField] private List<ItemDefinition> items = new List<ItemDefinition>();
         public IReadOnlyList<ItemDefinition> Items => items;
 
@@ -28,7 +29,7 @@ namespace Overpower.Data
         public IReadOnlyList<int> PricesFor(ItemBand band) => band == ItemBand.Heavy ? heavyPrices : lightPrices;
 
         [Tooltip("Level 3 also keeps this share of the level-1 number working all the time, outside the window: 0.25 = a quarter " +
-                 "(Armour Breaker: +7.5% damage to armour all match). 0 = items only ever work in the window.")]
+                 "(Shield Breaker: +7.5% damage to armour all match). In the window level 3 gives level 2's number. 0 = items only ever work in the window.")]
         [SerializeField, Range(0f, 1f)] private float permanentShare = 0.25f;
         public float PermanentShare => permanentShare;
 

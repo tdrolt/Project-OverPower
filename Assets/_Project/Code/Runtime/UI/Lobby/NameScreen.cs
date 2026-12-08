@@ -94,6 +94,7 @@ namespace Overpower.UI
             room = LobbyRoomPanel.Create(canvas.transform, kit, roomManager);
             warmupBar = WarmupBar.Create(canvas.transform, kit);
             kitScreen = KitScreen.Create(canvas.transform, kit);
+            warmupBar.StackAbove(kitScreen);
             modeInfo = ModeInfoPanel.Create(canvas.transform, kit);
             howToPlay = HowToPlayPanel.Create(canvas.transform, kit);
 

@@ -12,8 +12,8 @@ using Hashtable = ExitGames.Client.Photon.Hashtable;
 /// <summary>
 /// The items a player carries and the OverPower key (X) that switches them on (cards C1, C2). The owner buys, presses X, runs the window and
 /// cooldown, and pushes each item's number into the system that already computes it (speed, fire rate, damage, heat, ultimate charge, status
-/// length); the carry and the window's end go out as Player Properties (ItemProperties). Every copy reads them back for the aura and Plating's
-/// health bar, and a victim's own client reads its attacker's properties to apply Armour Breaker, Third Strike, Chill Rounds and Wound to its
+/// length); the carry and the window's end go out as Player Properties (ItemProperties). Every copy reads them back for the aura and Extra Plating's
+/// health bar, and a victim's own client reads its attacker's properties to apply Shield Breaker, Third Strike, Chill Rounds and Deep Wounds to its
 /// own hit. Off entirely when GameplayConfig has no item catalogue.
 /// </summary>
 public class PlayerItems : MonoBehaviourPun
@@ -48,6 +48,7 @@ public class PlayerItems : MonoBehaviourPun
     private readonly List<DelayedDue> due = new List<DelayedDue>();
 
     private static readonly ItemLoadout attackerScratch = new ItemLoadout();
+    private System.Func<int, bool> isSold;
 
     public ItemCatalogue Catalogue => gameplayConfig != null ? gameplayConfig.Items : null;
 
@@ -92,7 +93,7 @@ public class PlayerItems : MonoBehaviourPun
         }
     }
 
-    /// <summary>Plating's extra health as every client sees it, for the health bars and the top of health.</summary>
+    /// <summary>Extra Plating's health as every client sees it, for the health bars and the top of health.</summary>
     public float PlatingBonus => Value(ItemEffect.Plating);
 
     /// <summary>Raised on the owner when X opens the window.</summary>
@@ -115,6 +116,7 @@ public class PlayerItems : MonoBehaviourPun
         ultimateCharge = GetComponent<UltimateCharge>();
         abilityRunner = GetComponent<AbilityRunner>();
         input = GetComponent<PlayerInputRouter>();
+        isSold = IsSold;
 
         ItemCatalogue catalogue = Catalogue;
         key = new OverPowerKeyState(catalogue != null ? catalogue.WindowSeconds : 0f, catalogue != null ? catalogue.CooldownSeconds : 0f);
@@ -143,9 +145,9 @@ public class PlayerItems : MonoBehaviourPun
         feed = CombatFeed.For(photonView.OwnerActorNr);
         feed.Takedown += HandleTakedown;
 
-        // A rejoiner keeps what the room kept; anyone else starts with nothing.
+        // A rejoiner keeps what the room kept (less any item since taken out of the shop); anyone else starts with nothing.
         if (photonView.Owner != null && photonView.Owner.HasRejoined)
-            carry.Decode(ItemProperties.ReadItems(photonView.Owner.CustomProperties[ItemProperties.ItemsKey]));
+            carry.DecodeKnown(ItemProperties.ReadItems(photonView.Owner.CustomProperties[ItemProperties.ItemsKey]), isSold);
         else
             carry.Clear();
         Publish(new Hashtable { { ItemProperties.ItemsKey, carry.Encode() }, { ItemProperties.WindowKey, ItemProperties.NoWindow() } });
@@ -384,7 +386,7 @@ public class PlayerItems : MonoBehaviourPun
         int code = ItemProperties.ReadItems(attacker.CustomProperties[ItemProperties.ItemsKey]);
         if (code == 0)
             return 0f;
-        attackerScratch.Decode(code);
+        attackerScratch.DecodeKnown(code, isSold);
         int level = attackerScratch.LevelOf(item.Id);
         if (level <= 0)
             return 0f;
@@ -393,10 +395,10 @@ public class PlayerItems : MonoBehaviourPun
         return ItemRules.Value(item.LevelValues, level, open, catalogue.PermanentShare);
     }
 
-    /// <summary>Armour Breaker: how much harder this attacker's hit lands on this player's armour.</summary>
+    /// <summary>Shield Breaker: how much harder this attacker's hit lands on this player's armour.</summary>
     public float ArmourMultiplierFrom(Player attacker) => ItemRules.ArmourDamageMultiplier(AttackerValue(attacker, ItemEffect.ArmourBreaker));
 
-    /// <summary>Delay: stores this player's share of a hit to be paid over the item's seconds and returns it (the caller lands the rest now).</summary>
+    /// <summary>Pain Inhibitors: stores this player's share of a hit to be paid over the item's seconds and returns it (the caller lands the rest now).</summary>
     public float StoreDelayed(in DamageInfo info)
     {
         float share = ItemRules.StoredShare(Value(ItemEffect.Delay));
@@ -408,7 +410,7 @@ public class PlayerItems : MonoBehaviourPun
         return stored;
     }
 
-    /// <summary>Third Strike, Chill Rounds and Wound: what the attacker's items put on this player after a hit lands. Owner of the victim.</summary>
+    /// <summary>Third Strike, Chill Rounds and Deep Wounds: what the attacker's items put on this player after a hit lands. Owner of the victim.</summary>
     public void AfterLandedHit(in DamageInfo info, Player attacker)
     {
         if (statusEffects == null || attacker == null)
@@ -444,7 +446,7 @@ public class PlayerItems : MonoBehaviourPun
         return item != null ? item.Seconds : 0f;
     }
 
-    /// <summary>Damage still stored by Delay, for checks.</summary>
+    /// <summary>Damage still stored by Pain Inhibitors, for checks.</summary>
     public float DelayedPending => delayed.Pending;
 
     private void TickDelayed()
@@ -479,6 +481,9 @@ public class PlayerItems : MonoBehaviourPun
         if (code == decodedCode)
             return;
         decodedCode = code;
-        carry.Decode(code);
+        carry.DecodeKnown(code, isSold);
     }
+
+    /// <summary>An item number the catalogue still sells: a carry written before an item left the shop (an old room) skips it.</summary>
+    private bool IsSold(int id) => Catalogue != null && Catalogue.Resolve(id) != null;
 }

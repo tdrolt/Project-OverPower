@@ -86,7 +86,11 @@ namespace Overpower.Combat
         }
 
         /// <summary>Replaces this carry with the one a property holds; a malformed slot (no item, level out of range) is skipped.</summary>
-        public void Decode(int code)
+        public void Decode(int code) => DecodeKnown(code, null);
+
+        /// <summary>Decode that also leaves out every item isKnown refuses (one taken out of the shop since the property was written), so its
+        /// slot is free again. A null isKnown keeps everything.</summary>
+        public void DecodeKnown(int code, System.Func<int, bool> isKnown)
         {
             Clear();
             for (int i = 0; i < Slots; i++)
@@ -94,7 +98,7 @@ namespace Overpower.Combat
                 int slot = (code >> (8 * i)) & 0xFF;
                 int id = slot >> 2;
                 int level = slot & 3;
-                if (id <= 0 || level <= 0 || LevelOf(id) > 0)
+                if (id <= 0 || level <= 0 || LevelOf(id) > 0 || (isKnown != null && !isKnown(id)))
                     continue;
                 ids[Count] = id;
                 levels[Count] = level;

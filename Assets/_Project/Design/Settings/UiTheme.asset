@@ -233,7 +233,6 @@ MonoBehaviour:
   loadoutTabWeaponsText: Weapons
   loadoutTabAbilitiesArmorText: Abilities & Armor
   loadoutTabItemsText: Items
-  loadoutTabArmourText: Armour
   loadoutItemsHeadingText: "Items — they work while X is on; level 3 keeps a little all the time"
   loadoutItemsCarriedHeadingText: Carried (up to 3, cannot be sold)
   loadoutItemEmptySlotText: Empty slot
@@ -246,6 +245,7 @@ MonoBehaviour:
   loadoutItemCardsPerRow: 5
   loadoutItemCardWidth: 312
   loadoutItemCardHeight: 96
+  overPowerKeySlotScale: 0.7
   overPowerKeyOnText: ON
   overPowerKeyNoItemsText: No items
   loadoutTabWidth: 300
@@ -439,7 +439,7 @@ MonoBehaviour:
   minimapCutWallColor: {r: 0.85, g: 0.85, b: 0.85, a: 1}
   minimapCutWallWidth: 3
   matchCountdownText: MATCH STARTS IN {0}
-  warmupTopOffset: 130
+  cornerColumnGap: 10
   matchLiveToastText: The match is live! Zones, credits, loadouts and respawn timers
     are reset.
   matchLiveTwoTeamsToastText: 'Two teams: lose your base and you can''t respawn'
@@ -963,19 +963,18 @@ MonoBehaviour:
   lobbyJoinFailedText: Could not join that lobby.
   warmupBarFill: {r: 0.102, g: 0.11, b: 0.133, a: 0.88}
   warmupBarRadius: 12
-  warmupBarPaddingHost: {x: 36, y: 18}
-  warmupBarPaddingGuest: {x: 42, y: 18}
-  warmupBarGap: 30
-  warmupBarTitleSize: 36
-  warmupBarInfoSize: 21
-  warmupBarButtonHeight: 72
-  warmupBarButtonPadding: 39
-  warmupBarButtonTextSize: 30
+  warmupBarPaddingHost: {x: 21, y: 12}
+  warmupBarPaddingGuest: {x: 21, y: 12}
+  warmupBarGap: 8
+  warmupBarTitleSize: 26
+  warmupBarInfoSize: 16
+  warmupBarButtonHeight: 44
+  warmupBarButtonTextSize: 20
   warmupBarTitleText: WARM-UP
-  warmupBarInfoFormat: "Free shop \xB7 nothing counts \xB7 {0}"
+  warmupBarInfoFormat: "Free shop \xB7 nothing counts\n{0}"
   warmupBarPlayersText: '{0} players'
   warmupBarOnePlayerText: 1 player
-  warmupBarGuestFormat: "Free shop \xB7 nothing counts \xB7 {0} ends the warm-up"
+  warmupBarGuestFormat: "Free shop \xB7 nothing counts\n{0} ends the warm-up"
   warmupBarButtonText: END WARM-UP
   warmupBarBlockedFormat: '{0} has no player'
   warmupBarCountdownInfo: Everything resets when it goes live
@@ -1013,7 +1012,8 @@ MonoBehaviour:
   kitScreenGreyAlpha: 0.4
   kitScreenBorderWidth: 1.5
   kitScreenTickPulse: 1.3
-  kitScreenChipSize: {x: 360, y: 54}
+  kitScreenChipHeight: 44
+  kitScreenChipTextSize: 20
   chatPanelAlpha: 0.38
   chatPanelSize: {x: 630, y: 360}
   chatPanelMargin: {x: 72, y: 54}

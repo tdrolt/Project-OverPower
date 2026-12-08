@@ -964,7 +964,7 @@ namespace Overpower.UI
         /// weapon tree's "visible but reads as unavailable".</summary>
         private void RefreshArmor(ShopContext ctx)
         {
-            if (playerHealth == null || armorConfig == null)
+            if (playerHealth == null || armorConfig == null || absorbPath == null) // the kit version with items draws its armour on the items page
                 return;
 
             int cap = ArmorCapFor(ctx); // Dominion: this round's allowance when it is lower than the shop's own maximum

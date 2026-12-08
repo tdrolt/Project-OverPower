@@ -19,11 +19,11 @@ MonoBehaviour:
   levelValues:
   - 0.15
   - 0.2
-  - 0.25
+  - 0.2
   seconds: 0
   everyHits: 3
   description: Your weapon fires faster (not your abilities or ultimate).
   levelLines:
   - +15% fire rate
   - +20% fire rate
-  - +25% fire rate
+  - +20% fire rate in the window; +3.75% outside it

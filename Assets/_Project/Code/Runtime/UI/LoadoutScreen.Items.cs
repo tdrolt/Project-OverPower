@@ -11,8 +11,10 @@ namespace Overpower.UI
 {
     /// <summary>
     /// The kit version's items page (card C2): the three carried slots, then one card per item showing its level and next price, in the shop's
-    /// card style. A click buys the next level through the usual gate (gold, territory, out of combat in Conquest; a pick left in Dominion);
-    /// PlayerItems applies it and tells everyone. Built and refreshed here; the tabs and pages are on the other partials.
+    /// card style, then the two armour upgrades as cards of the same style with Reset Armor (the kit version has no separate armour page).
+    /// An item click buys the next level through the usual gate (gold, territory, out of combat in Conquest; a pick left in Dominion);
+    /// PlayerItems applies it and tells everyone. An armour click is the armour page's own purchase (gold in Conquest; free within the round's
+    /// allowance in Dominion, no pick spent). Built and refreshed here; the tabs and pages are on the other partials.
     /// </summary>
     public partial class LoadoutScreen
     {
@@ -21,6 +23,10 @@ namespace Overpower.UI
         private Image itemsTabImage;
         private TextMeshProUGUI itemPicksLabel;
         private int lastKnownItemsCode = int.MinValue;
+        private bool armourOnItemsPage;
+        private ItemCardUi absorbCard;
+        private ItemCardUi rechargeCard;
+        private TextMeshProUGUI armourLimitLabel;
 
         private sealed class ItemCardUi
         {
@@ -105,6 +111,53 @@ namespace Overpower.UI
             foreach (ItemDefinition item in catalogue.Items)
                 if (item != null)
                     itemCards[item.Id] = BuildItemCard(grid.transform, item);
+
+            if (!armourOnItemsPage)
+                return;
+
+            GameObject armourGap = new GameObject("Armour Gap", typeof(RectTransform));
+            armourGap.transform.SetParent(block, false);
+            LayoutElement armourGapLe = armourGap.AddComponent<LayoutElement>();
+            armourGapLe.preferredHeight = armourGapLe.minHeight = theme.loadoutSectionGap * 0.5f;
+
+            GameObject armourHeader = new GameObject("Armour Header", typeof(RectTransform));
+            armourHeader.transform.SetParent(block, false);
+            HorizontalLayoutGroup armourHeaderLayout = armourHeader.AddComponent<HorizontalLayoutGroup>();
+            armourHeaderLayout.childControlWidth = armourHeaderLayout.childControlHeight = true;
+            armourHeaderLayout.childForceExpandWidth = armourHeaderLayout.childForceExpandHeight = false;
+            AddSectionHeader(armourHeader.transform, theme.loadoutArmorHeadingText);
+            armourLimitLabel = AddLabel(armourHeader.transform, "", theme.smallTextSize, FontStyles.Bold);
+            armourLimitLabel.alignment = TextAlignmentOptions.MidlineRight;
+            armourLimitLabel.color = theme.goldTextColor;
+            armourLimitLabel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            GameObject armourRow = new GameObject("Armour Cards", typeof(RectTransform));
+            armourRow.transform.SetParent(block, false);
+            HorizontalLayoutGroup armourLayout = armourRow.AddComponent<HorizontalLayoutGroup>();
+            armourLayout.spacing = theme.loadoutNodeSpacing;
+            armourLayout.childAlignment = TextAnchor.MiddleLeft;
+            armourLayout.childControlWidth = armourLayout.childControlHeight = true;
+            armourLayout.childForceExpandWidth = armourLayout.childForceExpandHeight = false;
+            int absorbSteps = armorConfig != null ? Mathf.Max(0, armorConfig.AbsorbLevelCount - 1) : 0;
+            int rechargeSteps = armorConfig != null ? Mathf.Max(0, armorConfig.RechargeLevelCount - 1) : 0;
+            absorbCard = BuildCard(armourRow.transform, "Armour Card Absorb", theme.loadoutArmorAbsorbIcon, theme.loadoutArmorAbsorbTipName, absorbSteps,
+                OnAbsorbClicked, "armor:absorb", () => ArmorPopUpText(true));
+            rechargeCard = BuildCard(armourRow.transform, "Armour Card Recharge", theme.loadoutArmorRechargeIcon, theme.loadoutArmorRechargeTipName, rechargeSteps,
+                OnRechargeClicked, "armor:recharge", () => ArmorPopUpText(false));
+            foreach (ItemCardUi card in new[] { absorbCard, rechargeCard })
+            {
+                LayoutElement cardLe = card.outer.gameObject.AddComponent<LayoutElement>();
+                cardLe.preferredWidth = cardLe.minWidth = theme.loadoutItemCardWidth;
+                cardLe.preferredHeight = cardLe.minHeight = theme.loadoutItemCardHeight;
+            }
+            GameObject armourSpacer = new GameObject("Armour Spacer", typeof(RectTransform));
+            armourSpacer.transform.SetParent(armourRow.transform, false);
+            armourSpacer.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            Button resetArmorButton = AddButton(armourRow.transform, "Reset Armor", OnResetArmorClicked, theme.loadoutSmallButtonWidth, theme.loadoutSmallButtonHeight);
+            resetArmorLabel = resetArmorButton.GetComponentInChildren<TextMeshProUGUI>();
+            resetArmorImage = resetArmorButton.GetComponent<Image>();
+            LayoutElement rowLe = armourRow.AddComponent<LayoutElement>();
+            rowLe.preferredWidth = rowWidth;
         }
 
         private CarriedSlotUi BuildCarriedSlot(Transform parent, int index)
@@ -124,11 +177,19 @@ namespace Overpower.UI
             return new CarriedSlotUi { inner = inner, icon = icon, label = label };
         }
 
-        /// <summary>One item card, the ability card's recipe (border, fill, picture, text) with the three level steps of the armour paths along
-        /// its right edge.</summary>
         private ItemCardUi BuildItemCard(Transform parent, ItemDefinition item)
         {
-            GameObject go = new GameObject($"Item Card {item.Id}", typeof(RectTransform));
+            int id = item.Id;
+            return BuildCard(parent, $"Item Card {id}", item.Icon, item.DisplayName, ItemRules.MaxLevel, () => OnItemCardClicked(id), "i:" + id,
+                () => ItemPopUpText(id));
+        }
+
+        /// <summary>One card of the items page (an item or an armour path), the ability card's recipe (border, fill, picture, text) with one
+        /// diamond per level along its right edge, level 1 at the bottom.</summary>
+        private ItemCardUi BuildCard(Transform parent, string objectName, Sprite sprite, string title, int steps, UnityEngine.Events.UnityAction onClick,
+            string popUpKey, System.Func<string> popUpText)
+        {
+            GameObject go = new GameObject(objectName, typeof(RectTransform));
             go.transform.SetParent(parent, false);
 
             Image outer = go.AddComponent<Image>();
@@ -151,23 +212,23 @@ namespace Overpower.UI
             Image inner = innerGo.AddComponent<Image>();
             inner.raycastTarget = false;
 
-            Image icon = AddCardIcon(innerGo.transform, item.Icon, theme.loadoutCardIconSize);
-            TextMeshProUGUI label = AddLabel(innerGo.transform, item.DisplayName, theme.bodyTextSize, FontStyles.Normal);
+            Image icon = AddCardIcon(innerGo.transform, sprite, theme.loadoutCardIconSize);
+            TextMeshProUGUI label = AddLabel(innerGo.transform, title, theme.bodyTextSize, FontStyles.Normal);
             label.alignment = TextAlignmentOptions.MidlineLeft;
             PlaceCardLabel(label, icon, theme.loadoutCardIconSize);
             // Room on the right for the steps.
             label.rectTransform.offsetMax = new Vector2(-(theme.loadoutArmorStepSize * 1.6f + theme.loadoutCardIconGap), 0f);
 
-            var rings = new Image[ItemRules.MaxLevel];
-            var fills = new Image[ItemRules.MaxLevel];
+            var rings = new Image[steps];
+            var fills = new Image[steps];
             float fillSide = Mathf.Max(0f, theme.loadoutArmorStepSize - 2f * theme.loadoutArmorStepLineWidth);
             float innerWidth = theme.loadoutItemCardWidth - 2f * b;
             float x = innerWidth - theme.loadoutCardIconGap - theme.loadoutArmorStepSize * 0.75f;
-            float spacing = (theme.loadoutItemCardHeight - 2f * b) / (ItemRules.MaxLevel + 1);
-            for (int i = 0; i < ItemRules.MaxLevel; i++)
+            float spacing = (theme.loadoutItemCardHeight - 2f * b) / (steps + 1);
+            for (int i = 0; i < steps; i++)
             {
-                // Level 1 at the bottom, level 3 at the top: the steps climb as the item does.
-                float y = (i - (ItemRules.MaxLevel - 1) * 0.5f) * spacing;
+                // Level 1 at the bottom, the top level at the top: the steps climb as the card does.
+                float y = (i - (steps - 1) * 0.5f) * spacing;
                 Image ring = AddPathImage(innerGo.transform, "Step " + (i + 1), x, y, Vector2.one * theme.loadoutArmorStepSize, 45f);
                 Image fill = AddPathImage(ring.transform, "Fill", 0f, 0f, Vector2.one * fillSide, 0f);
                 fill.rectTransform.anchorMin = fill.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
@@ -175,9 +236,8 @@ namespace Overpower.UI
                 fills[i] = fill;
             }
 
-            int id = item.Id;
-            button.onClick.AddListener(() => OnItemCardClicked(id));
-            AddPopUp(go, "i:" + id, () => ItemPopUpText(id));
+            button.onClick.AddListener(onClick);
+            AddPopUp(go, popUpKey, popUpText);
 
             return new ItemCardUi { outer = outer, inner = inner, icon = icon, label = label, stepRings = rings, stepFills = fills };
         }
@@ -291,6 +351,44 @@ namespace Overpower.UI
                 }
             }
             lastKnownItemsCode = carry.Encode();
+            RefreshItemsArmour(ctx, ArmorCapFor(ctx));
+        }
+
+        /// <summary>The armour cards: the same rule, price and Dominion allowance as the armour page (ArmorUpgradePath), drawn as item cards.</summary>
+        private void RefreshItemsArmour(ShopContext ctx, int cap)
+        {
+            if (absorbCard == null || playerHealth == null || armorConfig == null)
+                return;
+            var path = new ArmorUpgradePath(armorConfig, playerHealth.AbsorbLevel, playerHealth.RechargeLevel, cap);
+            int price = armorConfig.CostFor(playerHealth.AbsorbLevel + playerHealth.RechargeLevel);
+            PurchaseBlock block = ctx.Check(price);
+            string limit = ArmorLimitLabel.Text(path.TotalUpgrades, cap, theme.loadoutArmorUpgradeFormat,
+                cap < armorConfig.MaxArmorUpgrades ? theme.loadoutArmorRoundMaxFormat : theme.loadoutArmorMaxFormat);
+            armourLimitLabel.text = limit;
+            int upgradesLeft = path.UpgradeLimit - path.TotalUpgrades;
+            StyleArmourCard(absorbCard, theme.loadoutArmorAbsorbTipName, path.AbsorbLevel, armorConfig.AbsorbLevelCount - 1, path.CanUpgradeAbsorb,
+                block, price, ctx, path.TotalUpgrades, cap, limit, upgradesLeft);
+            StyleArmourCard(rechargeCard, theme.loadoutArmorRechargeTipName, path.RechargeLevel, armorConfig.RechargeLevelCount - 1, path.CanUpgradeRecharge,
+                block, price, ctx, path.TotalUpgrades, cap, limit, upgradesLeft);
+        }
+
+        private void StyleArmourCard(ItemCardUi ui, string title, int level, int topLevel, bool canUpgrade, PurchaseBlock block, int price, ShopContext ctx,
+            int bought, int cap, string limit, int upgradesLeft)
+        {
+            bool refused = canUpgrade && block != PurchaseBlock.None;
+            string levelLine = string.Format(CultureInfo.InvariantCulture, theme.loadoutItemLevelFormat, level, topLevel);
+            string status = canUpgrade ? ctx.PriceLine(price, block) : ArmorRowFull(bought, cap, limit);
+            ui.label.text = $"{title}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {status}</size>";
+            ui.outer.color = level > 0 ? theme.highlightColor : Color.clear;
+            ui.inner.color = refused ? theme.loadoutShopBlockedColor : theme.loadoutSelectableColor;
+            ui.label.color = refused ? theme.mutedTextColor : theme.textColor;
+            ui.icon.color = ShopItemLook.IconTint(refused, theme);
+            ArmorStep[] steps = ArmorPathSteps.For(level, topLevel, upgradesLeft);
+            for (int i = 0; i < ui.stepRings.Length && i + 1 < steps.Length; i++)
+            {
+                ui.stepRings[i].color = ArmorPathSteps.Border(steps[i + 1], theme);
+                ui.stepFills[i].color = ArmorPathSteps.Fill(steps[i + 1], theme);
+            }
         }
 
         /// <summary>The card's pop-up: what the item does, each level's number with the one carried marked, and the next price.</summary>

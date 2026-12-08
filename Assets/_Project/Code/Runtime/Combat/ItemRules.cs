@@ -20,14 +20,17 @@ namespace Overpower.Combat
     {
         public const int MaxLevel = 3;
 
-        /// <summary>An item's number right now: its level's number while the window is open; outside it nothing, except that level 3 keeps
-        /// permanentShare of the level-1 number all the time.</summary>
+        /// <summary>The highest level with its own number in the window: level 3 is no stronger than level 2 there.</summary>
+        public const int TopWindowLevel = 2;
+
+        /// <summary>An item's number right now: its level's number while the window is open (level 3 = level 2's); outside it nothing, except
+        /// that level 3 keeps permanentShare of the level-1 number all the time.</summary>
         public static float Value(IReadOnlyList<float> levelValues, int level, bool windowOpen, float permanentShare)
         {
             if (levelValues == null || levelValues.Count == 0 || level <= 0)
                 return 0f;
             if (windowOpen)
-                return levelValues[Mathf.Min(level, levelValues.Count) - 1];
+                return levelValues[Mathf.Min(level, TopWindowLevel, levelValues.Count) - 1];
             return level >= MaxLevel ? levelValues[0] * Mathf.Max(0f, permanentShare) : 0f;
         }
 

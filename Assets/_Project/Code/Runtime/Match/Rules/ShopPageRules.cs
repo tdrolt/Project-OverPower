@@ -21,18 +21,20 @@ namespace Overpower.Match
         }
     }
 
-    /// <summary>The page the shop shows for the one asked for: the old game has the weapons and abilities pages, the kit version items and
-    /// armour (the armour sits on the abilities page with the ability cards hidden); a kit version without items has the armour page alone.</summary>
+    /// <summary>The page the shop shows for the one asked for: the old game has the weapons and abilities pages; the kit version with items
+    /// has the items page alone, the armour on it; a kit version without items has the armour page alone (the abilities page with the ability
+    /// cards hidden).</summary>
     public static class ShopPageChoice
     {
         public static ShopPage For(ShopPage wanted, bool sellsGunsAndAbilities, bool sellsItems)
         {
             if (sellsGunsAndAbilities)
                 return wanted == ShopPage.Items ? ShopPage.Weapons : wanted;
-            if (sellsItems)
-                return wanted == ShopPage.Weapons ? ShopPage.Items : wanted;
-            return ShopPage.AbilitiesAndArmor;
+            return ArmourOnItemsPage(sellsGunsAndAbilities, sellsItems) ? ShopPage.Items : ShopPage.AbilitiesAndArmor;
         }
+
+        /// <summary>The armour upgrades are sold on the items page (no separate armour tab): the kit version with items.</summary>
+        public static bool ArmourOnItemsPage(bool sellsGunsAndAbilities, bool sellsItems) => !sellsGunsAndAbilities && sellsItems;
     }
 
     /// <summary>Where the hover pop-up's top-left corner goes, in canvas units (origin in the middle of the

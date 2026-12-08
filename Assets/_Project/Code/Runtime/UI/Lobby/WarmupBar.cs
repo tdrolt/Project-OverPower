@@ -8,8 +8,9 @@ using UnityEngine.UI;
 namespace Overpower.UI
 {
     /// <summary>
-    /// The warm-up bar (board 4): at the top of the arena while the lobby is in its warm-up. "WARM-UP" and "Free shop · nothing counts ·
-    /// N players", and for the host an END WARM-UP button (greyed, with the team that has nobody, while a team of the mode has no player present);
+    /// The warm-up box (board 4): a small box in the bottom-right corner while the lobby is in its warm-up, stacked above the shop corner and
+    /// the kit button (ShopCornerRules.StackBottom). "WARM-UP" and "Free shop · nothing counts · N players", and for the host an END WARM-UP
+    /// button (greyed, with the team that has nobody, while a team of the mode has no player present);
     /// everyone else reads "&lt;host&gt; ends the warm-up". During the countdown it reads "MATCH STARTS IN 3" in yellow with "Everything resets when it
     /// goes live"; once the match is live, or before Start game, it is not there. It is not part of a player's body, so a spectator seat (and a
     /// host on one) has it too. What it says comes from MatchStartRules.WarmupMessageFor; the button calls MatchDirector.HostStartMatch.
@@ -23,7 +24,9 @@ namespace Overpower.UI
         private LobbyUiKit kit;
         private UiTheme theme;
         private GameObject bar;
-        private HorizontalLayoutGroup row;
+        private RectTransform barRect;
+        private KitScreen kitButtonBelow;
+        private VerticalLayoutGroup row;
         private TextMeshProUGUI titleLabel, infoLabel, reasonLabel;
         private LobbyButton endButton;
         private VerticalLayoutGroup textColumn;
@@ -63,6 +66,9 @@ namespace Overpower.UI
             return panel;
         }
 
+        /// <summary>The kit screen whose button sits under this box: while that button shows, the box stands above it.</summary>
+        public void StackAbove(KitScreen kits) => kitButtonBelow = kits;
+
         /// <summary>Presses End warm-up the way a click does. False when the button is not there or greyed.</summary>
         public bool PressEnd()
         {
@@ -75,35 +81,47 @@ namespace Overpower.UI
         {
             LobbyBox box = kit.Box(transform, "Bar", theme.warmupBarFill, theme.warmupBarRadius, Color.clear, 0f);
             bar = box.Outer.gameObject;
-            box.Fill.raycastTarget = false; // only the button takes the mouse: the bar must not turn a shot into a click on nothing
-            RectTransform rect = box.Outer;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 1f);
-            rect.anchoredPosition = new Vector2(0f, -theme.warmupTopOffset);
-            rect.sizeDelta = Vector2.zero;
+            box.Fill.raycastTarget = false; // only the button takes the mouse: the box must not turn a shot into a click on nothing
+            barRect = box.Outer;
+            barRect.anchorMin = barRect.anchorMax = barRect.pivot = new Vector2(1f, 0f);
+            barRect.sizeDelta = new Vector2(theme.ShopCornerWidth(), 0f);
             ContentSizeFitter fit = bar.AddComponent<ContentSizeFitter>();
-            fit.horizontalFit = fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            Place();
 
-            row = bar.AddComponent<HorizontalLayoutGroup>();
-            row.childAlignment = TextAnchor.MiddleCenter;
+            row = bar.AddComponent<VerticalLayoutGroup>();
+            row.childAlignment = TextAnchor.UpperCenter;
             row.spacing = theme.warmupBarGap;
             row.childControlWidth = row.childControlHeight = true;
-            row.childForceExpandWidth = row.childForceExpandHeight = false;
+            row.childForceExpandWidth = true;
+            row.childForceExpandHeight = false;
 
-            textColumn = LobbyUiKit.VGroup(bar.transform, "Text", 0f, TextAnchor.MiddleCenter, null, false);
+            textColumn = LobbyUiKit.VGroup(bar.transform, "Text", 0f, TextAnchor.MiddleCenter, null, true);
             VerticalLayoutGroup text = textColumn;
             titleLabel = kit.Text(text.transform, "Title", "", kit.Display, theme.warmupBarTitleSize, theme.lobbyOffWhiteColor, TextAlignmentOptions.Midline);
+            titleLabel.enableAutoSizing = true;
+            titleLabel.fontSizeMin = theme.warmupBarTitleSize * 0.6f;
+            titleLabel.fontSizeMax = theme.warmupBarTitleSize;
             LobbyUiKit.Size(titleLabel.gameObject, -1f, theme.warmupBarTitleSize * 1.5f);
-            infoLabel = kit.Text(text.transform, "Info", "", kit.Body, theme.warmupBarInfoSize, theme.lobbyMutedColor, TextAlignmentOptions.Midline);
-            LobbyUiKit.Size(infoLabel.gameObject, -1f, theme.warmupBarInfoSize * 1.5f);
-            reasonLabel = kit.Text(text.transform, "Reason", "", kit.Bold, theme.warmupBarInfoSize, theme.lobbyErrorColor, TextAlignmentOptions.Midline);
-            LobbyUiKit.Size(reasonLabel.gameObject, -1f, theme.warmupBarInfoSize * 1.5f);
+            infoLabel = kit.Text(text.transform, "Info", "", kit.Body, theme.warmupBarInfoSize, theme.lobbyMutedColor, TextAlignmentOptions.Midline, 0f, true);
+            reasonLabel = kit.Text(text.transform, "Reason", "", kit.Bold, theme.warmupBarInfoSize, theme.lobbyErrorColor, TextAlignmentOptions.Midline, 0f, true);
 
             endButton = kit.MakeButton(bar.transform, "End warm-up", theme.warmupBarButtonText, kit.Display, theme.warmupBarButtonTextSize, theme.lobbyOffWhiteColor,
                 theme.lobbyPurpleColor, theme.lobbyCornerRadius, theme.lobbyPurpleColor, 0f, theme.lobbyButtonSpacing);
             LobbyUiKit.Size(endButton.Root, -1f, theme.warmupBarButtonHeight);
-            LobbyUiKit.WidenToLabel(endButton, theme.warmupBarButtonPadding);
             endButton.Button.onClick.AddListener(() => MatchDirector.Instance?.HostStartMatch());
             bar.SetActive(false);
+        }
+
+        /// <summary>Stands the box in the bottom-right column: above the shop corner, and above the kit button while that shows.</summary>
+        private void Place()
+        {
+            bool kitButtonShown = kitButtonBelow != null && kitButtonBelow.ChipShowing;
+            float bottom = ShopCornerRules.StackBottom(theme.ShopCornerTop(), theme.cornerColumnGap, theme.kitScreenChipHeight, kitButtonShown);
+            Vector2 at = new Vector2(-theme.ShopCornerRightInset(), bottom);
+            if (barRect.anchoredPosition != at)
+                barRect.anchoredPosition = at;
         }
 
         private void Update()
@@ -121,6 +139,7 @@ namespace Overpower.UI
             string hostName = PhotonNetwork.MasterClient != null ? PhotonNetwork.MasterClient.NickName : "";
             int blocked = message == WarmupMessage.HostBlocked ? d.EndWarmupBlockedTeam ?? -1 : -1;
             Tick(true, message, number, hostName, blocked, d.PlayersNow);
+            Place();
         }
 
         /// <summary>One frame of the bar, from what the match director says: hidden outside the warm-up, otherwise redrawn (through
@@ -173,10 +192,6 @@ namespace Overpower.UI
             endButton.Root.SetActive(hostButton);
             if (hostButton) endButton.SetEnabled(view.ButtonEnabled);
 
-            // The host's bar sets its two lines flush left beside the button (board 4 A); the others are centred (B, C).
-            TextAlignmentOptions align = hostButton ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
-            titleLabel.alignment = infoLabel.alignment = reasonLabel.alignment = align;
-            textColumn.childAlignment = hostButton ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter;
             Vector2 pad = hostButton ? theme.warmupBarPaddingHost : theme.warmupBarPaddingGuest;
             row.padding = LobbyUiKit.Pad(pad.x, hostButton ? theme.warmupBarHostRightPadding : pad.x, pad.y, pad.y);
         }

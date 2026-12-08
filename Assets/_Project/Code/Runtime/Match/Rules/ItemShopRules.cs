@@ -19,7 +19,7 @@ namespace Overpower.Match
         public static int NextPrice(ItemBuy buy, int levelOwned, System.Collections.Generic.IReadOnlyList<int> bandPrices) =>
             Offered(buy) ? ItemRules.Price(levelOwned + 1, bandPrices) : 0;
 
-        /// <summary>The `purchase` line's item number for an item: 1000 plus its number times 10 plus the level reached, clear of the armour numbers (1133 = Plating level 3).</summary>
+        /// <summary>The `purchase` line's item number for an item: 1000 plus its number times 10 plus the level reached, clear of the armour numbers (1133 = Extra Plating level 3).</summary>
         public static int TelemetryId(int itemId, int level) => 1000 + itemId * 10 + level;
     }
 }

@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e6644e8170db36a43bc4b9e83913741a, type: 3}
-  m_Name: 08 Runner
+  m_Name: 08 Trackstar
   m_EditorClassIdentifier: 
   effect: 8
-  displayName: Runner
+  displayName: Trackstar
   band: 0
   icon: {fileID: 21300000, guid: 11df6466d889460e863681a1ba84a4a0, type: 3}
   levelValues:

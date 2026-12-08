@@ -563,24 +563,20 @@ namespace Overpower.UI
             resetWeaponImage = resetWeaponButton.GetComponent<Image>();
 
             abilitiesPageRoot = BuildPage(pages.transform, "Abilities and Armor Page");
-            BuildArmorSection(abilitiesPageRoot.transform);
+            armourOnItemsPage = ShopPageChoice.ArmourOnItemsPage(SellsGunsAndAbilities, SellsItems);
+            if (!armourOnItemsPage)
+                BuildArmorSection(abilitiesPageRoot.transform);
             BuildAbilitiesUi(abilitiesPageRoot.transform);
 
             if (SellsItems)
                 BuildItemsPage(pages.transform);
 
-            // The kit version: no gun or ability cards (the kit owns them). With items: the Items and Armour tabs; without: the armour page alone.
+            // The kit version: no gun or ability cards (the kit owns them), so one page and no tabs: items with the armour on it, or the
+            // armour page alone without items.
             if (!SellsGunsAndAbilities)
             {
                 if (abilityColumns != null) abilityColumns.SetActive(false);
-                weaponsTabImage.gameObject.SetActive(false);
-                if (SellsItems)
-                {
-                    itemsTabImage.transform.SetAsFirstSibling();
-                    abilitiesTabImage.GetComponentInChildren<TextMeshProUGUI>().text = theme.loadoutTabArmourText;
-                }
-                else
-                    tabRow.SetActive(false);
+                tabRow.SetActive(false);
             }
             if (!SellsItems)
                 itemsTabImage.gameObject.SetActive(false);
