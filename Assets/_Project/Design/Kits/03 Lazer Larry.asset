@@ -22,6 +22,6 @@ MonoBehaviour:
   secondaryLine: 'Scope: see and shoot further'
   shift: {fileID: 11400000, guid: 95a2bec17d65f11408c81076ce2d44c4, type: 2}
   shiftLine: 'Trap: holds an enemy 1.5 s, reveals'
-  ultimate: {fileID: 11400000, guid: 8b76f731fc3271e4dbe4bd8f462e256c, type: 2}
-  ultimateLine: 'Motion Sight: see movers through walls'
+  ultimate: {fileID: 11400000, guid: 44a19593d6b7daf4d90bba77483f38c8, type: 2}
+  ultimateLine: 'Lazer Lance: 1.5 s charge, beam through walls'
   playable: 1

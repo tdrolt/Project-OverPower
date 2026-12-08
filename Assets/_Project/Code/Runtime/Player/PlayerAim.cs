@@ -91,7 +91,11 @@ public class PlayerAim : MonoBehaviour
         if (!photonView.IsMine)
             return;
 
-        if (aimOverride.HasValue)
+        if (FacingLocked)
+        {
+            // An ability holds the body's facing (Larry's Lazer Lance cast): neither the mouse nor an override turns it.
+        }
+        else if (aimOverride.HasValue)
         {
             AimAt(aimOverride.Value);
         }
@@ -141,6 +145,9 @@ public class PlayerAim : MonoBehaviour
     /// the body, which those fields alone do not.
     /// </summary>
     public void SetAimOverride(Vector3? worldPoint) => aimOverride = worldPoint;
+
+    /// <summary>Owner only: while true the body keeps its facing and aim (an ability locked them at its cast). The ability that sets it clears it.</summary>
+    public bool FacingLocked { get; set; }
 
     /// <summary>True while SetAimOverride drives the aim: the cursor's screen position then means nothing (the crosshair projects
     /// GroundPointUnderCursor instead).</summary>

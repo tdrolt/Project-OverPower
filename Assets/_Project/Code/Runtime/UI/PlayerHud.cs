@@ -1199,7 +1199,7 @@ namespace Overpower.UI
             statusFill = fill;
         }
 
-        /// <summary>The warning that an enemy's Motion Sight outlines you (Lazer Larry), a little above the screen middle, parented to the
+        /// <summary>The warning that an enemy's Motion Sight outlines you (Lazer Larry's, or Bruno's Bounce Ray), a little above the screen middle, parented to the
         /// canvas like the status label. UpdateSeenMark fades it with the outline the enemy sees.</summary>
         private void BuildSeenMark(Transform canvasParent)
         {
@@ -1223,7 +1223,7 @@ namespace Overpower.UI
         {
             if (seenText == null)
                 return;
-            float alpha = Overpower.Abilities.MotionSightAbility.LocalSeenAlpha;
+            float alpha = Overpower.Abilities.MotionSightTracker.LocalSeenAlpha;
             if (Mathf.Abs(alpha - lastSeenAlpha) < 0.01f)
                 return;
             lastSeenAlpha = alpha;

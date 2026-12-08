@@ -311,7 +311,7 @@ namespace Overpower.UI
         public string statusHeldText = "HELD";
         [Tooltip("Colour of the HELD label and its shrinking bar: the cold steel of the trap's jaws, apart from the stun's blue and the slow's tan.")]
         public Color statusHeldColor = new Color(0.78f, 0.84f, 0.92f, 1f);
-        [Tooltip("Text shown on your own screen while an enemy's Motion Sight outlines you through walls (Lazer Larry's ultimate): " +
+        [Tooltip("Text shown on your own screen while an enemy outlines you through walls (Larry's Motion Sight, or Bruno's Bounce Ray while it runs): " +
                  "you are seen because you move, so standing still hides you.")]
         public string motionSeenText = "SEEN - stand still to hide";
         [Tooltip("Colour of that warning on your own screen.")]

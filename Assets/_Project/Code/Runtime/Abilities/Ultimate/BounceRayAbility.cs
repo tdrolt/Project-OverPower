@@ -4,6 +4,7 @@ using UnityEngine;
 using Overpower.Arena;
 using Overpower.Combat;
 using Overpower.Match;
+using Overpower.Net;
 using Overpower.UI;
 using Overpower.Vision;
 using Overpower.Weapons;
@@ -17,6 +18,7 @@ namespace Overpower.Abilities
     /// RUNS ON EVERY CLIENT from the channel phase, re-tracing from the caster's gun and facing each frame like the Raybeam (he can turn
     /// the ray while it runs; PlayerNetSync replicates his facing); damage is victim-side. Only the owner slows the caster and locks the
     /// gun and the other abilities (LocksCaster). The meter is spent as the channel starts; a stun, a knockback or death ends it early.
+    /// While the ray runs, Motion Sight's watch runs round Bruno too (MotionSightTracker): moving enemies near him are outlined for his team.
     /// </summary>
     public sealed class BounceRayAbility : AbilityModule
     {
@@ -50,6 +52,22 @@ namespace Overpower.Abilities
         [SerializeField, Range(0f, 1f), Tooltip("How fast he walks while the ray is on, as a share of his speed: 0.5 = half speed. He cannot shoot " +
                  "or use another ability meanwhile.")]
         private float channelMoveMultiplier = 0.5f;
+
+        [Header("Motion Sight while the ray runs")]
+        [SerializeField, Min(0f), Tooltip("While the ray runs, enemies this close to Bruno who move are outlined through walls for him and his " +
+                 "team, in metres. The circle moves with him. 0 turns the outlines off.")]
+        private float sightRadius = 20f;
+
+        [SerializeField, Min(0f), Tooltip("How long an enemy's outline takes to fade after they stop moving, in seconds. Standing still hides " +
+                 "you again after this.")]
+        private float sightFadeSeconds = 0.5f;
+
+        [SerializeField, Min(0.01f), Tooltip("How fast an enemy must move to be outlined, in metres a second. Walking speed or faster counts; a " +
+                 "body settling after a stop or being turned in place does not.")]
+        private float sightMovingSpeed = 1f;
+
+        [SerializeField, Tooltip("On: Bruno's whole team sees the outlines. Off: only Bruno.")]
+        private bool sightSharedWithTeam = true;
 
         [Header("Visuals")]
         [SerializeField, Tooltip("One stretch of the drawn ray (Bounce Ray Beam: the Raybeam's sheath, core and team outline in this ability's " +
@@ -86,6 +104,7 @@ namespace Overpower.Abilities
         private Coroutine rayRoutine;
         private int casterActor, casterTeam;
         private float nextFlashAt;
+        private readonly MotionSightTracker sight = new MotionSightTracker();
 
         private void Awake() => wallCast = FirstWall;
 
@@ -219,6 +238,13 @@ namespace Overpower.Abilities
             ArenaLook look = Theme != null ? Theme.arenaLook : null;
             if (look != null && look.bounceRaySound != null && AudioManager.Instance != null && cast.SecondsLate < 0.5f)
                 AudioManager.Instance.Play3D(look.bounceRaySound, Owner.Root.transform.position);
+            if (sightRadius > 0f)
+            {
+                bool viewerIsCaster = cast.IsCasterClient && BodyRole.IsLocalHuman(Owner.PhotonView);
+                Color outline = Theme != null ? LookColours.For(LookFamily.Team, casterTeam, Theme) : Color.white;
+                sight.Begin(new MotionSightSettings(sightRadius, sightFadeSeconds, sightMovingSpeed, sightSharedWithTeam), casterTeam, viewerIsCaster,
+                            outline, look);
+            }
             rayRoutine = StartCoroutine(RayRoutine(cast.SecondsLate));
         }
 
@@ -228,6 +254,7 @@ namespace Overpower.Abilities
             while (elapsed < channelSeconds)
             {
                 RayTick(Time.deltaTime);
+                sight.Tick(Owner.Root.transform.position, Time.time, Time.deltaTime);
                 yield return null;
                 elapsed += Time.deltaTime;
             }
@@ -353,6 +380,7 @@ namespace Overpower.Abilities
 
         private void HideRay()
         {
+            sight.Stop();
             if (rayRoutine != null)
             {
                 StopCoroutine(rayRoutine);
@@ -366,6 +394,7 @@ namespace Overpower.Abilities
 
         public override string ShopStatsText() =>
             ShopNumberFormat.Lines($"A ray for {ShopNumberFormat.Compact(channelSeconds)}s that bounces {maxBounces} times off walls",
-                                   $"{ShopNumberFormat.Compact(damagePerSecond)} damage a second for each stretch touching an enemy · passes through players");
+                                   $"{ShopNumberFormat.Compact(damagePerSecond)} damage a second for each stretch touching an enemy · passes through players",
+                                   $"Meanwhile outlines moving enemies within {ShopNumberFormat.Compact(sightRadius)}m of you for your team");
     }
 }

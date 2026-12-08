@@ -390,6 +390,22 @@ namespace Overpower.Arena
         public AudioClip motionSightCastSound;
         [Tooltip("Heard on an enemy's own screen the moment Motion Sight outlines them.")]
         public AudioClip motionSeenSound;
+        [Tooltip("How see-through the Lazer Lance's warning strip on the floor is as Larry starts casting: the whole 40 m path, as wide as the " +
+                 "beam, shown to everyone, through the fog too. 1 is solid.")]
+        [Range(0f, 1f)] public float lanceWarningAlpha = 0.16f;
+        [Tooltip("How solid the brighter strip is that runs along the warning from Larry to the far end over the cast: when it reaches the end, " +
+                 "the beam fires. 1 is solid.")]
+        [Range(0f, 1f)] public float lanceFillAlpha = 0.42f;
+        [Tooltip("How thick the outline round the warning strip is, in metres, drawn in Larry's team colour so everyone reads whose beam it is.")]
+        [Min(0.01f)] public float lanceEdgeWidth = 0.1f;
+        [Tooltip("How much the warning strip's outline glows: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float lanceEdgeGlow = 1.6f;
+        [Tooltip("How long the fired beam stays on screen, in seconds: full width as it fires, narrowing to nothing over this time.")]
+        [Min(0.05f)] public float lanceBeamSeconds = 0.55f;
+        [Tooltip("Heard round Larry as he starts casting the Lazer Lance: a charge that rises over the cast.")]
+        public AudioClip lanceChargeSound;
+        [Tooltip("Heard along the Lazer Lance's line as it fires: a heavy blast with a long zap.")]
+        public AudioClip lanceFireSound;
 
         [Header("Fire on the floor")]
         [Tooltip("The flat-coloured material every fire standing on the floor is drawn with (the Rocket's burning ground, Firebob's wall, " +

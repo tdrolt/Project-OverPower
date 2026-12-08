@@ -11,7 +11,8 @@ using UnityEngine;
 namespace Overpower.Tests
 {
     /// <summary>Bruno Bounce: the game asks the pad, Full Auto and bouncing-ray rules where it matters, every player and every bullet uses the
-    /// pads, and the kit's assets hold together (structure only, never the tuning numbers). Full Auto left his kit but stays in the project.</summary>
+    /// pads, his ray carries Motion Sight's watch, and the kit's assets hold together (structure only, never the tuning numbers). Full Auto left his
+    /// kit but stays in the project.</summary>
     public class BrunoKitWiringTests
     {
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
@@ -44,6 +45,16 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "get_LocksCaster", Of(typeof(RaybeamChannel), nameof(RaybeamChannel.LocksCaster))));
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "ShowCharge", Of(typeof(RaybeamChargeView), nameof(RaybeamChargeView.TryCreate))));
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "DrawRay", Of(typeof(RaybeamBeamView), nameof(RaybeamBeamView.Draw))));
+        }
+
+        [Test]
+        public void WhileTheRayRunsMovingEnemiesNearBrunoAreOutlinedByMotionSightsWatch()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "StartRay", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Begin))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayRoutine", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Tick))), "every frame of the ray");
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "HideRay", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Stop))), "and not a frame longer");
+            var module = Bruno().Ultimate.ModulePrefab.GetComponent<BounceRayAbility>();
+            Assert.Greater(new SerializedObject(module).FindProperty("sightRadius").floatValue, 0f, "the watch is on in the shipped ray");
         }
 
         [Test]

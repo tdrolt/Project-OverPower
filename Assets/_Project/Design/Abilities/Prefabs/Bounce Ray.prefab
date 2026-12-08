@@ -56,6 +56,10 @@ MonoBehaviour:
     m_Bits: 4294967295
   windupSeconds: 0.6
   channelMoveMultiplier: 0.5
+  sightRadius: 20
+  sightFadeSeconds: 0.5
+  sightMovingSpeed: 1
+  sightSharedWithTeam: 1
   beamVfx: {fileID: 857787765400938120, guid: 8c65f4a3a3e492443bd9bc4406829d55, type: 3}
   bounceVfx: {fileID: 982991884354598782, guid: c60bdd267a4aaf943803a5ce0a9bf532, type: 3}
   bounceFlashEverySeconds: 0.2
