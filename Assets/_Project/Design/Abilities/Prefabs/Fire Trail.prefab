@@ -53,6 +53,6 @@ MonoBehaviour:
   pieceRadius: 0.9
   pieceSpacing: 1.2
   spreadAfterSeconds: 1.5
-  spreadShare: 0.5
+  spreadShare: 1
   stackEverySeconds: 1
   tickSeconds: 0.25

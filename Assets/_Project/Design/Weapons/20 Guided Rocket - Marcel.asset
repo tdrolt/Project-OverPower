@@ -21,7 +21,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 162b88f7daaab4d40944da7873542b5c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 10
+  damage: 7.5
   fireInterval: 1.1
   projectilesPerShot: 1
   simultaneous: 0
@@ -69,7 +69,7 @@ MonoBehaviour:
   level1Sfx: {fileID: 0}
   level2Sfx: {fileID: 0}
   hopSfx: {fileID: 0}
-  guidedMaxBonus: 0.25
+  guidedMaxBonus: 0.5
   guidedRedirectBonus: 0.2
   guidedRedirectRange: 16
   redirectSfx: {fileID: 8300000, guid: 6f6509d53ad41df49af60705f0bd2c5f, type: 3}

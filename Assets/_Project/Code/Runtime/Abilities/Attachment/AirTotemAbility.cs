@@ -28,8 +28,8 @@ namespace Overpower.Abilities
         [SerializeField, Min(0.1f), Tooltip("How long the totem floats beside him, in seconds.")]
         private float lastsSeconds = 8f;
 
-        [SerializeField, Range(0f, 1f), Tooltip("How hard the totem's copy of his shot hits, as a share of his own shot: 0.5 = half the damage.")]
-        private float copyDamageShare = 0.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("How hard the totem's copy of his shot hits, as a share of his own shot: 0.25 = a quarter of the damage.")]
+        private float copyDamageShare = 0.25f;
 
         // Every client: the totem out now, if any.
         private AirTotemView view;

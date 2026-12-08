@@ -49,3 +49,4 @@ MonoBehaviour:
   placeRange: 3.5
   placeMinimum: 1
   lastsSeconds: 8
+  copyDamageShare: 0.25

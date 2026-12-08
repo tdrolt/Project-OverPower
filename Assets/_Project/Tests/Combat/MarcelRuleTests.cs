@@ -62,12 +62,15 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheHalvedBonusStillTakesTheWholeRedirectUpToTheNewCap()
+        public void TheFullBonusIsFiftyAndTheRedirectStillAddsTwentyUpToIt()
         {
-            Assert.AreEqual(0.125f, GuidedRocketRule.Bonus(10f, 20f, 0.25f, false, 0.2f), 1e-5f);
-            Assert.AreEqual(0.2f, GuidedRocketRule.Bonus(0f, 20f, 0.25f, true, 0.2f), 1e-5f, "20 points at once");
-            Assert.AreEqual(0.25f, GuidedRocketRule.Bonus(10f, 20f, 0.25f, true, 0.2f), 1e-5f, "capped at 25");
+            Assert.AreEqual(0.25f, GuidedRocketRule.Bonus(10f, 20f, 0.5f, false, 0.2f), 1e-5f);
+            Assert.AreEqual(0.2f, GuidedRocketRule.Bonus(0f, 20f, 0.5f, true, 0.2f), 1e-5f, "20 points at once");
+            Assert.AreEqual(0.325f, GuidedRocketRule.Bonus(5f, 20f, 0.5f, true, 0.2f), 1e-5f);
+            Assert.AreEqual(0.5f, GuidedRocketRule.Bonus(14f, 20f, 0.5f, true, 0.2f), 1e-5f, "capped at 50");
+            Assert.AreEqual(1.5f, GuidedRocketRule.Scale(0.5f), 1e-5f);
         }
+
 
         // ---- Blink's after-image ----------------------------------------------------------------------------
 

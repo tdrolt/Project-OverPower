@@ -39,9 +39,9 @@ namespace Overpower.Abilities
                  "behind him. Longer than the piece burns and it never spreads.")]
         private float spreadAfterSeconds = 1.5f;
 
-        [SerializeField, Min(0f), Tooltip("How much wider a piece of fire grows when it spreads, as a share of its width: 0.5 is half as " +
-                 "wide again, both the fire you see and where it burns.")]
-        private float spreadShare = 0.5f;
+        [SerializeField, Min(0f), Tooltip("How much wider a piece of fire grows when it spreads, as a share of its width: 1 is twice as " +
+                 "wide, both the fire you see and where it burns.")]
+        private float spreadShare = 1f;
 
         [SerializeField, Min(0.01f), Tooltip("Burn stack every: an enemy in his fire gets one burn stack as they step in, then one more every " +
                  "this many seconds they stay.")]
