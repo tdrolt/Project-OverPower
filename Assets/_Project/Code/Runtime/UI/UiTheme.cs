@@ -897,13 +897,6 @@ namespace Overpower.UI
         public float minimapNeutralLinkWidth = 2f;
         [Tooltip("Thickness of the centre scan's red ring on the minimap, in canvas units.")]
         public float minimapScanRingWidth = 2.5f;
-        [Tooltip("Charge Charlie's drone aim: the colour of the ring round you on the minimap (how far the drone can go) and of the hint " +
-                 "under the map while you choose its spot.")]
-        public Color minimapAimColor = new Color(0.45f, 0.9f, 1f, 0.9f);
-        [Tooltip("The hint under the minimap while you choose where the drone goes.")]
-        public string minimapAimHint = "Click the map to send the drone - right click cancels";
-        [Tooltip("The size of that hint's text.")]
-        public float minimapAimHintFontSize = 15f;
         [Tooltip("The text of the countdown above the centre tower. {0} is the whole seconds left until the next centre scan, " +
                  "e.g. \"Scan {0}\" reads \"Scan 12\". Its height and on/off are on the Vision Config; its size is below.")]
         public string scanCountdownFormat = "Scan {0}";

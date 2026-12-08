@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>Charge Charlie (card B6): the charge levels and what each pays (damage, hop, pierce), the drone's clock and who shares
-    /// its sight, how a Sonic Pulse push ends, the Sky beam's ticks and steering, and a minimap click turned back into a world point.</summary>
+    /// <summary>Charge Charlie (card B6): the charge levels and what each pays (damage, hop, pierce), the drone's flight, leash, dart and
+    /// tag and who shares its sight, how a Sonic Pulse push ends, and the Sky beam's ticks and steering.</summary>
     public class CharlieRuleTests
     {
         private const float Eps = 1e-4f;
@@ -92,14 +92,84 @@ namespace Overpower.Tests
         // ---- the drone ------------------------------------------------------------------------------------
 
         [Test]
-        public void TheDroneWaitsThenSeesForItsTimeThenGoes()
+        public void TheDroneFliesAlongTheSteerAtItsSpeedAndKeepsItsHeight()
         {
-            Assert.AreEqual(DronePhase.Waiting, ScoutDroneRule.Phase(0f, 1.5f, 4f));
-            Assert.AreEqual(DronePhase.Waiting, ScoutDroneRule.Phase(1.49f, 1.5f, 4f));
-            Assert.AreEqual(DronePhase.Seeing, ScoutDroneRule.Phase(1.5f, 1.5f, 4f));
-            Assert.AreEqual(DronePhase.Seeing, ScoutDroneRule.Phase(5.49f, 1.5f, 4f));
-            Assert.AreEqual(DronePhase.Over, ScoutDroneRule.Phase(5.5f, 1.5f, 4f));
-            Assert.AreEqual(DronePhase.Waiting, ScoutDroneRule.Phase(-0.2f, 1.5f, 4f), "a cast heard early still waits");
+            Vector3 from = new Vector3(2f, 1f, 3f);
+            Vector3 at = ScoutDroneRule.PositionAt(from, Vector3.forward, 12f, 0.5f, Vector3.zero, 30f);
+            Assert.AreEqual(2f, at.x, Eps);
+            Assert.AreEqual(9f, at.z, Eps, "12 m/s for half a second");
+            Assert.AreEqual(1f, at.y, Eps);
+            Assert.AreEqual(from, ScoutDroneRule.PositionAt(from, Vector3.zero, 12f, 3f, Vector3.zero, 30f), "no keys: it hovers");
+            Assert.AreEqual(from, ScoutDroneRule.PositionAt(from, Vector3.right, 12f, -1f, Vector3.zero, 30f), "not before the steer");
+            Vector3 fast = ScoutDroneRule.PositionAt(Vector3.zero, new Vector3(3f, 5f, 0f), 12f, 1f, Vector3.zero, 30f);
+            Assert.AreEqual(12f, fast.x, Eps, "a steer longer than 1 is no faster; its height is ignored");
+            Assert.AreEqual(0f, fast.y, Eps);
+        }
+
+        [Test]
+        public void TheDroneStopsAtTheLeash()
+        {
+            Vector3 centre = new Vector3(10f, 0f, 10f);
+            Vector3 at = ScoutDroneRule.PositionAt(centre, Vector3.right, 12f, 10f, centre, 30f);
+            Assert.AreEqual(40f, at.x, Eps, "120 m of flying ends 30 m out");
+            Assert.AreEqual(10f, at.z, Eps);
+            Vector3 high = ScoutDroneRule.Leashed(centre, new Vector3(10f, 5f, 70f), 30f);
+            Assert.AreEqual(40f, high.z, Eps);
+            Assert.AreEqual(5f, high.y, Eps, "only the floor plan counts");
+            Vector3 inside = new Vector3(20f, 2f, 15f);
+            Assert.AreEqual(inside, ScoutDroneRule.Leashed(centre, inside, 30f));
+        }
+
+        [Test]
+        public void TheDroneStopsAtTheArenaEdge()
+        {
+            Assert.AreEqual(Vector3.forward, ScoutDroneRule.SteerKept(Vector3.forward, true));
+            Assert.AreEqual(Vector3.zero, ScoutDroneRule.SteerKept(Vector3.forward, false));
+        }
+
+        [Test]
+        public void ControlEndsOnASecondPressTheTimeAStunOrDeath()
+        {
+            Assert.AreEqual(DroneEnd.None, ScoutDroneRule.Step(false, 4.99f, 5f, false, true));
+            Assert.AreEqual(DroneEnd.TimeUp, ScoutDroneRule.Step(false, 5f, 5f, false, true));
+            Assert.AreEqual(DroneEnd.PressedAgain, ScoutDroneRule.Step(true, 1f, 5f, false, true));
+            Assert.AreEqual(DroneEnd.Stunned, ScoutDroneRule.Step(true, 1f, 5f, true, true), "a stun wins over the press");
+            Assert.AreEqual(DroneEnd.Died, ScoutDroneRule.Step(true, 6f, 5f, true, false), "death wins over everything");
+        }
+
+        [Test]
+        public void OneDartAFlightAndOnlyWhileFlying()
+        {
+            Assert.IsTrue(ScoutDroneRule.MayFireDart(true, false));
+            Assert.IsFalse(ScoutDroneRule.MayFireDart(true, true));
+            Assert.IsFalse(ScoutDroneRule.MayFireDart(false, false));
+        }
+
+        [Test]
+        public void ASteerIsSentWhenTheKeysChangeAndNotTooOften()
+        {
+            Assert.IsTrue(ScoutDroneRule.SendsSteer(Vector3.zero, Vector3.forward, 0.2f, 0.1f));
+            Assert.IsFalse(ScoutDroneRule.SendsSteer(Vector3.forward, Vector3.forward, 0.2f, 0.1f), "same keys: nothing to send");
+            Assert.IsFalse(ScoutDroneRule.SendsSteer(Vector3.zero, Vector3.forward, 0.05f, 0.1f), "too soon after the last one");
+            Assert.IsTrue(ScoutDroneRule.SendsSteer(Vector3.forward, Vector3.zero, 0.1f, 0.1f), "letting go is a change");
+        }
+
+        [Test]
+        public void TheDartTagsTheFirstEnemyPassesFriendsAndStopsOnWalls()
+        {
+            Assert.AreEqual(DartContact.Tags, ScoutDroneRule.Contact(true, 1, 0, 2, 1, true));
+            Assert.AreEqual(DartContact.PassesThrough, ScoutDroneRule.Contact(true, 1, 0, 3, 0, true), "a teammate");
+            Assert.AreEqual(DartContact.PassesThrough, ScoutDroneRule.Contact(true, 1, 0, 1, 0, true), "Charlie himself");
+            Assert.AreEqual(DartContact.PassesThrough, ScoutDroneRule.Contact(true, 1, 0, 2, 1, false), "a knocked-out enemy");
+            Assert.AreEqual(DartContact.Stops, ScoutDroneRule.Contact(false, 1, 0, -1, -1, false), "a wall");
+        }
+
+        [Test]
+        public void TheTagMarkShowsToTheTaggedAndToCharliesTeam()
+        {
+            Assert.IsTrue(ScoutDroneRule.ShowsTagMark(true, false));
+            Assert.IsTrue(ScoutDroneRule.ShowsTagMark(false, true));
+            Assert.IsFalse(ScoutDroneRule.ShowsTagMark(false, false), "a third team does not see it");
         }
 
         [Test]
@@ -161,21 +231,6 @@ namespace Overpower.Tests
             Assert.AreEqual(1f, SkyBeamRule.CentreAt(from, to, 3f, 1f).y, Eps, "it stays on its own ground height");
             Assert.AreEqual(10f, SkyBeamRule.CentreAt(from, to, 3f, 60f).x, Eps, "it stops at the cursor");
             Assert.AreEqual(0f, SkyBeamRule.CentreAt(from, to, 3f, -1f).x, Eps, "not before the steer");
-        }
-
-        // ---- the minimap click ----------------------------------------------------------------------------
-
-        [Test]
-        public void AMapPointTurnsBackIntoTheWorldPointItShows()
-        {
-            Vector2 centre = new Vector2(12f, -30f);
-            Vector3 world = new Vector3(40f, 0f, -55f);
-            Vector2 map = MinimapLayout.WorldToMap(world, centre, 200f, 300f);
-            Vector3 back = MinimapLayout.MapToWorld(map, centre, 200f, 300f, 2f);
-            Assert.AreEqual(40f, back.x, Eps);
-            Assert.AreEqual(-55f, back.z, Eps);
-            Assert.AreEqual(2f, back.y, Eps);
-            Assert.AreEqual(new Vector3(12f, 0f, -30f), MinimapLayout.MapToWorld(Vector2.zero, centre, 200f, 300f, 0f));
         }
     }
 }

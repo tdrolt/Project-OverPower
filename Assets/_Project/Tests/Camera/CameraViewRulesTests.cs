@@ -211,5 +211,20 @@ namespace Overpower.Tests
         [Test]
         public void YourMarkerIsTheArrowhead() =>
             Assert.IsTrue(IlWiring.Uses(typeof(MinimapView), "TryBuild", typeof(GeneratedSprites).GetProperty(nameof(GeneratedSprites.Arrowhead)).GetGetMethod()));
+
+        [Test]
+        public void TheViewEasesToAFocusPointWithoutOvershootingAndZeroSecondsSnaps()
+        {
+            Vector3 goal = new Vector3(10f, 0f, 0f);
+            Vector3 one = CameraViewRules.FocusStep(Vector3.zero, goal, 0.35f, 0.016f);
+            Assert.Greater(one.x, 0f);
+            Assert.Less(one.x, 10f);
+            Vector3 at = Vector3.zero;
+            for (int i = 0; i < 60; i++)
+                at = CameraViewRules.FocusStep(at, goal, 0.35f, 0.016f);
+            Assert.AreEqual(10f, at.x, 0.1f, "about there within a second");
+            Assert.LessOrEqual(at.x, 10f);
+            Assert.AreEqual(goal, CameraViewRules.FocusStep(Vector3.zero, goal, 0f, 0.016f));
+        }
     }
 }

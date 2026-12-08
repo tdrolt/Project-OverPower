@@ -14,8 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 39
   displayName: Scout Drone
-  description: 'Right click, then click the minimap: a drone flies there and, after
-    a moment, shows that area to your team. Enemies see its circle from the start.'
+  description: 'Right click: launch your drone and fly it with your movement keys
+    for 5 seconds while you stand still. Your team sees 6 m round it; it stays within
+    30 m of you. Left click fires one tag dart: the enemy it hits is shown to your
+    team for 4 seconds. Right click again to drop it; the cooldown starts when it
+    lands.'
   slot: 1
   icon: {fileID: 21300000, guid: 2e64a48b7b0c5004f91a57a9907cc5c3, type: 3}
   goldCost: 832

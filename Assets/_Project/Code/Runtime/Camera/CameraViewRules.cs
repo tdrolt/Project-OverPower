@@ -55,6 +55,15 @@ public static class CameraViewRules
         return Vector2.MoveTowards(current, target, maxMetres / seconds * deltaSeconds);
     }
 
+    /// <summary>One frame of the view easing toward where it should look (a flown drone, then back to the player): most of the way in
+    /// Seconds, never overshooting; 0 seconds snaps.</summary>
+    public static Vector3 FocusStep(Vector3 current, Vector3 goal, float seconds, float deltaSeconds)
+    {
+        if (seconds <= 0f)
+            return goal;
+        return Vector3.Lerp(current, goal, 1f - Mathf.Exp(-3f * Mathf.Max(0f, deltaSeconds) / seconds));
+    }
+
     /// <summary>The slide as a world move along the ground: the screen's right and up at this yaw, grown with the camera's zoom so it
     /// covers the same share of the screen however far out the camera is.</summary>
     public static Vector3 PanWorld(Vector2 pan, float yawDegrees, float zoom)

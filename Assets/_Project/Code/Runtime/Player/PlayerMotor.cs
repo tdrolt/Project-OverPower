@@ -302,8 +302,20 @@ public class PlayerMotor : MonoBehaviour
 
         if (router.BotDriven)
             return router.BotWorldMove;
+        return CameraRelative(router.MoveAxis);
+    }
 
-        Vector2 rawInput = router.MoveAxis;
+    /// <summary>The movement keys turned into a world direction as MovementInput does, whoever they steer: Charlie's drone flies on
+    /// this while the router has them taken from the body.</summary>
+    public Vector3 SteerInput()
+    {
+        if (router == null)
+            return Vector3.zero;
+        return router.BotDriven ? router.BotSteerMove : CameraRelative(router.SteerAxis);
+    }
+
+    private static Vector3 CameraRelative(Vector2 rawInput)
+    {
         float horizontalInput = rawInput.x;
         float verticalInput = rawInput.y;
 

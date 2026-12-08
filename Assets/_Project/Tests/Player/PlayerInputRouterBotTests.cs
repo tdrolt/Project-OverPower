@@ -146,6 +146,25 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TakenKeysStopTheBodyButStillSteer()
+        {
+            router.BeginBotDrive();
+            router.SetBotInput(Vector3.forward, false, false, false, false);
+            object drone = new object();
+
+            router.SetMoveTaken(drone, true);
+            Assert.AreEqual(Vector3.zero, router.BotWorldMove, "the body stands");
+            Assert.AreEqual(Vector2.zero, router.MoveAxis, "and its legs rest");
+            Assert.AreEqual(Vector3.forward, router.BotSteerMove, "the keys still steer what took them");
+            Assert.AreEqual(new Vector2(0f, 1f), router.SteerAxis);
+
+            router.SetMoveTaken(new object(), false);
+            Assert.AreEqual(Vector3.zero, router.BotWorldMove, "only the taker gives them back");
+            router.SetMoveTaken(drone, false);
+            Assert.AreEqual(Vector3.forward, router.BotWorldMove);
+        }
+
+        [Test]
         public void ABotVentPressRaisesVentPressed()
         {
             router.BeginBotDrive();

@@ -53,18 +53,46 @@ public class PlayerInputRouter : MonoBehaviour
     private Vector3 botMove;
     private bool botPrimary, botAttachment, botUltimate, botMobility;
 
+    // Movement given by code (a check script) instead of the keys - see SetMoveOverride.
+    private Vector2? moveOverride;
+
+    // Whatever steers with the movement keys instead of the body (Charlie's drone), keyed by owner like toolFocusOwners.
+    private readonly HashSet<object> moveTakers = new HashSet<object>();
+
     /// <summary>Raw WASD, not camera-relative: PlayerMotor converts, since that depends on the camera rig. A bot's is its world
-    /// move as (x, z), for readers that only ask whether the body walks (MechAnimator).</summary>
-    public Vector2 MoveAxis => botDriven
+    /// move as (x, z), for readers that only ask whether the body walks (MechAnimator). Zero while something else takes the keys
+    /// (SetMoveTaken): the body stands and its legs rest.</summary>
+    public Vector2 MoveAxis => moveTakers.Count > 0 ? Vector2.zero : SteerAxis;
+
+    /// <summary>The movement keys whoever they steer: what MoveAxis reads when nothing has taken them.</summary>
+    public Vector2 SteerAxis => botDriven
         ? (InputSuppressed ? Vector2.zero : new Vector2(botMove.x, botMove.z))
-        : gameplayMap != null && !InputSuppressed ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+        : gameplayMap != null && !InputSuppressed ? (moveOverride ?? moveAction.ReadValue<Vector2>()) : Vector2.zero;
 
     /// <summary>True once BeginBotDrive has handed this body to the host's bot.</summary>
     public bool BotDriven => botDriven;
 
-    /// <summary>The bot's move in world space, length at most 1; zero while suppressed, like MoveAxis. PlayerMotor takes it as it
-    /// is: the host's camera turns with its human, not with the bot.</summary>
-    public Vector3 BotWorldMove => botDriven && !InputSuppressed ? botMove : Vector3.zero;
+    /// <summary>The bot's move in world space, length at most 1; zero while suppressed or taken, like MoveAxis. PlayerMotor takes it
+    /// as it is: the host's camera turns with its human, not with the bot.</summary>
+    public Vector3 BotWorldMove => moveTakers.Count > 0 ? Vector3.zero : BotSteerMove;
+
+    /// <summary>The bot's move whoever it steers (BotWorldMove before anything took it).</summary>
+    public Vector3 BotSteerMove => botDriven && !InputSuppressed ? botMove : Vector3.zero;
+
+    /// <summary>Something else steers with the movement keys (true) or gives them back (false). Safe to call twice either way.</summary>
+    public void SetMoveTaken(object taker, bool taken)
+    {
+        if (taker == null)
+            return;
+        if (taken)
+            moveTakers.Add(taker);
+        else
+            moveTakers.Remove(taker);
+    }
+
+    /// <summary>The movement keys given by code, as raw WASD (x right, y forward), for a check driving the local player without the real
+    /// keyboard; null gives the keys back. Same gates as the keys.</summary>
+    public void SetMoveOverride(Vector2? axis) => moveOverride = axis;
 
     // Each of the four ability slots has both a polled Held property and an edge event on purpose: a
     // charge weapon reads Held every frame, a dash only cares about the instant of press.

@@ -128,6 +128,22 @@ public class CameraTracking : MonoBehaviour
         shakeStartedAt = Time.time;
     }
 
+    // Charlie's drone: while set, the view looks at this point instead of the body, easing there and back (SetFocusPoint).
+    private Vector3? focusPoint;
+    private float focusSeconds;
+    private Vector3 focusShift; // the eased distance from the body to where the view looks
+
+    /// <summary>Looks at this point instead of the followed body (the drone Charlie flies) until given null, easing there and back over
+    /// about Ease Seconds. The listener stays on the body.</summary>
+    public void SetFocusPoint(Vector3? point, float easeSeconds)
+    {
+        focusPoint = point;
+        focusSeconds = easeSeconds;
+    }
+
+    /// <summary>Where the view looks now: the followed body, or eased toward a focus point (the play check reads it).</summary>
+    public Vector3 LookPoint => target != null ? target.position + focusShift : transform.position;
+
     // Where gun sounds are heard from: the followed player, not this camera (see ListenerRig).
     private Transform listener;
 
@@ -200,8 +216,11 @@ public class CameraTracking : MonoBehaviour
             panTarget = CameraViewRules.EdgePan(pointer01, edgePanZone, edgePanMetres);
         edgePan = CameraViewRules.PanStep(edgePan, panTarget, edgePanMetres, edgePanSeconds, Time.unscaledDeltaTime);
 
-        transform.position = target.position + currentOffset;
-        transform.LookAt(target);
+        Vector3 focusGoal = focusPoint.HasValue ? focusPoint.Value - target.position : Vector3.zero;
+        focusShift = CameraViewRules.FocusStep(focusShift, focusGoal, focusSeconds, Time.unscaledDeltaTime);
+        Vector3 look = target.position + focusShift;
+        transform.position = look + currentOffset;
+        transform.LookAt(look);
         // Slid after LookAt, so the view moves without tilting; grown with the zoom so Scope and the wheel keep its share of the screen.
         transform.position += CameraViewRules.PanWorld(edgePan, Yaw, currentZoom * extraZoom);
         if (shakeStartedAt >= 0f)

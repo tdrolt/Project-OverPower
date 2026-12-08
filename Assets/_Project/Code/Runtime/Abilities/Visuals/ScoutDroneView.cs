@@ -1,5 +1,4 @@
 using Overpower.Arena;
-using Overpower.Combat;
 using Overpower.UI;
 using Overpower.Vision;
 using UnityEngine;
@@ -8,98 +7,144 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// A Scout drone on every screen, enemies' included and through the fog (they see the circle from the click, card B6): the circle on
-    /// the floor in his team's colour, filling round once over the wait while the little craft drops in above it; then a ping races out
-    /// to the edge and the circle glows while it shows the area to his team; at the end it fades and the craft climbs away.
+    /// Charlie's Scout drone on every screen, enemies' included and through the fog: a small quad-rotor in his team's colour that climbs
+    /// off his back and flies where he steers it, leaning into its turns, with a thin line down to the circle his team sees round it (fainter
+    /// on enemy screens) and its hum following it. Fall drops it to the floor and fades it. The transform sits on the floor under the drone:
+    /// DroneSight looks from there. A missing theme draws nothing, but the transform still flies, so the sight still works.
     /// </summary>
     public sealed class ScoutDroneView : MonoBehaviour
     {
         private const int Segments = 64;       // reads round at the game camera's distance; not a look number
         private const int RotorSegments = 12;
-        private const float FadeSeconds = 0.35f;
-        private const float PingSeconds = 0.35f;
-        private const float DropHeight = 6f;   // how far above its hover height the craft appears
-        private const float RotorSpinDegrees = 900f;
+        private const float RiseSeconds = 0.3f;
+        private const float RemoteEaseSeconds = 0.08f; // another player's drone eases onto each new steer instead of jumping
+        private const float RotorSpinDegrees = 1400f;
+        private const float LeanDegreesPerMetrePerSecond = 1.6f;
+        private const float MaxLeanDegrees = 22f;
 
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private ArenaLook look;
-        private Color team;
-        private float radius, waitSeconds, visionSeconds, startedAt;
-        private bool shared, pinged;
-        private LineRenderer circle, fill, ping;
+        private Color team, glow;
+        private float ringAlpha, startedAt, fallStartedAt = -1f, radius;
+        private bool smooth;
+        private Vector3 goal, launchFrom, lastPosition, velocity;
         private Transform craft;
+        private LineRenderer ring, tether;
         private LineRenderer[] craftLines;
         private MaterialPropertyBlock block;
+        private GameObject hum;
 
-        public static ScoutDroneView Begin(Vector3 centre, UiTheme theme, int abilityId, int casterTeam, float radius, float waitSeconds,
-                                           float visionSeconds, float secondsLate)
+        /// <summary>A drone launched from `charlie`, its floor point at `from`. Smooth: another player's drone (eased onto each steer).</summary>
+        public static ScoutDroneView Begin(UiTheme theme, int abilityId, int casterTeam, Vector3 from, float radius, Transform charlie, bool smooth,
+                                           float secondsLate)
         {
+            var root = new GameObject("Scout Drone");
+            root.transform.position = from;
+            ScoutDroneView view = root.AddComponent<ScoutDroneView>();
+            view.goal = from;
+            view.lastPosition = from;
+            view.smooth = smooth;
+            view.radius = radius;
+            view.startedAt = Time.time - secondsLate;
+            view.launchFrom = charlie != null ? charlie.position : from;
+
             ArenaLook look = theme != null ? theme.arenaLook : null;
             if (look == null || look.fxAlpha == null)
-                return null;
-
-            var root = new GameObject("Scout Drone");
-            root.transform.position = centre + Vector3.up * 0.07f;
-            ScoutDroneView view = root.AddComponent<ScoutDroneView>();
+                return view;
             view.look = look;
             view.team = LookColours.ForAbility(theme, abilityId, casterTeam, LookFamily.Team);
-            view.radius = radius;
-            view.waitSeconds = waitSeconds;
-            view.visionSeconds = visionSeconds;
-            view.startedAt = Time.time - secondsLate;
-            view.shared = TeamSight.Local != null && TeamSight.Local.IsFriendlyTeam(casterTeam);
+            bool shared = TeamSight.Local == null || TeamSight.Local.IsFriendlyTeam(casterTeam);
+            view.glow = shared ? TowerLookRules.GlowKeepingHue(view.team, look.droneSeeingGlow) : view.team;
+            view.ringAlpha = shared ? 1f : look.droneEnemyRingAlpha;
             view.block = new MaterialPropertyBlock();
-            view.circle = view.Line("Circle", root.transform, look.droneRingWidth);
-            view.fill = view.Line("Wait", root.transform, look.droneRingWidth * 1.6f);
-            view.ping = view.Line("Ping", root.transform, look.droneRingWidth * 2f);
-            VisualTint.FillFlatCircle(view.circle, radius, Segments);
+            view.ring = view.Line("Sight", root.transform, look.droneRingWidth, true);
+            VisualTint.FillFlatCircle(view.ring, radius, Segments);
+            view.tether = view.Line("Tether", root.transform, look.droneRingWidth * 0.35f, false);
+            view.tether.useWorldSpace = false;
+            view.tether.positionCount = 2;
             view.BuildCraft();
 
-            if (look.droneDeploySound != null && AudioManager.Instance != null)
-                AudioManager.Instance.Play3D(look.droneDeploySound, centre);
+            if (AudioManager.Instance != null)
+            {
+                if (look.droneDeploySound != null && secondsLate < 0.5f)
+                    AudioManager.Instance.Play3D(look.droneDeploySound, view.launchFrom);
+                if (look.droneFlightSound != null && AudioManager.Instance.AudioPrefab != null)
+                {
+                    view.hum = Instantiate(AudioManager.Instance.AudioPrefab, root.transform);
+                    view.hum.transform.localPosition = Vector3.up * look.droneHoverHeight;
+                    AudioSource source = view.hum.GetComponent<AudioSource>();
+                    source.clip = look.droneFlightSound;
+                    source.loop = true;
+                    source.Play();
+                }
+            }
             view.LateUpdate();
             return view;
         }
 
-        private LineRenderer Line(string name, Transform parent, float width)
+        /// <summary>Where the drone's floor point should be now (every frame while it flies).</summary>
+        public void FlyTo(Vector3 floorPoint)
+        {
+            if (fallStartedAt < 0f)
+                goal = floorPoint;
+        }
+
+        /// <summary>The flight is over: the drone drops onto the floor at `at` and fades; the hum stops.</summary>
+        public void Fall(Vector3 at)
+        {
+            if (fallStartedAt >= 0f)
+                return;
+            goal = at;
+            transform.position = new Vector3(at.x, transform.position.y, at.z);
+            fallStartedAt = Time.time;
+            if (hum != null)
+                Destroy(hum);
+            if (look == null)
+                Destroy(gameObject);
+        }
+
+        private LineRenderer Line(string name, Transform parent, float width, bool flat)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (flat)
+                go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             LineRenderer line = go.AddComponent<LineRenderer>();
             line.sharedMaterial = look.fxAlpha;
-            line.alignment = LineAlignment.TransformZ;
+            line.alignment = flat ? LineAlignment.TransformZ : LineAlignment.View;
             line.widthMultiplier = width;
             line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
             return line;
         }
 
-        // A flat little quad-rotor seen from above: a body ring and four rotor rings on short arms.
+        // A little quad-rotor seen from above: a solid hub, a body ring, two crossed arms and four spinning rotors.
         private void BuildCraft()
         {
             craft = new GameObject("Craft").transform;
             craft.SetParent(transform, false);
             float size = look.droneSize;
-            craftLines = new LineRenderer[6];
-            craftLines[0] = Line("Body", craft, look.droneRingWidth * 0.8f);
-            VisualTint.FillFlatCircle(craftLines[0], size * 0.22f, RotorSegments);
-            craftLines[1] = Line("Arms", craft, look.droneRingWidth * 0.5f);
-            craftLines[1].useWorldSpace = false;
-            craftLines[1].loop = false;
-            craftLines[1].positionCount = 5;
-            float arm = size * 0.5f;
-            craftLines[1].SetPositions(new[]
+            float arm = size * 0.42f;
+            craftLines = new LineRenderer[7];
+            craftLines[0] = Line("Hub", craft, size * 0.16f, true);
+            VisualTint.FillFlatCircle(craftLines[0], size * 0.08f, RotorSegments);
+            craftLines[1] = Line("Body", craft, look.droneRingWidth * 0.9f, true);
+            VisualTint.FillFlatCircle(craftLines[1], size * 0.2f, RotorSegments);
+            craftLines[2] = Line("Arms", craft, look.droneRingWidth * 0.6f, true);
+            craftLines[2].useWorldSpace = false;
+            craftLines[2].loop = false;
+            craftLines[2].positionCount = 5;
+            craftLines[2].SetPositions(new[]
             {
                 new Vector3(-arm, -arm, 0f), new Vector3(arm, arm, 0f), Vector3.zero, new Vector3(-arm, arm, 0f), new Vector3(arm, -arm, 0f)
             });
             for (int i = 0; i < 4; i++)
             {
-                LineRenderer rotor = Line("Rotor " + i, craft, look.droneRingWidth * 0.5f);
+                LineRenderer rotor = Line("Rotor " + i, craft, look.droneRingWidth * 0.55f, true);
                 rotor.transform.localPosition = new Vector3(i < 2 ? -arm : arm, 0f, i % 2 == 0 ? -arm : arm);
-                VisualTint.FillFlatCircle(rotor, size * 0.2f, RotorSegments);
-                craftLines[2 + i] = rotor;
+                VisualTint.FillFlatCircle(rotor, size * 0.17f, RotorSegments);
+                craftLines[3 + i] = rotor;
             }
         }
 
@@ -112,78 +157,71 @@ namespace Overpower.Abilities
 
         private void LateUpdate()
         {
-            float elapsed = Time.time - startedAt;
-            DronePhase phase = ScoutDroneRule.Phase(elapsed, waitSeconds, visionSeconds);
-            if (phase == DronePhase.Over && elapsed >= waitSeconds + visionSeconds + FadeSeconds)
+            float dt = Mathf.Max(Time.deltaTime, 1e-4f);
+            if (fallStartedAt < 0f)
             {
-                Destroy(gameObject);
+                transform.position = smooth
+                    ? Vector3.Lerp(transform.position, goal, 1f - Mathf.Exp(-dt / RemoteEaseSeconds))
+                    : goal;
+            }
+            velocity = Vector3.Lerp(velocity, (transform.position - lastPosition) / dt, 1f - Mathf.Exp(-dt / 0.1f));
+            lastPosition = transform.position;
+            if (look == null)
                 return;
-            }
 
-            float fade = phase == DronePhase.Over ? 1f - Mathf.Clamp01((elapsed - waitSeconds - visionSeconds) / FadeSeconds) : 1f;
-
-            if (phase == DronePhase.Waiting)
-            {
-                float share = waitSeconds > 0f ? Mathf.Clamp01(elapsed / waitSeconds) : 1f;
-                Tint(circle, VisualTint.WithAlpha(team, look.droneWaitAlpha));
-                FillArc(fill, radius, share);
-                Tint(fill, team);
-            }
-            else
-            {
-                fill.positionCount = 0;
-                Color seeing = shared ? TowerLookRules.GlowKeepingHue(team, look.droneSeeingGlow) : team;
-                Tint(circle, VisualTint.WithAlpha(seeing, fade));
-            }
-
-            // The ping: once, when the circle starts showing, racing from the middle to the edge.
-            float sinceSeeing = elapsed - waitSeconds;
-            if (sinceSeeing >= 0f && !pinged)
-            {
-                pinged = true;
-                if (shared && look.droneScanSound != null && AudioManager.Instance != null)
-                    AudioManager.Instance.Play3D(look.droneScanSound, transform.position);
-            }
-            if (sinceSeeing >= 0f && sinceSeeing < PingSeconds)
-            {
-                float share = sinceSeeing / PingSeconds;
-                VisualTint.FillFlatCircle(ping, Mathf.Max(0.1f, radius * share), Segments);
-                Tint(ping, VisualTint.WithAlpha(TowerLookRules.GlowKeepingHue(team, look.droneSeeingGlow), 1f - share));
-            }
-            else
-            {
-                ping.positionCount = 0;
-            }
-
-            // The craft: drops in over the wait, hovers while it looks, climbs away at the end; rotors spin.
+            float elapsed = Time.time - startedAt;
+            float fade = 1f;
             float height = look.droneHoverHeight;
-            if (phase == DronePhase.Waiting)
-                height += DropHeight * (1f - Mathf.SmoothStep(0f, 1f, waitSeconds > 0f ? elapsed / waitSeconds : 1f));
-            else if (phase == DronePhase.Over)
-                height += DropHeight * (1f - fade);
-            craft.localPosition = new Vector3(0f, height, 0f);
-            craft.localRotation = Quaternion.Euler(0f, elapsed * RotorSpinDegrees * 0.1f, 0f);
+            if (fallStartedAt >= 0f)
+            {
+                float share = Mathf.Clamp01((Time.time - fallStartedAt) / look.droneFallSeconds);
+                if (share >= 1f)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
+                height = Mathf.Lerp(look.droneHoverHeight, look.droneSize * 0.15f, share * share);
+                fade = 1f - Mathf.SmoothStep(0.5f, 1f, share);
+            }
+
+            // The climb off his back: from his shoulders up to its flying height over the first moments.
+            float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / RiseSeconds));
+            Vector3 craftAt = Vector3.up * height;
+            if (fallStartedAt < 0f && rise < 1f)
+            {
+                Vector3 back = launchFrom + Vector3.up * 1.6f - transform.position;
+                craftAt = Vector3.Lerp(back, craftAt, rise);
+            }
+            craft.localPosition = craftAt;
+
+            Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
+            float lean = fallStartedAt >= 0f ? 0f : Mathf.Min(MaxLeanDegrees, flat.magnitude * LeanDegreesPerMetrePerSecond);
+            Quaternion tilt = flat.sqrMagnitude > 0.01f ? Quaternion.AngleAxis(lean, Vector3.Cross(Vector3.up, flat.normalized)) : Quaternion.identity;
+            craft.rotation = tilt * Quaternion.Euler(0f, elapsed * 40f, 0f);
+
             for (int i = 0; i < craftLines.Length; i++)
             {
-                if (i >= 2)
+                if (i >= 3)
                     craftLines[i].transform.localRotation = Quaternion.Euler(90f, 0f, elapsed * RotorSpinDegrees);
-                Tint(craftLines[i], VisualTint.WithAlpha(i < 2 ? team : Color.white, fade));
+                Tint(craftLines[i], VisualTint.WithAlpha(i == 0 ? glow : i >= 3 ? Color.white : team, fade));
+            }
+
+            bool airborne = fallStartedAt < 0f;
+            ring.enabled = airborne;
+            tether.enabled = airborne;
+            if (airborne)
+            {
+                float pulse = 0.85f + 0.15f * Mathf.Sin(elapsed * 5f);
+                Tint(ring, VisualTint.WithAlpha(glow, ringAlpha * pulse * rise));
+                tether.SetPosition(0, Vector3.up * 0.05f);
+                tether.SetPosition(1, craftAt);
+                Tint(tether, VisualTint.WithAlpha(team, 0.5f * ringAlpha * rise));
             }
         }
 
-        // A part of the circle from 12 o'clock clockwise (seen from above), share 0..1 of the way round.
-        private static void FillArc(LineRenderer line, float radius, float share)
+        private void OnDestroy()
         {
-            int count = Mathf.Max(2, Mathf.CeilToInt(Segments * share) + 1);
-            line.useWorldSpace = false;
-            line.loop = false;
-            line.positionCount = count;
-            for (int i = 0; i < count; i++)
-            {
-                float degrees = 360f * share * i / (count - 1);
-                float radians = degrees * Mathf.Deg2Rad;
-                line.SetPosition(i, new Vector3(Mathf.Sin(radians) * radius, Mathf.Cos(radians) * radius, 0f));
-            }
+            DroneSight.Stop(transform);
         }
     }
 }

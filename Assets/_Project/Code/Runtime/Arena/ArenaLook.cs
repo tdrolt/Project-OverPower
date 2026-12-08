@@ -519,19 +519,35 @@ namespace Overpower.Arena
         public AudioClip bounceRaySound;
 
         [Header("Charge Charlie")]
-        [Tooltip("How wide the line of a Scout drone's circle on the floor is, in metres. Everyone sees the circle from the moment it is placed.")]
+        [Tooltip("How wide the line of the circle round Charlie's flying drone is, in metres: the area his team sees through it.")]
         [Min(0.01f)] public float droneRingWidth = 0.14f;
-        [Tooltip("How see-through the drone's circle is while the drone is still on its way: it fills round once over the wait. 1 is solid.")]
-        [Range(0f, 1f)] public float droneWaitAlpha = 0.45f;
-        [Tooltip("How much the drone's circle glows while it shows the area to his team: 1 is the plain team colour, more blooms.")]
+        [Tooltip("How see-through that circle is on the enemies' screens (they see the drone and where it looks, fainter). 1 is solid.")]
+        [Range(0f, 1f)] public float droneEnemyRingAlpha = 0.35f;
+        [Tooltip("How much the circle glows on his own team's screens: 1 is the plain team colour, more blooms.")]
         [Min(0f)] public float droneSeeingGlow = 2f;
-        [Tooltip("How high above the floor the drone hovers over its circle, in metres (the little craft everyone sees).")]
-        [Min(0.5f)] public float droneHoverHeight = 4f;
+        [Tooltip("How high above the floor the drone flies, in metres (the little craft everyone sees). It flies over walls.")]
+        [Min(0.5f)] public float droneHoverHeight = 3.2f;
         [Tooltip("How big the drone craft is, in metres across.")]
-        [Min(0.1f)] public float droneSize = 0.7f;
-        [Tooltip("Heard where Charlie's drone arrives over its circle, by everyone near: a soft whirr.")]
+        [Min(0.1f)] public float droneSize = 1.1f;
+        [Tooltip("How long the drone takes to fall to the floor and fade when Charlie's control ends, in seconds.")]
+        [Min(0.05f)] public float droneFallSeconds = 0.6f;
+        [Tooltip("How long Charlie's view takes to swing over to his drone when it launches, and back to him when it ends, in seconds.")]
+        [Min(0f)] public float droneCameraSeconds = 0.35f;
+        [Tooltip("How long the tag dart's streak is, in metres.")]
+        [Min(0.1f)] public float droneDartLength = 1.4f;
+        [Tooltip("How wide the tag dart's streak is, in metres.")]
+        [Min(0.01f)] public float droneDartWidth = 0.14f;
+        [Tooltip("How big the tag mark over a tagged enemy is, in metres across. His team and the tagged player see it.")]
+        [Min(0.1f)] public float droneTagMarkSize = 1.2f;
+        [Tooltip("How high over the tagged enemy's feet the mark floats, in metres: above their name tag.")]
+        [Min(0f)] public float droneTagMarkHeight = 5.6f;
+        [Tooltip("Heard where Charlie launches his drone, by everyone near: a whirr going up.")]
         public AudioClip droneDeploySound;
-        [Tooltip("Heard by Charlie's team when the drone starts showing its circle: a scan ping.")]
+        [Tooltip("The drone's hum while it flies, heard round the drone by everyone near; it loops.")]
+        public AudioClip droneFlightSound;
+        [Tooltip("Heard where the drone fires its tag dart, by everyone near.")]
+        public AudioClip droneDartSound;
+        [Tooltip("Heard by the tagged enemy and by Charlie's team when the dart tags someone: a scan ping.")]
         public AudioClip droneScanSound;
         [Tooltip("How wide the line of the Sky beam's circle on the floor is, in metres.")]
         [Min(0.01f)] public float skyBeamRingWidth = 0.18f;

@@ -148,13 +148,6 @@ namespace Overpower.UI
         private RectTransform ownMarker;
         private Material textMaterial;
 
-        // A minimap aim: the reach ring, the hint, and what makes the window catch a click only while it runs.
-        private RectTransform aimRing;
-        private readonly List<Image> aimRingSegments = new List<Image>();
-        private TextMeshProUGUI aimHint;
-        private GraphicRaycaster raycaster;
-        private Image clickWindow;
-
         // Phase two cut: the closed corner darkened and the wall line drawn, one overlay texture over the baked picture (PaintCutOverlay).
         private RawImage cutOverlay;
         private SuddenDeathMinimapGraphic suddenDeath;
@@ -298,70 +291,8 @@ namespace Overpower.UI
             UpdateFog();
             UpdatePlayers();
             UpdateScan();
-            UpdateAim();
             UpdateSuddenDeath();
             UpdateOpacity();
-        }
-
-        /// <summary>
-        /// A click on the map while a minimap aim runs: the world point under the screen point goes to the aim. The same path a real
-        /// click takes (MinimapClickCatcher), so a check drives it with a screen point. False when nothing is aimed or the point is off the map.
-        /// </summary>
-        public bool ClickAt(Vector2 screenPoint, Camera eventCamera)
-        {
-            if (!built || !MinimapTargeting.IsAiming)
-                return false;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(map, screenPoint, eventCamera, out Vector2 local))
-                return false;
-            if (!RectTransformUtility.RectangleContainsScreenPoint(viewport, screenPoint, eventCamera))
-                return false;
-            Vector3 world = MinimapLayout.MapToWorld(local, config.WorldCentre, config.WorldSizeMetres, frameSize.x, transform.position.y);
-            return MinimapTargeting.Pick(world);
-        }
-
-        /// <summary>The screen point (overlay canvas) where a world point is drawn on this map: the way back from ClickAt.</summary>
-        public Vector2 ScreenPointOf(Vector3 world)
-        {
-            Vector2 local = MinimapLayout.WorldToMap(world, config.WorldCentre, config.WorldSizeMetres, frameSize.x);
-            return RectTransformUtility.WorldToScreenPoint(null, map.TransformPoint(local));
-        }
-
-        /// <summary>While an aim runs: the reach ring round you, the hint under the map, and the map catching clicks (never otherwise).</summary>
-        private void UpdateAim()
-        {
-            IMinimapAim aim = MinimapTargeting.Current;
-            bool aiming = aim != null;
-            if (raycaster.enabled != aiming)
-            {
-                raycaster.enabled = aiming;
-                clickWindow.raycastTarget = aiming;
-                fade.blocksRaycasts = aiming;
-                aimRing.gameObject.SetActive(aiming);
-                aimHint.transform.parent.gameObject.SetActive(aiming);
-            }
-            if (!aiming)
-                return;
-
-            Vector2 centre = MinimapLayout.WorldToMap(aim.AimOrigin, config.WorldCentre, config.WorldSizeMetres, frameSize.x);
-            float radius = config.WorldSizeMetres > 0f ? aim.AimRange * frameSize.x / config.WorldSizeMetres : 0f;
-            while (aimRingSegments.Count < ScanRingSegments)
-                aimRingSegments.Add(NewImage("Segment", aimRing, null, theme.minimapAimColor, 0f));
-            float pulse = 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f);
-            for (int i = 0; i < ScanRingSegments; i++)
-            {
-                float a0 = i * 2f * Mathf.PI / ScanRingSegments;
-                float a1 = (i + 1) * 2f * Mathf.PI / ScanRingSegments;
-                Vector2 from = centre + new Vector2(Mathf.Cos(a0), Mathf.Sin(a0)) * radius;
-                Vector2 to = centre + new Vector2(Mathf.Cos(a1), Mathf.Sin(a1)) * radius;
-                aimRingSegments[i].color = VisualAlpha(theme.minimapAimColor, pulse);
-                PlaceHalfSegment(aimRingSegments[i], from, to, theme.minimapScanRingWidth);
-            }
-        }
-
-        private static Color VisualAlpha(Color colour, float share)
-        {
-            colour.a *= share;
-            return colour;
         }
 
         /// <summary>Dominion sudden death: the circle's edge and the red outside it, from the same circle the world draws (SuddenDeathZone), so the two
@@ -606,22 +537,6 @@ namespace Overpower.UI
             scanRing = NewRect("Wave", scanLayer);
             scanDotsLayer = NewLayer("Scan Dots", scanLayer);
             teammatesLayer = NewLayer("Teammates", markersLayer);
-            // A minimap aim (Charlie's drone): the reach around you, and the window catches clicks only while it runs.
-            aimRing = NewRect("Aim Reach", markersLayer);
-            aimRing.gameObject.SetActive(false);
-            raycaster = canvasRect.gameObject.AddComponent<GraphicRaycaster>();
-            raycaster.enabled = false;
-            viewportImage.raycastTarget = false;
-            clickWindow = viewportImage;
-            viewportImage.gameObject.AddComponent<MinimapClickCatcher>().View = this;
-            aimHint = AddLabel(NewRect("Aim Hint", root), theme.minimapAimHint, theme.minimapAimHintFontSize);
-            RectTransform hintRect = (RectTransform)aimHint.transform.parent;
-            hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 0f);
-            hintRect.pivot = new Vector2(0.5f, 1f);
-            hintRect.sizeDelta = new Vector2(frameSize.x, theme.minimapAimHintFontSize * 1.6f);
-            hintRect.anchoredPosition = new Vector2(0f, -theme.minimapFrameWidth);
-            aimHint.color = theme.minimapAimColor;
-            hintRect.gameObject.SetActive(false);
 
             // Drawn LAST, a sibling of Viewport so it is not masked: a thin anti-aliased triangular ring covering the
             // mask's stencil seam. Rotated like viewport (ApplyYawIfChanged) to stay aligned with the triangle.
