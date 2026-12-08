@@ -16,6 +16,8 @@ namespace Overpower.Abilities
         public float IceRadius;
         public float IceShare;
         public float IceSeconds;
+        public int IceCharges;
+        public float IceAfterSeconds;
 
         public float RadiusOf(TotemElement element) =>
             element == TotemElement.Fire ? FireRadius : element == TotemElement.Earth ? EarthRadius : element == TotemElement.Ice ? IceRadius : 0f;
@@ -23,7 +25,7 @@ namespace Overpower.Abilities
 
     /// <summary>
     /// One of Tobias's element totems on this client (card B8). Every client places its own from the cast and runs its aura: Fire burns
-    /// enemies near it, Earth slows them, Ice gives allies near it (Tobias too) a barrier every few seconds. Damage and statuses are
+    /// enemies near it, Earth slows them, Ice gives allies near it (Tommy too) a barrier charge every few seconds. Damage and statuses are
     /// victim-side like all of them (ApplyDamage and ApplyStatus act only on the victim's own client). It cannot be hit and outlives
     /// his death; placing the next one removes it.
     /// What a later piece reads (his element shot, the ultimate): LiveFor(actor) is the totem that is out for that player on this client,
@@ -174,7 +176,10 @@ namespace Overpower.Abilities
                     break;
                 case TotemElement.Ice:
                     if (ally)
-                        receiver?.ApplyStatus(PlacedEffects.TotemBarrier(aura.IceSeconds, aura.IceShare, abilityId, placedMs), ownerActor);
+                    {
+                        float seconds = TotemAuraRule.BarrierSeconds(SecondsLeft, aura.IcePulseSeconds, aura.IceSeconds, aura.IceAfterSeconds);
+                        receiver?.ApplyStatus(PlacedEffects.TotemBarrier(seconds, aura.IceShare, aura.IceCharges, abilityId, placedMs), ownerActor);
+                    }
                     break;
             }
         }

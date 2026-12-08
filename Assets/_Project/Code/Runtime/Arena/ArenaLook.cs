@@ -393,7 +393,7 @@ namespace Overpower.Arena
 
         [Header("Fire on the floor")]
         [Tooltip("The flat-coloured material every fire standing on the floor is drawn with (the Rocket's burning ground, Firebob's wall, " +
-                 "trail and burning players, Tobias' fire): the Toon Fire shader cuts each flame from the Fire Toon sheet into a darker rim, " +
+                 "trail and burning players, Tommy's fire): the Toon Fire shader cuts each flame from the Fire Toon sheet into a darker rim, " +
                  "its own colour and a pale hot middle, with a crisp edge, and shrinks it as it dies instead of fading it. Empty draws them " +
                  "on the Flamethrower's sheets.")]
         public Material toonFlameMaterial;
@@ -411,7 +411,7 @@ namespace Overpower.Arena
         [Range(0f, 0.8f)] public float fireGlowFlicker = 0.25f;
 
         [Header("Firebob")]
-        [Tooltip("How far apart the pillars of flame stand along Firebob's wall (and Tobias' Fire pillars), in metres: lower packs more " +
+        [Tooltip("How far apart the pillars of flame stand along Firebob's wall (and Tommy's Fire pillars), in metres: lower packs more " +
                  "pillars into the same wall and costs more flames, higher leaves gaps you can see the floor through.")]
         [Min(0.3f)] public float flameWallPillarSpacing = 1f;
         [Tooltip("How wide each flame of a pillar is, in metres.")]
@@ -472,7 +472,7 @@ namespace Overpower.Arena
         [Tooltip("How much the lit burn-stack pips glow: 1 is the plain fire colour, more blooms.")]
         [Min(0f)] public float burnPipGlow = 2f;
 
-        [Header("Bouncey Bruno")]
+        [Header("Bruno Bounce")]
         [Tooltip("How wide the line on the floor between Bruno's two portal pads is, in metres: everyone sees which pads are a pair.")]
         [Min(0.01f)] public float padLinkWidth = 0.12f;
         [Tooltip("How see-through the line between the pads is at its faintest: it pulses a little brighter from there. 1 is solid.")]
@@ -499,6 +499,8 @@ namespace Overpower.Arena
         [Min(0.1f)] public float fullAutoRingRadius = 0.9f;
         [Tooltip("How much the Full Auto ring glows in Bruno's team colour: 1 is the plain colour, more blooms.")]
         [Min(0f)] public float fullAutoRingGlow = 2f;
+        [Tooltip("Heard round Bruno when his bouncing ray starts, by everyone near: it hums for the ray's length.")]
+        public AudioClip bounceRaySound;
 
         [Header("Charge Charlie")]
         [Tooltip("How wide the line of a Scout drone's circle on the floor is, in metres. Everyone sees the circle from the moment it is placed.")]
@@ -559,9 +561,23 @@ namespace Overpower.Arena
         public AudioClip linkMarkSound;
         [Tooltip("Heard where the two marked things are yanked together.")]
         public AudioClip linkSnapSound;
+        [Tooltip("How thick the thin circle round Marcel is while a rocket of his flies, in metres: it shows how far from him the rocket can still be turned. Only he sees it.")]
+        [Min(0.005f)] public float guidedReachRingWidth = 0.06f;
+        [Tooltip("How solid that circle is: 0 invisible, 1 fully solid.")]
+        [Range(0f, 1f)] public float guidedReachRingAlpha = 0.45f;
+        [Tooltip("How see-through Marcel's after-image is where he blinked from: 0 invisible, 1 solid. Everyone who can see the spot sees it.")]
+        [Range(0f, 1f)] public float afterImageAlpha = 0.55f;
+        [Tooltip("How much the after-image glows in his team colour: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float afterImageGlow = 1.6f;
+        [Tooltip("How fast the after-image flickers in its last second, in flickers a second.")]
+        [Min(0f)] public float afterImageFlicker = 8f;
+        [Tooltip("Heard where Marcel's after-image appears as he blinks away.")]
+        public AudioClip afterImageSound;
+        [Tooltip("Heard where Marcel lands when he snaps back to his after-image.")]
+        public AudioClip afterImageReturnSound;
 
-        [Header("Totem Tobias")]
-        [Tooltip("Fire's colour wherever Tobias shows an element: the Fire totem, the glyph on his gun, its HUD icon's family. Fire is a triangle.")]
+        [Header("Totem Tommy")]
+        [Tooltip("Fire's colour wherever Tommy shows an element: the Fire totem, the glyph on his gun, its HUD icon's family. Fire is a triangle.")]
         public Color totemFireColor = new Color(1f, 0.36f, 0.1f, 1f);
         [Tooltip("Earth's colour: the Earth totem, the glyph on his gun. Earth is a square.")]
         public Color totemEarthColor = new Color(0.78f, 0.56f, 0.24f, 1f);
@@ -609,7 +625,7 @@ namespace Overpower.Arena
         public float airTotemSpin = 220f;
         [Tooltip("How far the air totem bobs up and down as it floats, in metres.")]
         [Min(0f)] public float airTotemBob = 0.1f;
-        [Tooltip("Heard by everyone near Tobias each time his shuffle steps to the next element.")]
+        [Tooltip("Heard by everyone near Tommy each time his shuffle steps to the next element.")]
         public AudioClip shuffleTickSound;
         [Tooltip("Heard when the shuffle stops on an element (right click, or it runs out).")]
         public AudioClip shuffleStopSound;

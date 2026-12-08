@@ -5,7 +5,8 @@ namespace Overpower.Combat
     /// <summary>
     /// Missile Marcel's guided rocket (card B7): the further it has flown the faster, stronger and wider it is, up to Max Bonus at the end
     /// of its flight; one more press turns it to the cursor and adds the redirect's points at once, never above Max Bonus. While a rocket
-    /// waits to be turned the next press turns it; after the turn (or once it has gone off) the next press fires again.
+    /// waits to be turned the next press turns it, if it is within Redirect Range of him; after the turn (or once it has gone off) the next
+    /// press fires again.
     /// </summary>
     public static class GuidedRocketRule
     {
@@ -15,7 +16,7 @@ namespace Overpower.Combat
         // A turn onto a cursor this close still flies this far, so the motor has a step to take. Not a design number.
         private const float ShortestLeg = 0.05f;
 
-        public enum Press { Fire, Redirect }
+        public enum Press { Fire, Redirect, Nothing }
 
         public static bool IsRedirect(float chargeFraction) => chargeFraction < 0f;
 
@@ -33,8 +34,14 @@ namespace Overpower.Combat
         /// <summary>What speed, damage and blast radius are multiplied by at this bonus.</summary>
         public static float Scale(float bonus) => 1f + Mathf.Max(0f, bonus);
 
-        /// <summary>A press while his last rocket still waits to be turned turns it; any other press fires.</summary>
-        public static Press OnPress(bool rocketWaiting) => rocketWaiting ? Press.Redirect : Press.Fire;
+        /// <summary>A press while his last rocket still waits to be turned turns it if it is within reach, and does nothing if it is not (he
+        /// fires again once it has gone off); any other press fires.</summary>
+        public static Press OnPress(bool rocketWaiting, bool rocketInReach) =>
+            !rocketWaiting ? Press.Fire : rocketInReach ? Press.Redirect : Press.Nothing;
+
+        /// <summary>Whether his rocket is close enough to turn: within <paramref name="range"/> of him on the floor plane; 0 = any distance.</summary>
+        public static bool InRedirectReach(Vector3 rocket, Vector3 him, float range) =>
+            range <= 0f || new Vector2(rocket.x - him.x, rocket.z - him.z).sqrMagnitude <= range * range;
 
         /// <summary>Whether his last rocket still waits to be turned, on his own machine: sent and not turned, and either still flying here or,
         /// before its copy has come back from the server, sent less than <paramref name="echoTimeout"/> ago (a lost echo frees the gun).</summary>

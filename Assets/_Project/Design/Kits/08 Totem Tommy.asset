@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
-  m_Name: 08 Totem Tobias
+  m_Name: 08 Totem Tommy
   m_EditorClassIdentifier: 
   id: 8
-  displayName: Totem Tobias
+  displayName: Totem Tommy
   role: Zone holder
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: dccf763e375a500468d70e6d760fba19, type: 2}

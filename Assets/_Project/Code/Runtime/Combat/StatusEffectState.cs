@@ -6,7 +6,7 @@ namespace Overpower.Combat
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
     public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound, Barrier, AuraSlow }
 
-    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll, StrongestRefresh }
+    public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll, StrongestRefresh, ChargesToCap }
 
     [System.Serializable]
     public struct StatusEffectSpec
@@ -28,6 +28,9 @@ namespace Overpower.Combat
         /// of the victim compares it with the attacker's respawn shield, so an old mine's slow does not end the new bubble (A26). 0 = a direct
         /// effect with nothing set up earlier.</summary>
         public int effectPlacedMs;
+
+        /// <summary>The most charges of this kind one player holds (Tobias's Ice barrier); 0 = one.</summary>
+        public int stackCap;
     }
 
     /// <summary>
@@ -51,8 +54,10 @@ namespace Overpower.Combat
     ///   BurnStack       - CountToCapRefreshAll: Firebob's burn; stacks add up to burnStackCap and every new one restarts them all (card B4).
     ///   ChillSlow, StrikeSlow, Wound - StrongestRefresh: the items' own effects (card C2); one each, a new one restarts the time and keeps the
     ///                     stronger number. The two slows count inside Slow (its magnitude up to slowCap, its time for the label).
-    ///   Barrier, AuraSlow - StrongestRefresh: Tobias's Ice barrier (used up by the next hit, PlayerHealth) and his Earth totem's slow, renewed
-    ///                     while an enemy stands in it, so standing there is one slow, never a pile; AuraSlow counts inside Slow like the items'.
+    ///   AuraSlow        - StrongestRefresh: Tobias's Earth totem's slow, renewed while an enemy stands in it, so standing there is one slow,
+    ///                     never a pile; it counts inside Slow like the items'.
+    ///   Barrier         - ChargesToCap: Tobias's Ice barrier; each application adds a charge up to the spec's Stack Cap and sets every charge's
+    ///                     time to the longer of its own and the new one's; a hit uses up one (TakeOne, PlayerHealth). Its magnitude is one charge's.
     /// </summary>
     public sealed class StatusEffectState
     {
@@ -128,6 +133,18 @@ namespace Overpower.Combat
                     stacksByKind[spec.kind] = new List<Instance> { new Instance { magnitude = kept, remaining = spec.duration } };
                     break;
 
+                case StackRule.ChargesToCap:
+                    if (!stacksByKind.TryGetValue(spec.kind, out var charges))
+                    {
+                        charges = new List<Instance>();
+                        stacksByKind[spec.kind] = charges;
+                    }
+                    for (int i = 0; i < charges.Count; i++)
+                        charges[i] = new Instance { magnitude = charges[i].magnitude, remaining = Mathf.Max(charges[i].remaining, spec.duration) };
+                    if (charges.Count < Mathf.Max(1, spec.stackCap))
+                        charges.Add(new Instance { magnitude = spec.magnitude, remaining = Mathf.Max(spec.duration, RemainingOf(spec.kind)) });
+                    break;
+
                 case StackRule.LongestWins:
                     // Only ever one stack. A shorter application landing on top of a longer one
                     // is simply discarded.
@@ -177,6 +194,8 @@ namespace Overpower.Combat
                                  + MagnitudeOf(StatusKind.AuraSlow), slowCap);
             if (kind == StatusKind.Vulnerability)
                 return Mathf.Min(MagnitudeOf(kind), vulnerabilityCap);
+            if (RuleFor(kind) == StackRule.ChargesToCap)
+                return StrongestOf(kind);
             return MagnitudeOf(kind);
         }
 
@@ -189,6 +208,16 @@ namespace Overpower.Combat
             foreach (var instance in stacks)
                 sum += instance.magnitude;
             return sum;
+        }
+
+        private float StrongestOf(StatusKind kind)
+        {
+            if (!stacksByKind.TryGetValue(kind, out var stacks))
+                return 0f;
+            float strongest = 0f;
+            foreach (var instance in stacks)
+                strongest = Mathf.Max(strongest, instance.magnitude);
+            return strongest;
         }
 
         public float Remaining(StatusKind kind)
@@ -211,6 +240,22 @@ namespace Overpower.Combat
                 longest = Mathf.Max(longest, instance.remaining);
 
             return longest;
+        }
+
+        /// <summary>Uses up one charge of a kind and returns its magnitude (0 with none).</summary>
+        public float TakeOne(StatusKind kind)
+        {
+            if (!stacksByKind.TryGetValue(kind, out var stacks) || stacks.Count == 0)
+                return 0f;
+            int strongest = 0;
+            for (int i = 1; i < stacks.Count; i++)
+                if (stacks[i].magnitude > stacks[strongest].magnitude)
+                    strongest = i;
+            float magnitude = stacks[strongest].magnitude;
+            stacks.RemoveAt(strongest);
+            if (stacks.Count == 0)
+                stacksByKind.Remove(kind);
+            return magnitude;
         }
 
         public int StackCount(StatusKind kind)
@@ -260,7 +305,7 @@ namespace Overpower.Combat
                 case StatusKind.ChillSlow: return StackRule.StrongestRefresh;
                 case StatusKind.StrikeSlow: return StackRule.StrongestRefresh;
                 case StatusKind.Wound: return StackRule.StrongestRefresh;
-                case StatusKind.Barrier: return StackRule.StrongestRefresh;
+                case StatusKind.Barrier: return StackRule.ChargesToCap;
                 case StatusKind.AuraSlow: return StackRule.StrongestRefresh;
                 default: return StackRule.Refresh;
             }

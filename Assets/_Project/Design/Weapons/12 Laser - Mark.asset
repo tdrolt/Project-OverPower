@@ -70,6 +70,7 @@ MonoBehaviour:
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
   guidedRedirectBonus: 0
+  guidedRedirectRange: 0
   redirectSfx: {fileID: 0}
   elementShotRange: 0
   fireElementShot: {fileID: 0}

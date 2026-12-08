@@ -18,7 +18,7 @@ namespace Overpower.Tests
     public class TobiasKitWiringTests
     {
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private const string TobiasPath = "Assets/_Project/Design/Kits/08 Totem Tobias.asset";
+        private const string TobiasPath = "Assets/_Project/Design/Kits/08 Totem Tommy.asset";
 
         private static MethodInfo Of(System.Type type, string name) => type.GetMethod(name, Any);
         private static MethodInfo Getter(System.Type type, string name) => type.GetProperty(name, Any).GetMethod;
@@ -46,6 +46,10 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), nameof(AirTotemAbility.OnEquip), typeof(WeaponFiring).GetEvent(nameof(WeaponFiring.ShotSent)).AddMethod));
             Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), "HandleShotSent", Of(typeof(WeaponFiring), nameof(WeaponFiring.FireEcho))));
             Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), "HandleShotSent", Of(typeof(ElementShotRule), nameof(ElementShotRule.EchoDirection))));
+            Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), "HandleShotSent", Of(typeof(ElementShotRule), nameof(ElementShotRule.EchoDamageMultiplier))),
+                          "the copy deals its share");
+            Assert.IsFalse(IlWiring.Uses(typeof(WeaponFiring), nameof(WeaponFiring.FireEcho), typeof(SentShot).GetField(nameof(SentShot.DamageMultiplier))),
+                           "the copy sends the damage handed in, not his shot's");
             Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), nameof(AirTotemAbility.TryBuildCast), Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.AirOffset))));
         }
 
@@ -56,7 +60,12 @@ namespace Overpower.Tests
         {
             Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "Update", Of(typeof(AbilityRunner), "AnotherTakesPress")));
             Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "AnotherTakesPress", Of(typeof(AbilityModule), nameof(AbilityModule.TakesPressOf))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.OnRightClick))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.Stop))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.Start))),
+                          "right click on a stopped shuffle starts it again");
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementShuffle), nameof(ElementShuffle.Start))),
+                          "the restart reaches every client");
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), Of(typeof(ElementShuffle), nameof(ElementShuffle.RunsOut))));
         }
 
@@ -79,6 +88,9 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBurn))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemSlow))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBarrier))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.BarrierSeconds))),
+                          "the last pulse keeps the charges past the totem's end");
+            Assert.AreEqual(3, PlacedEffects.TotemBarrier(3f, 0.35f, 3, 44, 0).stackCap, "the charge cap travels with the pulse");
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))) ||
                           IlWiring.Uses(typeof(ElementTotem), "TouchBodies", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))));
         }
@@ -101,6 +113,8 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(BarrierRule), nameof(BarrierRule.Reduced))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), nameof(PlayerHealth.ApplyDamage), Of(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.ConsumeBarrier))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.ConsumeBarrier), Of(typeof(PlayerStatusEffects), "PublishBarrier")));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.ConsumeBarrier), Of(typeof(StatusEffectState), nameof(StatusEffectState.TakeOne))),
+                          "a hit uses up one charge, not all");
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), "Start", Of(typeof(BarrierShellView), nameof(BarrierShellView.TryCreate))));
             Assert.IsTrue(MatchPropertyReset.Build().ContainsKey(BarrierProperty.Key), "a new match starts with no barriers");
         }
@@ -179,6 +193,7 @@ namespace Overpower.Tests
             }
             GameObject boulder = gun.ElementShotFor(TotemElement.Earth).ProjectilePrefab;
             Assert.NotNull(boulder.GetComponent<BoulderLob>());
+            Assert.AreEqual(0f, new SerializedObject(boulder.GetComponent<BoulderLob>()).FindProperty("bounceMetres").floatValue, "it lands once and that is all");
             Assert.NotNull(boulder.GetComponent<ExplodeOnImpact>());
             Assert.NotNull(boulder.GetComponent<DetonateAtCursor>());
             Assert.Greater(gun.ElementShotFor(TotemElement.Fire).ProjectilesPerShot, 1, "a cone of projectiles");
@@ -206,6 +221,7 @@ namespace Overpower.Tests
             KitDefinition tobias = Tobias();
             Assert.NotNull(tobias);
             CollectionAssert.IsEmpty(tobias.Validate());
+            Assert.AreEqual("Totem Tommy", tobias.DisplayName, "his name on every screen");
 
             WeaponDefinition gun = tobias.Weapon;
             var baseline = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/01 Baseline.asset");

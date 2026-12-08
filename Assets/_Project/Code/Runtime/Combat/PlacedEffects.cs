@@ -38,9 +38,10 @@ namespace Overpower.Combat
         public static StatusEffectSpec TotemSlow(float duration, float magnitude, int abilityId, int placedMs) =>
             new StatusEffectSpec { kind = StatusKind.AuraSlow, duration = duration, magnitude = magnitude, abilityId = abilityId, effectPlacedMs = placedMs };
 
-        /// <summary>The Ice totem's barrier on an ally near it: the next hit on them deals <paramref name="share"/> less.</summary>
-        public static StatusEffectSpec TotemBarrier(float duration, float share, int abilityId, int placedMs) =>
-            new StatusEffectSpec { kind = StatusKind.Barrier, duration = duration, magnitude = share, abilityId = abilityId, effectPlacedMs = placedMs };
+        /// <summary>The Ice totem's pulse on an ally near it: one more barrier charge, up to <paramref name="charges"/>, each taking
+        /// <paramref name="share"/> off one hit.</summary>
+        public static StatusEffectSpec TotemBarrier(float duration, float share, int charges, int abilityId, int placedMs) =>
+            new StatusEffectSpec { kind = StatusKind.Barrier, duration = duration, magnitude = share, stackCap = charges, abilityId = abilityId, effectPlacedMs = placedMs };
 
         /// <summary>A flame pillar of Tobias's Fire ultimate sweeping an enemy: a touch (it uses up an Ice barrier like a hit); it remembers
         /// when the ultimate was cast.</summary>

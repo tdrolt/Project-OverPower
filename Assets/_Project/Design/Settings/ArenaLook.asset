@@ -109,6 +109,12 @@ MonoBehaviour:
   - abilityId: 45
     shape: 32
     family: 1
+  - abilityId: 46
+    shape: 33
+    family: 6
+  - abilityId: 47
+    shape: 34
+    family: 4
   respawnBubbleLook:
     abilityId: -1
     shape: 15
@@ -328,6 +334,7 @@ MonoBehaviour:
   fullAutoRingWidth: 0.16
   fullAutoRingRadius: 0.9
   fullAutoRingGlow: 2
+  bounceRaySound: {fileID: 8300000, guid: c162576cb4ace5241a2c21535b089364, type: 3}
   droneRingWidth: 0.14
   droneWaitAlpha: 0.45
   droneSeeingGlow: 2
@@ -355,6 +362,13 @@ MonoBehaviour:
   linkShotSound: {fileID: 8300000, guid: b5cb7209cd2fbb84d8fec2f4eed7e00f, type: 3}
   linkMarkSound: {fileID: 8300000, guid: b8e28c1c4b74c844697bd99fe69f4967, type: 3}
   linkSnapSound: {fileID: 8300000, guid: 5adfe5cbf42b56547a54141119354fde, type: 3}
+  guidedReachRingWidth: 0.06
+  guidedReachRingAlpha: 0.45
+  afterImageAlpha: 0.55
+  afterImageGlow: 1.6
+  afterImageFlicker: 8
+  afterImageSound: {fileID: 8300000, guid: 1c5791dc534466c45bb1cae62ca43cdd, type: 3}
+  afterImageReturnSound: {fileID: 8300000, guid: dd8a0b09fe3a96148a28d132d8995924, type: 3}
   totemFireColor: {r: 1, g: 0.36, b: 0.1, a: 1}
   totemEarthColor: {r: 0.78, g: 0.56, b: 0.24, a: 1}
   totemIceColor: {r: 0.45, g: 0.88, b: 1, a: 1}

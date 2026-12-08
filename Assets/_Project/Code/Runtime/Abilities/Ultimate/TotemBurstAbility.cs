@@ -44,7 +44,7 @@ namespace Overpower.Abilities
         private float throwSeconds = 1.25f;
 
         [Header("Ice: ward")]
-        [SerializeField, Min(0.1f), Tooltip("How far from the Ice totem allies (Tobias too) are warded, in metres (radius). Stepping out ends it for them.")]
+        [SerializeField, Min(0.1f), Tooltip("How far from the Ice totem allies (Tommy too) are warded, in metres (radius). Stepping out ends it for them.")]
         private float iceRadius = 5f;
 
         [SerializeField, Range(0f, 1f), Tooltip("How much less damage warded allies take: 0.5 is half.")]

@@ -272,7 +272,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   splashDamage: 27
-  splashRadius: 3.5
+  splashRadius: 1.05
   falloff:
     serializedVersion: 2
     m_Curve:

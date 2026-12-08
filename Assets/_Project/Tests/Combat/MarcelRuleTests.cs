@@ -39,8 +39,52 @@ namespace Overpower.Tests
         [Test]
         public void APressTurnsAWaitingRocketElseFires()
         {
-            Assert.AreEqual(GuidedRocketRule.Press.Redirect, GuidedRocketRule.OnPress(true));
-            Assert.AreEqual(GuidedRocketRule.Press.Fire, GuidedRocketRule.OnPress(false));
+            Assert.AreEqual(GuidedRocketRule.Press.Redirect, GuidedRocketRule.OnPress(true, true));
+            Assert.AreEqual(GuidedRocketRule.Press.Fire, GuidedRocketRule.OnPress(false, true));
+        }
+
+        [Test]
+        public void ARocketOutOfReachCannotBeTurnedAndThePressDoesNothing()
+        {
+            Assert.AreEqual(GuidedRocketRule.Press.Redirect, GuidedRocketRule.OnPress(true, true));
+            Assert.AreEqual(GuidedRocketRule.Press.Nothing, GuidedRocketRule.OnPress(true, false), "no turn, and no second rocket");
+            Assert.AreEqual(GuidedRocketRule.Press.Fire, GuidedRocketRule.OnPress(false, false), "gone off or turned: fire again");
+            Assert.AreEqual(GuidedRocketRule.Press.Fire, GuidedRocketRule.OnPress(false, true));
+        }
+
+        [Test]
+        public void TheRedirectReachIsMeasuredFromHimOnTheFloorPlane()
+        {
+            Vector3 him = new Vector3(2f, 1f, 2f);
+            Assert.IsTrue(GuidedRocketRule.InRedirectReach(new Vector3(17.9f, 3f, 2f), him, 16f));
+            Assert.IsFalse(GuidedRocketRule.InRedirectReach(new Vector3(18.1f, 1f, 2f), him, 16f));
+            Assert.IsTrue(GuidedRocketRule.InRedirectReach(new Vector3(500f, 1f, 2f), him, 0f), "0 = any distance");
+        }
+
+        [Test]
+        public void TheHalvedBonusStillTakesTheWholeRedirectUpToTheNewCap()
+        {
+            Assert.AreEqual(0.125f, GuidedRocketRule.Bonus(10f, 20f, 0.25f, false, 0.2f), 1e-5f);
+            Assert.AreEqual(0.2f, GuidedRocketRule.Bonus(0f, 20f, 0.25f, true, 0.2f), 1e-5f, "20 points at once");
+            Assert.AreEqual(0.25f, GuidedRocketRule.Bonus(10f, 20f, 0.25f, true, 0.2f), 1e-5f, "capped at 25");
+        }
+
+        // ---- Blink's after-image ----------------------------------------------------------------------------
+
+        [Test]
+        public void APressWhileTheAfterImageStandsGoesBackToIt()
+        {
+            Assert.AreEqual(BlinkAfterImageRule.Press.Return, BlinkAfterImageRule.OnPress(true));
+            Assert.AreEqual(BlinkAfterImageRule.Press.Blink, BlinkAfterImageRule.OnPress(false));
+        }
+
+        [Test]
+        public void TheAfterImageStandsForItsSeconds()
+        {
+            Assert.IsTrue(BlinkAfterImageRule.Stands(0f, 3f));
+            Assert.IsTrue(BlinkAfterImageRule.Stands(2.9f, 3f));
+            Assert.IsFalse(BlinkAfterImageRule.Stands(3f, 3f));
+            Assert.IsFalse(BlinkAfterImageRule.Stands(0f, 0f), "0 = no after-image (today's Blink)");
         }
 
         [Test]

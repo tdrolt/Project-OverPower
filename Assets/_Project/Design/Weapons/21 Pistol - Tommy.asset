@@ -10,34 +10,35 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
-  m_Name: 24 Ice Shard - Tobias
+  m_Name: 21 Pistol - Tommy
   m_EditorClassIdentifier: 
-  id: 24
-  displayName: Ice Shard
-  description: 'Near an Ice totem: a fast shard of ice with a long reach.'
+  id: 21
+  displayName: Totem Pistol
+  description: The Baseline pistol, a little slower and shorter. Near your element
+    totem it fires that element's shot.
   parent: {fileID: 0}
   icon: {fileID: 21300000, guid: 1c3ad3540c29ed644bb2ca4b7b08193c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 22
-  fireInterval: 0.6
+  damage: 17
+  fireInterval: 0.471
   projectilesPerShot: 1
   simultaneous: 0
   sequentialDelay: 0.07
   spreadDegrees: 0
   windupSeconds: 0
-  projectilePrefab: {fileID: 1623706127264014633, guid: 3e0bcc00ed96b7347a9bf5ad57eb8235, type: 3}
-  projectileSpeed: 93
-  projectileRadius: 0.12
-  maxRange: 26
+  projectilePrefab: {fileID: 1623706127264014633, guid: 63c51692d08317f4fa141f5524c8f695, type: 3}
+  projectileSpeed: 62
+  projectileRadius: 0.1
+  maxRange: 12.75
   minConeAngle: 2.5
   maxConeAngle: 10
-  bloomPerShot: 1.27
+  bloomPerShot: 1
   recoveryPerSecond: 2
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 4
   movingBloomPerSecond: 3
-  overheatPerShot: 17
+  overheatPerShot: 13
   overheatRefundOnHit: 0
   canCharge: 0
   maxChargeSeconds: 0
@@ -68,11 +69,12 @@ MonoBehaviour:
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
   guidedRedirectBonus: 0
+  guidedRedirectRange: 0
   redirectSfx: {fileID: 0}
-  elementShotRange: 0
-  fireElementShot: {fileID: 0}
-  earthElementShot: {fileID: 0}
-  iceElementShot: {fileID: 0}
+  elementShotRange: 15
+  fireElementShot: {fileID: 11400000, guid: 6f8b1ddf878b2b94295ed0047b08de93, type: 2}
+  earthElementShot: {fileID: 11400000, guid: 7ed6388c845db30488cc0b768b45bede, type: 2}
+  iceElementShot: {fileID: 11400000, guid: a806784c7a9bca043b7cb7dfbced2566, type: 2}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
-  fireSfx: {fileID: 8300000, guid: f014c72a28b2d484392887f2a94a9c96, type: 3}
+  fireSfx: {fileID: 8300000, guid: b1a32d3a3ec4c6e499fa65ce1e60b663, type: 3}
   impactVfx: {fileID: 2356996099442292127, guid: d66c4ff4c0fce7c46bf42e7935b0f157, type: 3}

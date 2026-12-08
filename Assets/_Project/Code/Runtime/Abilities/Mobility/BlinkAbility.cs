@@ -3,6 +3,7 @@ using Overpower.Arena;
 using Overpower.Combat;
 using Overpower.Vision;
 using Overpower.Match;
+using Overpower.UI;
 
 namespace Overpower.Abilities
 {
@@ -12,6 +13,9 @@ namespace Overpower.Abilities
     /// arena outline. The destination search is pure logic in BlinkDestinationSearch; this class supplies the physics half
     /// (the probe, using the caster's own capsule; ground via GroundProbe.TryFindGround, shared with Teleport's placement).
     /// The jump itself belongs to PlayerDisplacement: this module only decides WHERE it goes and whether it may happen.
+    /// With After-image Seconds above 0 (Missile Marcel's Blink) the blink leaves an after-image where he stood (AfterImageView, on every
+    /// client that sees the spot); pressing again while it stands sends him back to it for free (BlinkAfterImageRule), and the cooldown
+    /// starts at that return or when the after-image fades. The return is a cast of its own (Action Return) carrying the spot.
     /// </summary>
     public sealed class BlinkAbility : AbilityModule
     {
@@ -44,6 +48,20 @@ namespace Overpower.Abilities
                  "floor beneath it.")]
         private float maxStepUp = 0.6f;
 
+        [Header("After-image")]
+        [SerializeField, Min(0f), Tooltip("How long the after-image stands where he blinked from, in seconds; pressing Blink again meanwhile " +
+                 "sends him back to it for free, and the cooldown starts when he goes back or it fades. 0 = no after-image (the plain Blink).")]
+        private float afterImageSeconds = 0f;
+
+        private const int ActionBlink = 0;
+        private const int ActionReturn = 1;
+
+        // Owner: the after-image he can go back to. Every client: the one drawn.
+        private bool afterImageOut;
+        private float blinkedAt;
+        private Vector3 afterImageAt;
+        private AfterImageView afterImage;
+
         // Not a design tunable (like PlayerDisplacement's blockMask): a designer could mis-set it into a blink through the
         // arena floor. Computed in Awake, not a static initializer: LayerMask.GetMask there crashes on spawn.
         private int blockMask;
@@ -71,9 +89,46 @@ namespace Overpower.Abilities
                                 "cannot validate a destination and will always refuse to cast.");
         }
 
+        private bool LeavesAfterImage => afterImageSeconds > 0f;
+
+        // With an after-image the cooldown waits for the return or the fade (SpendCharge then).
+        protected override bool SpendsChargeOnCast => !LeavesAfterImage;
+
+        /// <summary>Owner: his after-image still stands, so the next press sends him back.</summary>
+        public bool AfterImageStands => afterImageOut && BlinkAfterImageRule.Stands(Time.time - blinkedAt, afterImageSeconds);
+
+        public override bool IsActive => afterImageOut;
+
+        public float AfterImageSeconds => afterImageSeconds;
+
+        public override void OwnerTick(float deltaTime, bool held, bool canAct)
+        {
+            if (!afterImageOut)
+                return;
+            if (!AfterImageStands)
+                EndAfterImage();
+        }
+
+        /// <summary>Owner: the after-image is used or gone, and the cooldown starts.</summary>
+        private void EndAfterImage()
+        {
+            afterImageOut = false;
+            SpendCharge();
+        }
+
         public override bool TryBuildCast(in CastContext ctx, out CastPayload payload)
         {
             payload = default;
+
+            if (LeavesAfterImage && BlinkAfterImageRule.OnPress(AfterImageStands) == BlinkAfterImageRule.Press.Return)
+            {
+                var back = Owner.Displacement as PlayerDisplacement;
+                if (back == null || !back.CanTeleport)
+                    return false;
+                payload = new CastPayload { Origin = ctx.Origin, Point = afterImageAt, IntArg = ActionReturn };
+                EndAfterImage();
+                return true;
+            }
 
             // Checked here, not in ExecuteCast: the charge is already spent by then (AbilityRunner.TryCast spends before
             // sending) and cannot be refunded, so this is the only safe point to refuse - see PlayerDisplacement.CanTeleport.
@@ -121,7 +176,13 @@ namespace Overpower.Abilities
             if (!result.Found)
                 return false; // nothing valid anywhere, including the player's own spot - refuse, nothing spent.
 
-            payload = new CastPayload { Origin = ctx.Origin, Point = result.Destination };
+            payload = new CastPayload { Origin = ctx.Origin, Point = result.Destination, IntArg = ActionBlink };
+            if (LeavesAfterImage)
+            {
+                afterImageOut = true;
+                blinkedAt = Time.time;
+                afterImageAt = ctx.Origin;
+            }
             LogBlink(HorizontalDistance(ctx.Origin, result.Destination),
                      HorizontalDistance(ctx.Origin, ctx.TargetPoint), result.Adjusted);
             return true;
@@ -129,6 +190,9 @@ namespace Overpower.Abilities
 
         public override void ExecuteCast(in CastEvent cast)
         {
+            if (LeavesAfterImage)
+                ShowAfterImage(cast);
+
             if (cast.IsCasterClient)
             {
                 var displacement = Owner.Displacement as PlayerDisplacement;
@@ -153,6 +217,47 @@ namespace Overpower.Abilities
                 marks.PlayArrival(cast.Payload.Point, cast.CasterTeam);
         }
 
+        /// <summary>Every client, before the blink moves him: a blink leaves the after-image where he stood (if this client's team sees the
+        /// spot); a return takes it away.</summary>
+        private void ShowAfterImage(in CastEvent cast)
+        {
+            if (afterImage != null)
+                afterImage.End();
+            afterImage = null;
+            UiTheme theme = Owner.Health != null ? Owner.Health.Theme : null;
+            ArenaLook look = theme != null ? theme.arenaLook : null;
+            if (cast.Payload.IntArg == ActionReturn)
+            {
+                if (look != null && look.afterImageReturnSound != null && AudioManager.Instance != null && TeamSight.ShotShownAt(cast.CasterTeam, cast.Payload.Point))
+                    AudioManager.Instance.Play3D(look.afterImageReturnSound, cast.Payload.Point);
+                return;
+            }
+            if (!TeamSight.ShotShownAt(cast.CasterTeam, cast.Payload.Origin))
+                return;
+            afterImage = AfterImageView.Create(Owner.Root.transform, cast.Payload.Origin, theme, Definition.Id, cast.CasterTeam,
+                                               afterImageSeconds - cast.SecondsLate);
+            if (look != null && look.afterImageSound != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(look.afterImageSound, cast.Payload.Origin);
+        }
+
+        /// <summary>A death takes the after-image away on every client (the owner's cooldown starts); a new life starts with none.</summary>
+        public override void Interrupt(InterruptReason reason)
+        {
+            if (reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
+                return;
+            if (afterImageOut)
+                EndAfterImage();
+            if (afterImage != null)
+                afterImage.End();
+            afterImage = null;
+        }
+
+        private void OnDestroy()
+        {
+            if (afterImage != null)
+                afterImage.End();
+        }
+
         private static float HorizontalDistance(Vector3 a, Vector3 b)
         {
             Vector3 flat = b - a;
@@ -166,6 +271,9 @@ namespace Overpower.Abilities
             Debug.Log($"[BLINK] dist={dist:F2} requested={requested:F2} adjusted={adjusted}");
         }
 
-        public override string ShopStatsText() => $"Range {ShopNumberFormat.Compact(range)}m";
+        public override string ShopStatsText() => LeavesAfterImage
+            ? ShopNumberFormat.Lines($"Range {ShopNumberFormat.Compact(range)}m",
+                                     $"Press again within {ShopNumberFormat.Compact(afterImageSeconds)}s to go back to your after-image")
+            : $"Range {ShopNumberFormat.Compact(range)}m";
     }
 }

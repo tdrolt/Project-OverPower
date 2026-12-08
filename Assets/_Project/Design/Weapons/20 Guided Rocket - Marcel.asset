@@ -68,8 +68,9 @@ MonoBehaviour:
   level1Sfx: {fileID: 0}
   level2Sfx: {fileID: 0}
   hopSfx: {fileID: 0}
-  guidedMaxBonus: 0.5
+  guidedMaxBonus: 0.25
   guidedRedirectBonus: 0.2
+  guidedRedirectRange: 16
   redirectSfx: {fileID: 8300000, guid: 6f6509d53ad41df49af60705f0bd2c5f, type: 3}
   elementShotRange: 0
   fireElementShot: {fileID: 0}

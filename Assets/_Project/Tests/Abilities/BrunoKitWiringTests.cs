@@ -10,16 +10,62 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>Bouncey Bruno (card B5): the game asks the pad and Full Auto rules where it matters, every player and every bullet uses the
-    /// pads, and the kit's assets hold together (structure only, never the tuning numbers).</summary>
+    /// <summary>Bruno Bounce: the game asks the pad, Full Auto and bouncing-ray rules where it matters, every player and every bullet uses the
+    /// pads, and the kit's assets hold together (structure only, never the tuning numbers). Full Auto left his kit but stays in the project.</summary>
     public class BrunoKitWiringTests
     {
         private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
-        private const string BrunoPath = "Assets/_Project/Design/Kits/05 Bouncey Bruno.asset";
+        private const string BrunoPath = "Assets/_Project/Design/Kits/05 Bruno Bounce.asset";
 
         private static MethodInfo Of(System.Type type, string name) => type.GetMethod(name, Any);
         private static MethodInfo Getter(System.Type type, string name) => type.GetProperty(name, Any).GetMethod;
         private static KitDefinition Bruno() => AssetDatabase.LoadAssetAtPath<KitDefinition>(BrunoPath);
+
+        // ---- the bouncing ray ------------------------------------------------------------------------------
+
+        [Test]
+        public void TheRayIsTracedByTheBounceRuleAndEachStretchDealsItsDamage()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayTick", Of(typeof(BounceRayRule), nameof(BounceRayRule.Trace))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayTick", Of(typeof(BounceRayRule), nameof(BounceRayRule.TickDamage))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayTick", Of(typeof(IDamageable), nameof(IDamageable.ApplyDamage))), "victim-side, like every hit");
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayTick", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))));
+            Assert.IsTrue(IlWiring.HandsOver(typeof(BounceRayAbility), "Awake", Of(typeof(BounceRayAbility), "FirstWall")), "walls, blocks and Cover bounce it");
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "FirstWall", Of(typeof(HitMasks), nameof(HitMasks.StripNonNegotiableLayers))), "the short barriers never stop it");
+        }
+
+        [Test]
+        public void TheRayIsChannelledLikeTheRaybeam()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "get_IsReady", Of(typeof(RaybeamWindup), nameof(RaybeamWindup.IsReady))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), nameof(BounceRayAbility.OwnerTick), Of(typeof(RaybeamWindup), nameof(RaybeamWindup.Step))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), nameof(BounceRayAbility.OwnerTick), Of(typeof(RaybeamChannel), nameof(RaybeamChannel.Step))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "EndWindup", Of(typeof(UltimateCharge), nameof(UltimateCharge.Spend))), "the meter goes as the ray starts");
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "get_LocksCaster", Of(typeof(RaybeamChannel), nameof(RaybeamChannel.LocksCaster))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "ShowCharge", Of(typeof(RaybeamChargeView), nameof(RaybeamChargeView.TryCreate))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "DrawRay", Of(typeof(RaybeamBeamView), nameof(RaybeamBeamView.Draw))));
+        }
+
+        [Test]
+        public void TheRayHasItsOwnLookSoundAndIcon()
+        {
+            AbilityDefinition ray = Bruno().Ultimate;
+            Assert.AreEqual(AbilitySlot.Ultimate, ray.Slot);
+            Assert.IsFalse(ray.SoldInShop);
+            Assert.NotNull(ray.Icon);
+            Assert.IsNotEmpty(ray.Description);
+            var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
+            Assert.IsTrue(look.TryGetLook(ray.Id, out AbilityLook row));
+            Assert.AreEqual(LookShape.BounceRay, row.Shape);
+            Assert.NotNull(look.bounceRaySound);
+            var module = ray.ModulePrefab.GetComponent<BounceRayAbility>();
+            var beam = (GameObject)new SerializedObject(module).FindProperty("beamVfx").objectReferenceValue;
+            Assert.NotNull(beam);
+            RaybeamBeamView view = beam.GetComponent<RaybeamBeamView>();
+            Assert.NotNull(view);
+            Assert.AreEqual(ray.Id, new SerializedObject(view).FindProperty("abilityId").intValue, "coloured by its own row");
+            Assert.NotNull(new SerializedObject(module).FindProperty("bounceVfx").objectReferenceValue);
+        }
 
         // ---- Full Auto -----------------------------------------------------------------------------------
 
@@ -100,10 +146,11 @@ namespace Overpower.Tests
         // ---- assets --------------------------------------------------------------------------------------
 
         [Test]
-        public void BrunoIsPlayableWithHisBurstCoverPortalsAndFullAuto()
+        public void BrunoIsPlayableWithHisBurstCoverPortalsAndBouncingRay()
         {
             KitDefinition bruno = Bruno();
             Assert.NotNull(bruno);
+            Assert.AreEqual("Bruno Bounce", bruno.DisplayName, "his name on every screen");
             Assert.IsTrue(bruno.Playable);
             CollectionAssert.IsEmpty(bruno.Validate());
 
@@ -116,7 +163,12 @@ namespace Overpower.Tests
 
             Assert.AreEqual(AbilitySlot.Ultimate, bruno.Ultimate.Slot);
             Assert.IsFalse(bruno.Ultimate.SoldInShop);
-            Assert.NotNull(bruno.Ultimate.ModulePrefab.GetComponent<FullAutoAbility>());
+            Assert.NotNull(bruno.Ultimate.ModulePrefab.GetComponent<BounceRayAbility>());
+            var fullAuto = AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/38 Full Auto U.asset");
+            Assert.NotNull(fullAuto.ModulePrefab.GetComponent<FullAutoAbility>(), "Full Auto stays in the project");
+            var abilities = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>("Assets/_Project/Design/Abilities/AbilityCatalogue.asset");
+            Assert.AreSame(bruno.Ultimate, abilities.Resolve(bruno.Ultimate.Id), "the cast RPC finds it by id");
+            Assert.AreSame(fullAuto, abilities.Resolve(fullAuto.Id));
 
             foreach (AbilityDefinition own in new[] { bruno.Shift, bruno.Ultimate })
             {
@@ -130,7 +182,8 @@ namespace Overpower.Tests
         [Test]
         public void HisBurstBouncesAndItsFullAutoFormIsTheSameRoundWithOneMoreBounce()
         {
-            WeaponDefinition burst = Bruno().Weapon;
+            WeaponDefinition burst = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/17 Burst - Bruno.asset");
+            Assert.AreSame(burst, Bruno().Weapon);
             WeaponDefinition form = burst.FullAutoForm;
             var today = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/07 Burst - Bounce.asset");
 
@@ -178,7 +231,7 @@ namespace Overpower.Tests
             var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
             KitDefinition bruno = Bruno();
             Assert.IsTrue(look.TryGetLook(bruno.Shift.Id, out AbilityLook padRow));
-            Assert.IsTrue(look.TryGetLook(bruno.Ultimate.Id, out AbilityLook autoRow));
+            Assert.IsTrue(look.TryGetLook(38, out AbilityLook autoRow));
             Assert.AreNotEqual(LookShape.NoLook, padRow.Shape);
             Assert.AreNotEqual(LookShape.NoLook, autoRow.Shape);
             Assert.AreEqual(bruno.Shift.Id, new SerializedObject(prefab.GetComponent<PortalPadView>()).FindProperty("abilityId").intValue);

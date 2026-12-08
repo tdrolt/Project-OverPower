@@ -6,7 +6,7 @@ using Overpower.Weapons;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Totem Tobias's right click (card B8): a floating totem toward the cursor, at most Place Range from him, that keeps that place
+    /// Totem Tommy's right click: a floating totem toward the cursor, at most Place Range from him, that keeps that place
     /// beside him as he moves; whenever he fires, it fires the same shot (his element shot too) from itself toward the cursor. It
     /// cannot be hit and goes when he dies. It may be out with an element totem.
     /// WHO DECIDES: the cast carries the offset; every client draws the totem at his body plus that offset (AirTotemView). Only his own
@@ -19,14 +19,17 @@ namespace Overpower.Abilities
         private const float WallProbeRadius = 0.15f;
 
         [Header("Air totem")]
-        [SerializeField, Min(0.1f), Tooltip("How far from Tobias the totem floats at most, in metres; it goes toward the cursor, this far if the cursor is further.")]
+        [SerializeField, Min(0.1f), Tooltip("How far from Tommy the totem floats at most, in metres; it goes toward the cursor, this far if the cursor is further.")]
         private float placeRange = 3.5f;
 
-        [SerializeField, Min(0f), Tooltip("How close to Tobias it floats at least, in metres, so its shots never start inside him.")]
+        [SerializeField, Min(0f), Tooltip("How close to Tommy it floats at least, in metres, so its shots never start inside him.")]
         private float placeMinimum = 1f;
 
         [SerializeField, Min(0.1f), Tooltip("How long the totem floats beside him, in seconds.")]
         private float lastsSeconds = 8f;
+
+        [SerializeField, Range(0f, 1f), Tooltip("How hard the totem's copy of his shot hits, as a share of his own shot: 0.5 = half the damage.")]
+        private float copyDamageShare = 0.5f;
 
         // Every client: the totem out now, if any.
         private AirTotemView view;
@@ -74,7 +77,8 @@ namespace Overpower.Abilities
             if (!IsOut || Owner.Weapon == null)
                 return;
             Vector3 from = ShotPoint(Owner.Root.transform, offset, shot.Origin.y);
-            Owner.Weapon.FireEcho(shot, from, ElementShotRule.EchoDirection(from, shot.TargetPoint, shot.Direction));
+            Owner.Weapon.FireEcho(shot, from, ElementShotRule.EchoDirection(from, shot.TargetPoint, shot.Direction),
+                                  ElementShotRule.EchoDamageMultiplier(shot.DamageMultiplier, copyDamageShare));
         }
 
         // ---- every client -------------------------------------------------------------------------
@@ -131,6 +135,6 @@ namespace Overpower.Abilities
 
         public override string ShopStatsText() =>
             ShopNumberFormat.Lines($"Floats up to {ShopNumberFormat.Compact(placeRange)}m beside you for {ShopNumberFormat.Compact(lastsSeconds)}s",
-                                   "Fires your shot toward the cursor whenever you fire");
+                                   $"Fires your shot toward the cursor whenever you fire, at {ShopNumberFormat.Compact(copyDamageShare * 100f)}% damage");
     }
 }

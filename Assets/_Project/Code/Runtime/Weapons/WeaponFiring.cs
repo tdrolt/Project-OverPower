@@ -287,15 +287,16 @@ namespace Overpower.Weapons
         public event System.Action<SentShot> ShotSent;
 
         /// <summary>
-        /// Owner only: a copy of a shot just sent, from another point toward the same cursor (Tobias's air totem). It travels as the same fire
-        /// message, so every client builds it like his own shot; no heat, no cooldown, no extra pull.
+        /// Owner only: a copy of a shot just sent, from another point toward the same cursor (Tommy's air totem), dealing
+        /// <paramref name="damageMultiplier"/> (the damage multiplier travels in the fire message). It travels as the same fire message, so
+        /// every client builds it like his own shot; no heat, no cooldown, no extra pull.
         /// </summary>
-        public void FireEcho(in SentShot shot, Vector3 origin, Vector3 direction)
+        public void FireEcho(in SentShot shot, Vector3 origin, Vector3 direction, float damageMultiplier)
         {
             if (!photonView.IsMine)
                 return;
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, shot.WeaponId, origin, direction, shot.TargetPoint, shot.ConeAngle,
-                           unchecked(shot.Seed * 31 + 17), shot.ChargeFraction, shot.DamageMultiplier, shot.RangeMultiplier);
+                           unchecked(shot.Seed * 31 + 17), shot.ChargeFraction, damageMultiplier, shot.RangeMultiplier);
         }
 
         private void OnEnable()
@@ -426,8 +427,11 @@ namespace Overpower.Weapons
         {
             if (weapon != null && weapon.IsGuided)
             {
-                if (GuidedRocketRule.OnPress(GuidedRocketWaiting) == GuidedRocketRule.Press.Redirect)
+                GuidedRocketRule.Press press = GuidedRocketRule.OnPress(GuidedRocketWaiting, GuidedRocketInReach);
+                if (press == GuidedRocketRule.Press.Redirect)
                     return TryRedirect();
+                if (press == GuidedRocketRule.Press.Nothing)
+                    return false;
             }
             return TryFire(continuingHold: false);
         }
@@ -436,6 +440,14 @@ namespace Overpower.Weapons
         public bool GuidedRocketWaiting =>
             GuidedRocketRule.Waiting(guidedSentNotTurned, guidedOwnCopy != null, guidedOwnCopy != null && guidedOwnCopy.Alive,
                                      Time.time - guidedSentAt, GuidedEchoTimeoutSeconds);
+
+        /// <summary>Owner only: his waiting rocket is close enough to turn (Guided Redirect Range); one whose copy has not come back yet counts
+        /// as close, it has only just left the gun.</summary>
+        public bool GuidedRocketInReach =>
+            guidedOwnCopy == null || GuidedRocketRule.InRedirectReach(guidedOwnCopy.transform.position, transform.position, weapon.GuidedRedirectRange);
+
+        /// <summary>Every client: this body's newest guided rocket while it still flies (the reach circle shows while one does).</summary>
+        public bool GuidedRocketInFlight => latestGuided != null && latestGuided.Alive;
 
         /// <summary>
         /// The click that turns his guided rocket toward the cursor. It travels as the fire RPC of the same weapon with the cursor point and
@@ -545,6 +557,11 @@ namespace Overpower.Weapons
                 guidedSentNotTurned = true;
                 guidedSentAt = Time.time;
                 guidedOwnCopy = null;
+                if (fired.GuidedRedirectRange > 0f)
+                {
+                    ShooterOf(out _, out int team);
+                    Overpower.Abilities.GuidedReachRingView.Ensure(this, theme, team);
+                }
             }
             LastShotTime = Time.time;
             LastShotInterval = interval;

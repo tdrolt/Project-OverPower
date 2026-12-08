@@ -7,15 +7,17 @@ using Overpower.Match;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Totem Tobias's Shift (card B8): the first press starts a shuffle through Fire, Earth and Ice; right click (TakesPressOf, instead of
-    /// the air totem) or the shuffle running out stops it on the element showing; the next press places that element's totem at the
-    /// cursor (tossed beyond Toss Beyond), which costs the cooldown. A press during the shuffle places the element showing at once.
-    /// WHO DECIDES: the caster's client starts, stops and places; the start carries the first element, the stop and the place carry the
-    /// element, so every client shows the same. Every client runs the placed totem itself (ElementTotem). Moves nobody.
+    /// Totem Tommy's Shift: the first press starts a shuffle through Fire, Earth and Ice; right click (TakesPressOf, instead of the air
+    /// totem) or the shuffle running out stops it on the element showing, and right click again starts it cycling again from there; the
+    /// next press places that element's totem at the cursor (tossed beyond Toss Beyond), which costs the cooldown. A press during the
+    /// shuffle places the element showing at once.
+    /// WHO DECIDES: the caster's client starts, stops, restarts and places; the start and restart carry the first element, the stop and the
+    /// place carry the element, so every client shows the same. Every client runs the placed totem itself (ElementTotem). Moves nobody.
     /// </summary>
     public sealed class ElementTotemAbility : AbilityModule, ISlotIcon
     {
         private const byte PhaseStopped = 1;
+        private const byte PhaseRestarted = 2;
         private const int ActionStart = 0;
         private const int ActionPlace = 1;
 
@@ -33,7 +35,7 @@ namespace Overpower.Abilities
         private float shuffleMaxSeconds = 6f;
 
         [Header("Placing")]
-        [SerializeField, Min(0f), Tooltip("How far from Tobias the totem can be put, in metres; the cursor further away puts it this far.")]
+        [SerializeField, Min(0f), Tooltip("How far from Tommy the totem can be put, in metres; the cursor further away puts it this far.")]
         private float maxToss = 10f;
 
         [SerializeField, Min(0f), Tooltip("Beyond this many metres the totem is thrown in an arc to the cursor; closer, he sets it down.")]
@@ -57,18 +59,27 @@ namespace Overpower.Abilities
         private float earthRadius = 4f;
 
         [Header("Ice")]
-        [SerializeField, Min(0.1f), Tooltip("How often the Ice totem gives the allies near it (Tobias too) a barrier, in seconds; the first at once.")]
+        [SerializeField, Min(0.1f), Tooltip("How often the Ice totem gives the allies near it (Tommy too) one more barrier charge, in seconds; the first at once.")]
         private float icePulseSeconds = 2.5f;
 
         [SerializeField, Min(0.1f), Tooltip("How far the Ice totem reaches, in metres (radius).")]
         private float iceRadius = 4f;
 
-        [SerializeField, Range(0f, 1f), Tooltip("How much less the next hit on a barrier's wearer deals: 0.35 is 35% less. A burn or a zone's tick does not use it up.")]
+        [SerializeField, Range(0f, 1f), Tooltip("How much less a hit on a barrier's wearer deals, for each charge: 0.35 is 35% less. Each hit uses up " +
+                 "one charge; a burn or a zone's tick does not use one.")]
         private float iceBarrierShare = 0.35f;
 
-        [SerializeField, Min(0.1f), Tooltip("How long a barrier waits for a hit before it melts, in seconds. A little longer than the pulse, so an " +
-                 "ally who stays near the totem always has one.")]
+        [SerializeField, Min(1), Tooltip("How many barrier charges an ally can hold at once: standing near the Ice totem tops them up one per pulse " +
+                 "to this many, so this many hits in a row are softened.")]
+        private int iceBarrierCharges = 3;
+
+        [SerializeField, Min(0.1f), Tooltip("How long the charges wait for a hit before they melt, in seconds; every pulse starts the time again for " +
+                 "all of them. A little longer than the pulse, so an ally who stays near the totem keeps them.")]
         private float iceBarrierSeconds = 3f;
+
+        [SerializeField, Min(0f), Tooltip("How long the charges last after the Ice totem is gone, in seconds: the totem's last pulse keeps an " +
+                 "ally's charges until this long past its end.")]
+        private float iceAfterSeconds = 3f;
 
         [Header("HUD")]
         [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Fire (or Fire waits to be placed).")]
@@ -99,6 +110,7 @@ namespace Overpower.Abilities
             FireDamagePerSecond = fireDamagePerSecond, FireRadius = fireRadius,
             EarthSlow = earthSlow, EarthRadius = earthRadius,
             IcePulseSeconds = icePulseSeconds, IceRadius = iceRadius, IceShare = iceBarrierShare, IceSeconds = iceBarrierSeconds,
+            IceCharges = iceBarrierCharges, IceAfterSeconds = iceAfterSeconds,
         };
 
         /// <summary>The slot glows while the shuffle runs and while a chosen element waits to be placed.</summary>
@@ -160,10 +172,21 @@ namespace Overpower.Abilities
 
         public override bool TakesPressOf(Data.AbilitySlot slot)
         {
-            if (slot != Data.AbilitySlot.Attachment || shuffle.Phase != ShufflePhase.Shuffling)
+            if (slot != Data.AbilitySlot.Attachment)
                 return false;
-            SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
-            return true;
+            switch (ElementShuffle.OnRightClick(shuffle.Phase))
+            {
+                case ShuffleClick.Stop:
+                    SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
+                    return true;
+                case ShuffleClick.Restart:
+                    int from = (int)ShowingElement;
+                    shuffle.Start(from, Time.time);
+                    SendPhase(PhaseRestarted, new CastPayload { Seed = from });
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         public override void OwnerTick(float deltaTime, bool held, bool canAct)
@@ -207,6 +230,12 @@ namespace Overpower.Abilities
                 shuffle.Choose((TotemElement)cast.Payload.IntArg);
                 return;
             }
+            if (cast.Phase == PhaseRestarted)
+            {
+                if (!cast.IsCasterClient)
+                    shuffle.Start(cast.Payload.Seed, Time.time - cast.SecondsLate);
+                return;
+            }
             if (cast.Phase != 0)
                 return;
 
@@ -241,6 +270,7 @@ namespace Overpower.Abilities
                                    $"Totem up to {ShopNumberFormat.Compact(maxToss)}m away · stands {ShopNumberFormat.Compact(lastsSeconds)}s",
                                    $"Fire: {ShopNumberFormat.Compact(fireDamagePerSecond)} a second within {ShopNumberFormat.Compact(fireRadius)}m",
                                    $"Earth: enemies within {ShopNumberFormat.Compact(earthRadius)}m {ShopNumberFormat.Compact(earthSlow * 100f)}% slower",
-                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m: next hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less");
+                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m gain a charge (up to {iceBarrierCharges}): a hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less",
+                                   $"Charges last {ShopNumberFormat.Compact(iceAfterSeconds)}s after the totem goes");
     }
 }

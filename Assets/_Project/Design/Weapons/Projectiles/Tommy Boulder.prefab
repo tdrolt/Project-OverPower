@@ -13,9 +13,14 @@ GameObject:
   - component: {fileID: 5667895376292780098}
   - component: {fileID: 5730266993843930018}
   - component: {fileID: 2455556505683744836}
-  - component: {fileID: 5633814638974643673}
+  - component: {fileID: 8911036310853690046}
+  - component: {fileID: 6369202023920671847}
+  - component: {fileID: 7177868383704557788}
+  - component: {fileID: 1155253874629570949}
+  - component: {fileID: 3666581977571098409}
+  - component: {fileID: 786255268527743873}
   m_Layer: 7
-  m_Name: Tobias Fire Bolt
+  m_Name: Tommy Boulder
   m_TagString: Bullet
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -31,7 +36,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
+  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4555673304152693378}
@@ -104,7 +109,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitMask:
     serializedVersion: 2
-    m_Bits: 9
+    m_Bits: 0
   stopsAtDomeWall: 0
   maxLifetimeSeconds: 5
   fallbackImpactVfx: {fileID: 2356996099442292127, guid: d66c4ff4c0fce7c46bf42e7935b0f157, type: 3}
@@ -122,7 +127,106 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   theme: {fileID: 11400000, guid: f62f37c594a04704dabc20018ea290d9, type: 2}
---- !u!114 &5633814638974643673
+--- !u!114 &8911036310853690046
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623706127264014633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f62c8e20b89af744b9369bb43bc09115, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireFieldPrefab: {fileID: 0}
+--- !u!114 &6369202023920671847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623706127264014633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c075b8b63a595940abf544dcde2a126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  splashDamage: 30
+  splashRadius: 2.5
+  falloff:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  splashMask:
+    serializedVersion: 2
+    m_Bits: 1
+  hurtsShooter: 0
+  occlusionNudge: 0.1
+--- !u!114 &7177868383704557788
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623706127264014633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b78f31617872884882c5296bb9617b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  splashShellPrefab: {fileID: 1629349034070262263, guid: 68d5434e314c71b43825149e2671fcc5, type: 3}
+  theme: {fileID: 11400000, guid: f62f37c594a04704dabc20018ea290d9, type: 2}
+--- !u!114 &1155253874629570949
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623706127264014633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3431f3f4cd2d84847be0f91c2874d836, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &3666581977571098409
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1623706127264014633}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fe9e212df24a3c4bb1c77974b8e88e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  arcPeak: 3.5
+  bounceMetres: 0
+  bounceShare: 0.5
+  bounceArcPeak: 1
+  landSound: {fileID: 8300000, guid: b50b40c4c6a0f464f811cc81ca770b84, type: 3}
+--- !u!114 &786255268527743873
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -134,9 +238,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5533cad1715acb84dae16c314c013258, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  element: 0
+  element: 1
   theme: {fileID: 11400000, guid: f62f37c594a04704dabc20018ea290d9, type: 2}
-  tumbleDegreesPerSecond: 0
+  tumbleDegreesPerSecond: 420
 --- !u!1 &5710817537370649140
 GameObject:
   m_ObjectHideFlags: 0

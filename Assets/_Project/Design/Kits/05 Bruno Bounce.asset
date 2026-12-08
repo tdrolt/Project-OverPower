@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 829e45c4ae9e96b4582f7b90baeec215, type: 3}
-  m_Name: 05 Bouncey Bruno
+  m_Name: 05 Bruno Bounce
   m_EditorClassIdentifier: 
   id: 5
-  displayName: Bouncey Bruno
+  displayName: Bruno Bounce
   role: Mid range, angles
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 7541e9f841fa82f47a1fc9e9da64ef76, type: 2}
@@ -22,6 +22,6 @@ MonoBehaviour:
   secondaryLine: 'Cover: your rounds bounce off it'
   shift: {fileID: 11400000, guid: 9de6014c9418a8c4d8a8f7c9d7eaa3b0, type: 2}
   shiftLine: 'Portals: two pads for shots and players'
-  ultimate: {fileID: 11400000, guid: bec4d3d3131bac14d896c013f2d553de, type: 2}
-  ultimateLine: 'Full Auto: 6 s non-stop, extra bounce'
+  ultimate: {fileID: 11400000, guid: ce299e6cb5b6cb547b1cb3f1421bb740, type: 2}
+  ultimateLine: 'Bounce ray: 3 s, bounces off 5 walls'
   playable: 1

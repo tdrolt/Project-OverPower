@@ -27,6 +27,9 @@ namespace Overpower.Tests
         public void APressTurnsHisWaitingRocketElseFiresAndHoldingNeverFiresIt()
         {
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.OnPress))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Getter(typeof(WeaponFiring), nameof(WeaponFiring.GuidedRocketInReach))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_GuidedRocketInReach", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.InRedirectReach))));
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_GuidedRocketInReach", Getter(typeof(WeaponDefinition), nameof(WeaponDefinition.GuidedRedirectRange))));
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Getter(typeof(WeaponFiring), nameof(WeaponFiring.GuidedRocketWaiting))));
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Of(typeof(WeaponFiring), "TryRedirect")));
             Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "get_GuidedRocketWaiting", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.Waiting))));
@@ -35,6 +38,50 @@ namespace Overpower.Tests
         }
 
         private static MethodInfo Of(System.Type type, string name, System.Type[] parameters) => type.GetMethod(name, Any, null, parameters, null);
+
+        [Test]
+        public void HeSeesTheRedirectReachRoundHimWhileARocketFlies()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "TryFire", Of(typeof(GuidedReachRingView), nameof(GuidedReachRingView.Ensure))));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedReachRingView), "LateUpdate", Getter(typeof(WeaponFiring), nameof(WeaponFiring.GuidedRocketInFlight))));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedReachRingView), "LateUpdate", Getter(typeof(WeaponDefinition), nameof(WeaponDefinition.GuidedRedirectRange))));
+            Assert.Greater(Marcel().Weapon.GuidedRedirectRange, 0f, "his rocket has a reach");
+        }
+
+        // ---- Blink's after-image ----------------------------------------------------------------------------
+
+        [Test]
+        public void HisBlinkLeavesAnAfterImageHeCanGoBackToAndTheCooldownWaitsForIt()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BlinkAbility), nameof(BlinkAbility.TryBuildCast), Of(typeof(BlinkAfterImageRule), nameof(BlinkAfterImageRule.OnPress))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BlinkAbility), "get_AfterImageStands", Of(typeof(BlinkAfterImageRule), nameof(BlinkAfterImageRule.Stands))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BlinkAbility), nameof(BlinkAbility.OwnerTick), Getter(typeof(BlinkAbility), nameof(BlinkAbility.AfterImageStands))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BlinkAbility), "EndAfterImage", typeof(AbilityModule).GetMethod("SpendCharge", Any)), "the cooldown starts at the return or the fade");
+            Assert.IsTrue(IlWiring.Uses(typeof(BlinkAbility), nameof(BlinkAbility.ExecuteCast), Of(typeof(BlinkAbility), "ShowAfterImage")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BlinkAbility), "ShowAfterImage", Of(typeof(AfterImageView), nameof(AfterImageView.Create))));
+            Assert.IsTrue(IlWiring.Uses(typeof(AfterImageView), "LateUpdate", Of(typeof(BlinkAfterImageRule), nameof(BlinkAfterImageRule.Stands))));
+        }
+
+        [Test]
+        public void OnlyHisBlinkLeavesAnAfterImage()
+        {
+            BlinkAbility his = Marcel().Shift.ModulePrefab.GetComponent<BlinkAbility>();
+            Assert.NotNull(his);
+            Assert.Greater(his.AfterImageSeconds, 0f);
+            var today = AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/15 Blink M.asset");
+            Assert.AreNotSame(today, Marcel().Shift, "his own Blink asset");
+            Assert.AreEqual(0f, today.ModulePrefab.GetComponent<BlinkAbility>().AfterImageSeconds, "today's Blink is unchanged");
+            Assert.IsFalse(Marcel().Shift.SoldInShop);
+            Assert.NotNull(Marcel().Shift.Icon);
+            Assert.AreNotSame(today.Icon, Marcel().Shift.Icon, "its own icon");
+            Assert.IsNotEmpty(Marcel().Shift.Description);
+            var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
+            Assert.IsTrue(look.TryGetLook(Marcel().Shift.Id, out AbilityLook row));
+            Assert.AreEqual(LookShape.AfterImage, row.Shape);
+            Assert.NotNull(look.afterImageSound);
+            Assert.NotNull(look.afterImageReturnSound);
+            Assert.NotNull(Marcel().Shift.ModulePrefab.GetComponent<BlinkMarkView>(), "others still see the blink's shards and ring");
+        }
 
         [Test]
         public void TheTurnTravelsAsTheFireRpcAndEveryClientTurnsItsOwnCopy()

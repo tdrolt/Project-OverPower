@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 47 Blink After-image M
+  m_EditorClassIdentifier: 
+  id: 47
+  displayName: After-image Blink
+  description: Teleport to your cursor, leaving an after-image where you stood. Press
+    again within 3 seconds to snap back to it for free; the cooldown starts after
+    that.
+  slot: 3
+  icon: {fileID: 21300000, guid: cca8e5e07ef9c3e4aa7f920c6faa6f44, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 1
+  modulePrefab: {fileID: 4109286014405793723, guid: a79f123d55786bf4daafc89e6beed7a1, type: 3}

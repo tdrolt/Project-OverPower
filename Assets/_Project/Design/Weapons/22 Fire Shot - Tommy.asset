@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
-  m_Name: 22 Fire Shot - Tobias
+  m_Name: 22 Fire Shot - Tommy
   m_EditorClassIdentifier: 
   id: 22
   displayName: Fire Shot
@@ -68,6 +68,7 @@ MonoBehaviour:
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
   guidedRedirectBonus: 0
+  guidedRedirectRange: 0
   redirectSfx: {fileID: 0}
   elementShotRange: 0
   fireElementShot: {fileID: 0}

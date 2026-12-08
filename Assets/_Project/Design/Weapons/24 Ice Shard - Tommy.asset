@@ -10,35 +10,34 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c71eff52457a59a4ab28ff8ab8364cd5, type: 3}
-  m_Name: 23 Boulder - Tobias
+  m_Name: 24 Ice Shard - Tommy
   m_EditorClassIdentifier: 
-  id: 23
-  displayName: Boulder
-  description: 'Near an Earth totem: a boulder thrown over walls to the cursor; it
-    lands with a blast and bounces on once for half.'
+  id: 24
+  displayName: Ice Shard
+  description: 'Near an Ice totem: a fast shard of ice with a long reach.'
   parent: {fileID: 0}
   icon: {fileID: 21300000, guid: 1c3ad3540c29ed644bb2ca4b7b08193c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 0
-  fireInterval: 0.9
+  damage: 26.4
+  fireInterval: 0.6
   projectilesPerShot: 1
   simultaneous: 0
   sequentialDelay: 0.07
   spreadDegrees: 0
   windupSeconds: 0
-  projectilePrefab: {fileID: 1623706127264014633, guid: 19815beef3251f64b8fc4321512b9540, type: 3}
-  projectileSpeed: 18
-  projectileRadius: 0.4
-  maxRange: 14
+  projectilePrefab: {fileID: 1623706127264014633, guid: 3e0bcc00ed96b7347a9bf5ad57eb8235, type: 3}
+  projectileSpeed: 93
+  projectileRadius: 0.12
+  maxRange: 26
   minConeAngle: 2.5
   maxConeAngle: 10
-  bloomPerShot: 1.91
+  bloomPerShot: 1.27
   recoveryPerSecond: 2
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 4
   movingBloomPerSecond: 3
-  overheatPerShot: 25
+  overheatPerShot: 17
   overheatRefundOnHit: 0
   canCharge: 0
   maxChargeSeconds: 0
@@ -69,11 +68,12 @@ MonoBehaviour:
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
   guidedRedirectBonus: 0
+  guidedRedirectRange: 0
   redirectSfx: {fileID: 0}
   elementShotRange: 0
   fireElementShot: {fileID: 0}
   earthElementShot: {fileID: 0}
   iceElementShot: {fileID: 0}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
-  fireSfx: {fileID: 8300000, guid: ee28e95e0fb90c74da23f7ad2ddb9b46, type: 3}
+  fireSfx: {fileID: 8300000, guid: f014c72a28b2d484392887f2a94a9c96, type: 3}
   impactVfx: {fileID: 2356996099442292127, guid: d66c4ff4c0fce7c46bf42e7935b0f157, type: 3}

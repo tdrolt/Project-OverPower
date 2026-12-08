@@ -158,16 +158,18 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     /// <summary>0..1: how much less every heal gives (an enemy's Wound item). Owner only, like the statuses.</summary>
     public float Wound => state.Magnitude(StatusKind.Wound);
 
-    /// <summary>0..1: how much less the next hit deals (Totem Tobias's Ice barrier); 0 with none. Owner only, like the statuses.</summary>
+    /// <summary>0..1: how much less the next hit deals (Totem Tommy's Ice barrier, one charge's share); 0 with none. Owner only, like the statuses.</summary>
     public float Barrier => state.Magnitude(StatusKind.Barrier);
 
-    /// <summary>Owner only: the barrier's share, and the barrier is gone (PlayerHealth.ApplyDamage, for the one hit that uses it).</summary>
+    /// <summary>How many Ice barrier charges this player holds. Owner only.</summary>
+    public int BarrierCharges => state.StackCount(StatusKind.Barrier);
+
+    /// <summary>Owner only: one barrier charge's share, and that charge is gone (PlayerHealth.ApplyDamage, for the one hit that uses it).</summary>
     public float ConsumeBarrier()
     {
         if (!photonView.IsMine)
             return 0f;
-        float share = Barrier;
-        state.Clear(StatusKind.Barrier);
+        float share = state.TakeOne(StatusKind.Barrier);
         PublishBarrier();
         return share;
     }

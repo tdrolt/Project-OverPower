@@ -257,7 +257,7 @@ namespace Overpower.Data
         [SerializeField] private bool lineShownThroughFog;
         public bool LineShownThroughFog => lineShownThroughFog;
 
-        [Header("Full Auto (Bouncey Bruno)")]
+        [Header("Full Auto (Bruno Bounce)")]
         [Tooltip("The weapon this one fires while its holder's Full Auto runs: a round at a time, as fast as its Fire Interval, with the " +
                  "heat per round of its own Overheat Per Shot. Empty = Full Auto changes nothing (every other weapon).")]
         [SerializeField] private WeaponDefinition fullAutoForm;
@@ -338,6 +338,11 @@ namespace Overpower.Data
         [SerializeField] private float guidedRedirectBonus = 0f;
         public float GuidedRedirectBonus => guidedRedirectBonus;
 
+        [Min(0f), Tooltip("How far from him the rocket can still be turned, in metres: further out a click does nothing until it goes off, and a " +
+                 "thin circle this wide round him shows the reach while a rocket of his flies. 0 = any distance.")]
+        [SerializeField] private float guidedRedirectRange = 0f;
+        public float GuidedRedirectRange => guidedRedirectRange;
+
         [Tooltip("Heard at the rocket the moment it turns toward the cursor, by everyone near.")]
         [SerializeField] private AudioClip redirectSfx;
         public AudioClip RedirectSfx => redirectSfx;
@@ -345,7 +350,7 @@ namespace Overpower.Data
         /// <summary>True for Missile Marcel's guided rocket.</summary>
         public bool IsGuided => guidedMaxBonus > 0f;
 
-        [Header("Element shots (Totem Tobias)")]
+        [Header("Element shots (Totem Tommy)")]
         [Min(0f), Tooltip("How close to his element totem he must stand for his shot to change to the totem's element, in metres. 0 = this " +
                  "gun never changes its shot (every weapon but his). Further away he fires this gun's own shot.")]
         [SerializeField] private float elementShotRange = 0f;

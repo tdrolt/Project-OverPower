@@ -64,6 +64,23 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void RightClickStopsARunningShuffleAndStartsAStoppedOneAgain()
+        {
+            Assert.AreEqual(ShuffleClick.Stop, ElementShuffle.OnRightClick(ShufflePhase.Shuffling));
+            Assert.AreEqual(ShuffleClick.Restart, ElementShuffle.OnRightClick(ShufflePhase.Chosen));
+            Assert.AreEqual(ShuffleClick.None, ElementShuffle.OnRightClick(ShufflePhase.Idle), "the air totem gets it");
+
+            var shuffle = new ElementShuffle();
+            shuffle.Start(0, 0f);
+            TotemElement stopped = shuffle.Stop(0.7f, Step, Max);
+            shuffle.Start((int)stopped, 3f);
+            Assert.AreEqual(ShufflePhase.Shuffling, shuffle.Phase);
+            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(3f, Step, Max), "it carries on from the element it stopped on");
+            Assert.AreEqual(TotemElement.Ice, shuffle.Showing(3.61f, Step, Max));
+            Assert.IsFalse(shuffle.RunsOut(8.9f, Max), "a fresh run of Max seconds");
+        }
+
+        [Test]
         public void TheStartIsOneOfTheThreeForAnySeed()
         {
             foreach (int seed in new[] { int.MinValue, -7, -1, 0, 1, 2, 3, 1234567, int.MaxValue })
@@ -122,6 +139,14 @@ namespace Overpower.Tests
             Assert.AreEqual(Vector3.forward, ElementShotRule.EchoDirection(new Vector3(3f, 1f, 3f), new Vector3(3f, 0f, 3f), Vector3.forward));
         }
 
+        [Test]
+        public void TheAirTotemsCopyDealsItsShareOfTheShot()
+        {
+            Assert.AreEqual(0.5f, ElementShotRule.EchoDamageMultiplier(1f, 0.5f), 1e-5f);
+            Assert.AreEqual(0.6f, ElementShotRule.EchoDamageMultiplier(1.2f, 0.5f), 1e-5f, "an item's boost on his shot carries over");
+            Assert.AreEqual(1f, ElementShotRule.EchoDamageMultiplier(1f, 1.5f), 1e-5f, "never more than his own shot");
+        }
+
         // ---- the aura -----------------------------------------------------------------------------------
 
         [Test]
@@ -172,16 +197,54 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void ABarrierIsOneAtATimeAndANewOneRestartsIt()
+        public void TheBarrierHoldsUpToItsCapOfChargesAndEachPulseRefreshesThemAll()
+        {
+            var state = new StatusEffectState(0.6f, 0.6f);
+            var pulse = new StatusEffectSpec { kind = StatusKind.Barrier, duration = 3f, magnitude = 0.35f, abilityId = 44, stackCap = 3 };
+            state.Apply(pulse);
+            state.Tick(2f);
+            state.Apply(pulse);
+            state.Apply(pulse);
+            state.Apply(pulse);
+            Assert.AreEqual(3, state.StackCount(StatusKind.Barrier), "never past the cap");
+            Assert.AreEqual(0.35f, state.Magnitude(StatusKind.Barrier), 1e-5f, "one charge's share, not the sum");
+            Assert.AreEqual(3f, state.Remaining(StatusKind.Barrier), 1e-5f, "a pulse restarts every charge");
+            state.Apply(new StatusEffectSpec { kind = StatusKind.Barrier, duration = 1f, magnitude = 0.35f, abilityId = 44, stackCap = 3 });
+            Assert.AreEqual(3f, state.Remaining(StatusKind.Barrier), 1e-5f, "a shorter pulse never cuts the charges short");
+            Assert.AreEqual(3f, StatusDurationRule.Effective(StatusKind.Barrier, 3f, 0.5f), 1e-5f, "a protection keeps its length");
+        }
+
+        [Test]
+        public void AHitUsesUpOneChargeAtATime()
+        {
+            var state = new StatusEffectState(0.6f, 0.6f);
+            var pulse = new StatusEffectSpec { kind = StatusKind.Barrier, duration = 3f, magnitude = 0.35f, abilityId = 44, stackCap = 3 };
+            state.Apply(pulse);
+            state.Apply(pulse);
+            Assert.AreEqual(0.35f, state.TakeOne(StatusKind.Barrier), 1e-5f);
+            Assert.AreEqual(1, state.StackCount(StatusKind.Barrier));
+            Assert.IsTrue(state.IsActive(StatusKind.Barrier));
+            Assert.AreEqual(0.35f, state.TakeOne(StatusKind.Barrier), 1e-5f);
+            Assert.IsFalse(state.IsActive(StatusKind.Barrier));
+            Assert.AreEqual(0f, state.TakeOne(StatusKind.Barrier), 1e-5f, "none left");
+        }
+
+        [Test]
+        public void WithoutACapTheBarrierIsOneCharge()
         {
             var state = new StatusEffectState(0.6f, 0.6f);
             state.Apply(new StatusEffectSpec { kind = StatusKind.Barrier, duration = 3f, magnitude = 0.35f, abilityId = 44 });
-            state.Tick(2f);
             state.Apply(new StatusEffectSpec { kind = StatusKind.Barrier, duration = 3f, magnitude = 0.35f, abilityId = 44 });
             Assert.AreEqual(1, state.StackCount(StatusKind.Barrier));
-            Assert.AreEqual(0.35f, state.Magnitude(StatusKind.Barrier), 1e-5f);
-            Assert.AreEqual(3f, state.Remaining(StatusKind.Barrier), 1e-5f);
-            Assert.AreEqual(3f, StatusDurationRule.Effective(StatusKind.Barrier, 3f, 0.5f), 1e-5f, "a protection keeps its length");
+        }
+
+        [Test]
+        public void TheLastPulseKeepsTheChargesUntilAfterSecondsPastTheTotemsEnd()
+        {
+            Assert.AreEqual(3f, TotemAuraRule.BarrierSeconds(5f, 2.5f, 3f, 3f), 1e-5f, "another pulse is coming");
+            Assert.AreEqual(4f, TotemAuraRule.BarrierSeconds(1f, 2.5f, 3f, 3f), 1e-5f, "1 s of totem left, then 3 s more");
+            Assert.AreEqual(5.5f, TotemAuraRule.BarrierSeconds(2.5f, 2.5f, 3f, 3f), 1e-5f, "the next pulse would fall at the end: none comes");
+            Assert.AreEqual(3f, TotemAuraRule.BarrierSeconds(0f, 2.5f, 3f, 0f), 1e-5f, "never shorter than Barrier Seconds");
         }
 
         [Test]
