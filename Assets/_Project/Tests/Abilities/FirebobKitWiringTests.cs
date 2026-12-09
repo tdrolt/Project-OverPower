@@ -140,6 +140,7 @@ namespace Overpower.Tests
         public void TheFuseBlowsOnTheOwnersClockAndADeathCancelsIt()
         {
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(FuseAbility), nameof(FuseAbility.OwnerTick), Of(typeof(FuseRule), nameof(FuseRule.Explodes))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(FuseAbility), nameof(FuseAbility.OwnerTick), Of(typeof(FuseRule), nameof(FuseRule.OverheatBursts))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(FuseAbility), "Blow", Of(typeof(FuseRule), nameof(FuseRule.Catches))));
             Assert.IsTrue(IlWiring.Uses(typeof(FuseAbility), "Blow", Of(typeof(PlacedEffects), nameof(PlacedEffects.FuseBlast))));
             Assert.IsTrue(IlWiring.Uses(typeof(FuseAbility), "Blow", Of(typeof(BurnStackRule), nameof(BurnStackRule.OneStack))));

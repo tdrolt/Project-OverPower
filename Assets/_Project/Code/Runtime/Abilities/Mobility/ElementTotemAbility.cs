@@ -69,8 +69,8 @@ namespace Overpower.Abilities
                  "one charge; a burn or a zone's tick does not use one.")]
         private float iceBarrierShare = 0.35f;
 
-        [SerializeField, Min(1), Tooltip("How many barrier charges an ally can hold at once: standing near the Ice totem tops them up one per pulse " +
-                 "to this many, so this many hits in a row are softened.")]
+        [SerializeField, Min(1), Tooltip("How many barrier charges one Ice totem gives each ally over its whole life, one per pulse while they stand near it. " +
+                 "Used charges do not come back from the same totem.")]
         private int iceBarrierCharges = 3;
 
         [SerializeField, Min(0.1f), Tooltip("How long the charges wait for a hit before they melt, in seconds; every pulse starts the time again for " +
@@ -270,7 +270,7 @@ namespace Overpower.Abilities
                                    $"Totem up to {ShopNumberFormat.Compact(maxToss)}m away · stands {ShopNumberFormat.Compact(lastsSeconds)}s",
                                    $"Fire: {ShopNumberFormat.Compact(fireDamagePerSecond)} a second within {ShopNumberFormat.Compact(fireRadius)}m",
                                    $"Earth: enemies within {ShopNumberFormat.Compact(earthRadius)}m {ShopNumberFormat.Compact(earthSlow * 100f)}% slower",
-                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m gain a charge (up to {iceBarrierCharges}): a hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less",
+                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m gain a charge ({iceBarrierCharges} per totem): a hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less",
                                    $"Charges last {ShopNumberFormat.Compact(iceAfterSeconds)}s after the totem goes");
     }
 }

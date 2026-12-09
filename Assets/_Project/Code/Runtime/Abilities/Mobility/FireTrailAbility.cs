@@ -37,7 +37,7 @@ namespace Overpower.Abilities
 
         [SerializeField, Min(0f), Tooltip("How long a piece of fire burns before it spreads, in seconds: the trail he leaves creeps wider " +
                  "behind him. Longer than the piece burns and it never spreads.")]
-        private float spreadAfterSeconds = 1.5f;
+        private float spreadAfterSeconds = 1f;
 
         [SerializeField, Min(0f), Tooltip("How much wider a piece of fire grows when it spreads, as a share of its width: 1 is twice as " +
                  "wide, both the fire you see and where it burns.")]

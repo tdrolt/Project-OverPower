@@ -34,6 +34,14 @@ namespace Overpower.Combat
         /// <summary>What speed, damage and blast radius are multiplied by at this bonus.</summary>
         public static float Scale(float bonus) => 1f + Mathf.Max(0f, bonus);
 
+        /// <summary>What the damage is multiplied by at this bonus: the same share of its own top (maxDamageBonus below 0 = the same top).</summary>
+        public static float DamageScale(float bonus, float maxBonus, float maxDamageBonus)
+        {
+            if (maxDamageBonus < 0f || maxBonus <= 0f)
+                return Scale(bonus);
+            return 1f + Mathf.Clamp01(Mathf.Max(0f, bonus) / maxBonus) * maxDamageBonus;
+        }
+
         /// <summary>A press while his last rocket still waits to be turned turns it if it is within reach, and does nothing if it is not (he
         /// fires again once it has gone off); any other press fires.</summary>
         public static Press OnPress(bool rocketWaiting, bool rocketInReach) =>
@@ -47,6 +55,11 @@ namespace Overpower.Combat
         /// before its copy has come back from the server, sent less than <paramref name="echoTimeout"/> ago (a lost echo frees the gun).</summary>
         public static bool Waiting(bool sentNotTurned, bool copySeen, bool copyAlive, float secondsSinceSent, float echoTimeout) =>
             sentNotTurned && (copySeen ? copyAlive : secondsSinceSent < echoTimeout);
+
+        /// <summary>The metres a rocket that has just left his turning reach may still fly: what it had left, but at most beyondMetres;
+        /// -1 = no limit (no reach or no limit set).</summary>
+        public static float MetresLeftOutsideReach(float metresLeft, float reach, float beyondMetres) =>
+            reach <= 0f || beyondMetres <= 0f ? -1f : Mathf.Min(Mathf.Max(0f, metresLeft), beyondMetres);
 
         /// <summary>How far the turned rocket flies: to the cursor, flat, at most a whole flight.</summary>
         public static float LegMetres(Vector3 from, Vector3 cursor, float flightMetres)

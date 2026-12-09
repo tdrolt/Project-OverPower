@@ -591,8 +591,8 @@ namespace Overpower.UI
         [Tooltip("Damage items' colour (red): their page tab, card rims and names. Their pictures are drawn in the same colour, so a change " +
                  "here wants the pictures redrawn.")]
         public Color loadoutItemDamageColor = new Color(0.94f, 0.33f, 0.35f, 1f);
-        [Tooltip("Tankiness items' colour (green): their page tab, card rims and names, and the armour cards on that page.")]
-        public Color loadoutItemTankinessColor = new Color(0.39f, 0.8f, 0.25f, 1f);
+        [Tooltip("Durability items' colour (green): their page tab, card rims and names, and the shield upgrade cards on that page.")]
+        public Color loadoutItemDurabilityColor = new Color(0.39f, 0.8f, 0.25f, 1f);
         [Tooltip("Mobility items' colour (blue): their page tab, card rims and names.")]
         public Color loadoutItemMobilityColor = new Color(0.31f, 0.66f, 1f, 1f);
         [Tooltip("How strongly an item card's rim shows its page colour while you do not carry it: 0 = no rim, 1 = as bright as a carried one.")]
@@ -605,8 +605,8 @@ namespace Overpower.UI
         [Range(0f, 1f)] public float loadoutItemTabActiveMix = 0.55f;
         [Tooltip("The damage items' page tab.")]
         public string loadoutItemTabDamageText = "Damage";
-        [Tooltip("The tankiness items' page tab (the armour upgrades are on this page too).")]
-        public string loadoutItemTabTankinessText = "Tankiness";
+        [Tooltip("The durability items' page tab (the shield upgrades are on this page too).")]
+        public string loadoutItemTabDurabilityText = "Durability";
         [Tooltip("The mobility items' page tab.")]
         public string loadoutItemTabMobilityText = "Mobility";
         [Tooltip("How big the X slot is beside the ability slots: 1 = the same size as them, 0.7 = 70%. It stays centred on the row.")]
@@ -1121,12 +1121,14 @@ namespace Overpower.UI
                  "units. Keep it larger than half the Charge Hex Size, or the spread hexagon sits on the charge hexagon.")]
         public float crosshairRestRadius = 20f;
         [Tooltip("How far the spread hexagon's sides move out for every degree a shot can stray from the aim, in canvas units. The " +
-                 "stray comes from the gun itself (its spread, its bloom from firing, moving or standing still), so a bigger number " +
-                 "makes the same bloom read larger on screen.")]
+                 "hexagon only shows how much worse than its best the gun aims right now (bloom from firing or moving).")]
         public float crosshairUnitsPerDegree = 5f;
         [Tooltip("The farthest the spread hexagon's sides ever move out from the centre, in canvas units, however wide the gun's " +
                  "spread is.")]
         public float crosshairMaxRadius = 120f;
+        [Tooltip("How far past its resting size the spread hexagon grows at most while you move or fire, in canvas units. Every gun's " +
+                 "hexagon rests at the same size and only shows the change in accuracy, kept small so it never clutters the screen.")]
+        public float crosshairMaxGrowth = 24f;
         [Tooltip("How quickly the spread hexagon follows a change in spread, in seconds: about how long it takes to get most of the " +
                  "way. 0 snaps it at once; a little smooths a shot's bloom so the opening reads as a movement.")]
         public float crosshairRadiusSmoothSeconds = 0.05f;
@@ -1311,6 +1313,12 @@ namespace Overpower.UI
         public float dominionBarEdgeThickness = 6f;
         [Tooltip("Size of the round clock in a 2v2 match.")]
         public float dominionClockSize = 36f;
+        [Tooltip("Dominion: in the last this-many seconds of every round the clock turns gold.")]
+        public int dominionClockWarnSeconds = 30;
+        [Tooltip("Dominion: in the last this-many seconds of every round the clock pulses red, once a second.")]
+        public int dominionClockPulseSeconds = 15;
+        [Tooltip("How much bigger the pulsing round clock grows on each beat (1.15 = 15% bigger).")]
+        public float dominionClockPulseScale = 1.15f;
         [Tooltip("Size of the round clock in a 3v3v3 match.")]
         public float dominionClock3Size = 34f;
         [Tooltip("Size of the small heading over the clock (ROUND 2 OF 3).")]

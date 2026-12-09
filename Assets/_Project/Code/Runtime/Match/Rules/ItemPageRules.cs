@@ -4,15 +4,15 @@ using Overpower.Data;
 
 namespace Overpower.Match
 {
-    /// <summary>The items shop's three pages, one per item category, each in its own colour; the armour upgrades sit on the tankiness page.
+    /// <summary>The items shop's three pages, one per item category, each in its own colour; the shield upgrades sit on the durability page.
     /// The carried row stays above every page, and the carry (three, any mix) does not depend on the page.</summary>
     public static class ItemPages
     {
-        public static readonly IReadOnlyList<ItemCategory> Order = new[] { ItemCategory.Damage, ItemCategory.Tankiness, ItemCategory.Mobility };
+        public static readonly IReadOnlyList<ItemCategory> Order = new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Mobility };
 
         public static bool OnPage(ItemDefinition item, ItemCategory page) => item != null && item.Category == page;
 
-        public static bool ShowsArmour(ItemCategory page) => page == ItemCategory.Tankiness;
+        public static bool ShowsArmour(ItemCategory page) => page == ItemCategory.Durability;
 
         public static int CountOn(IReadOnlyList<ItemDefinition> items, ItemCategory page)
         {

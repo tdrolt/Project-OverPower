@@ -25,8 +25,8 @@ namespace Overpower.Data
         [SerializeField] private ItemBand band;
         public ItemBand Band => band;
 
-        [Tooltip("The shop page it is sold on: Damage (red), Tankiness (green) or Mobility (blue). Its card, name and page tab take that " +
-                 "page's colour (UiTheme > Loadout Item Damage/Tankiness/Mobility Color); draw its picture in the same colour.")]
+        [Tooltip("The shop page it is sold on: Damage (red), Durability (green) or Mobility (blue). Its card, name and page tab take that " +
+                 "page's colour (UiTheme > Loadout Item Damage/Durability/Mobility Color); draw its picture in the same colour.")]
         [SerializeField] private ItemCategory category;
         public ItemCategory Category => category;
 
@@ -41,8 +41,13 @@ namespace Overpower.Data
         [SerializeField] private float[] levelValues = { 0f, 0f, 0f };
         public IReadOnlyList<float> LevelValues => levelValues;
 
-        [Tooltip("Seconds the item's effect lasts, for the items that have one: Third Strike's and Chill Rounds' slow, Deep Wounds' healing cut, " +
-                 "Clean Vent's faster firing, the seconds Pain Inhibitors spreads stored damage over. Ignored by the others.")]
+        [Tooltip("What level 3 keeps all the time, outside the window, when this item sets its own number (Third Strike: 0.1 = +10%). " +
+                 "-1 = the usual share of level 1's number (Item Catalogue > Permanent Share).")]
+        [SerializeField] private float permanentValue = -1f;
+        public float PermanentValue => permanentValue;
+
+        [Tooltip("Seconds the item's effect lasts, for the items that have one: Third Strike's mark, Chill Rounds' slow, Deep Wounds' healing cut, " +
+                 "Afterburner's faster firing, the seconds Pain Inhibitors spreads stored damage over. Ignored by the others.")]
         [SerializeField, Min(0f)] private float seconds;
         public float Seconds => seconds;
 

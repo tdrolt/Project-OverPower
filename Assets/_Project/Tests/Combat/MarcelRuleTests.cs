@@ -130,6 +130,24 @@ namespace Overpower.Tests
             Assert.IsFalse(GuidedRocketRule.BlastSpares(3, 5, 1, 2, hurtsShooter: true), "an enemy");
         }
 
+        [Test]
+        public void ARocketPastHisReachFliesOnlyAFewMetresMore()
+        {
+            Assert.AreEqual(8f, GuidedRocketRule.MetresLeftOutsideReach(12f, 16f, 8f), 1e-5f);
+            Assert.AreEqual(5f, GuidedRocketRule.MetresLeftOutsideReach(5f, 16f, 8f), 1e-5f, "never longer than it had left");
+            Assert.AreEqual(-1f, GuidedRocketRule.MetresLeftOutsideReach(12f, 0f, 8f), 1e-5f, "no reach: no limit");
+            Assert.AreEqual(-1f, GuidedRocketRule.MetresLeftOutsideReach(12f, 16f, 0f), 1e-5f, "no limit set");
+        }
+
+        [Test]
+        public void ItsDamageGrowsToItsOwnTop()
+        {
+            Assert.AreEqual(1f, GuidedRocketRule.DamageScale(0f, 0.5f, 1.35f), 1e-5f, "point-blank: the launch damage");
+            Assert.AreEqual(2.35f, GuidedRocketRule.DamageScale(0.5f, 0.5f, 1.35f), 1e-5f, "a full flight");
+            Assert.AreEqual(1.675f, GuidedRocketRule.DamageScale(0.25f, 0.5f, 1.35f), 1e-5f, "halfway");
+            Assert.AreEqual(1.25f, GuidedRocketRule.DamageScale(0.25f, 0.5f, -1f), 1e-5f, "-1: grows like speed and blast");
+        }
+
         // ---- Link -----------------------------------------------------------------------------------------
 
         [Test]

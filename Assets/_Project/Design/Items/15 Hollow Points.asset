@@ -25,6 +25,6 @@ MonoBehaviour:
   everyHits: 3
   description: Your weapon hits harder (not your abilities or ultimate).
   levelLines:
-  - +10% weapon damage
-  - +15% weapon damage
-  - +15% weapon damage in the window; +2.5% outside it
+  - '+10% weapon damage'
+  - '+15% weapon damage'
+  - '+15% weapon damage in the window; +5% outside it'

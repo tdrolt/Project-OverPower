@@ -18,13 +18,14 @@ MonoBehaviour:
   category: 0
   icon: {fileID: 21300000, guid: 6a68d9300454423fbae34065ada9de63, type: 3}
   levelValues:
-  - 0.3
-  - 0.4
-  - 0.4
-  seconds: 1
+  - 0.15
+  - 0.25
+  - 0.25
+  permanentValue: 0.1
+  seconds: 2.5
   everyHits: 3
-  description: Every third weapon hit on the same enemy slows them hard for a moment.
+  description: 'Every third weapon hit on the same enemy makes them vulnerable to you: your hits land harder on them for a moment.'
   levelLines:
-  - every third hit slows 30% for 1 s
-  - every third hit slows 40% for 1 s
-  - every third hit slows 40% for 1 s in the window; 7.5% outside it
+  - 'every third hit: your hits deal +15% to them for 2.5 s'
+  - 'every third hit: your hits deal +25% to them for 2.5 s'
+  - 'every third hit: your hits deal +25% to them for 2.5 s in the window; +10% outside it'

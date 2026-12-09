@@ -183,6 +183,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     {
         photonView = GetComponent<PhotonView>();
         lifecycle = GetComponent<PlayerLifecycle>();
+        armorConfig = ItemCatalogue.ArmorFor(gameplayConfig != null ? gameplayConfig.Items : null, armorConfig);
         statusEffects = GetComponent<PlayerStatusEffects>();
         respawnShield = GetComponent<Overpower.Dominion.RespawnShield>(); // null in a scene without Dominion
         items = GetComponent<PlayerItems>();
@@ -631,6 +632,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         bool barrierTakesIt = BarrierRule.Takes(landed.Source, landed.Amount, selfHarm);
         if (barrierTakesIt && statusEffects != null && statusEffects.Barrier > 0f)
             landed = landed.WithAmount(BarrierRule.Reduced(landed.Amount, statusEffects.ConsumeBarrier()));
+
+        // A Third Strike mark from this attacker makes their hits land harder (decided here, on the victim's own client).
+        if (items != null && !selfHarm && !payingDelayed)
+            landed = landed.WithAmount(landed.Amount * items.StrikeMultiplierFrom(landed.SourceActorNumber));
 
         // This player's Delay stores its share of the hit to be paid later (never again when that share is being paid).
         if (items != null && !payingDelayed)

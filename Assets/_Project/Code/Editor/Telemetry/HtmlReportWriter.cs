@@ -471,6 +471,22 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 </details>
 </section>
 
+<section id='section-kits-%SCOPE%'>
+<details class='section-details' open>
+<summary><h2>Kits</h2></summary>
+<p class='card-desc'>How each character did on this tab: kills, deaths, damage, healing and how often the team of its players won. The win rate counts the players of the kit who were on a winning team, so it is blank where nobody won (a phase tab, an undecided round).</p>
+<div class='card'><div id='kits-%SCOPE%'></div></div>
+</details>
+</section>
+
+<section id='section-items-%SCOPE%'>
+<details class='section-details' open>
+<summary><h2>Items by character</h2></summary>
+<p class='card-desc'>For each character: how many players had it, how many of them bought each item at least once, the highest level each buyer reached on average, and how often the X window was opened with the item carried. Dominion adds the picks made in each break.</p>
+<div id='items-%SCOPE%'></div>
+</details>
+</section>
+
 <section id='section-map-%SCOPE%'>
 <details class='section-details' open>
 <summary><h2>Map</h2></summary>
@@ -529,6 +545,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
   var ROSTER = {};
   (R.roster || []).forEach(function (p) { ROSTER[p.actor] = p; });
   var D = R.dominionReport || null;
+  var K = R.kitReport || null;
   var who = 'all';
 
   function id(base, suffix) { return document.getElementById(base + '-' + suffix); }
@@ -866,7 +883,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 
   var SECTION_TITLES = {
     'result': 'Result', 'points': 'Points race', 'zones': 'Zones', 'fights': 'Fights', 'builds': 'Builds per round', 'sudden-death': 'Sudden death',
-    'header': 'Match', 'economy': 'Economy', 'territory': 'Territory', 'combat': 'Combat', 'map': 'Map', 'players': 'Players', 'markers': 'Markers', 'bugs': 'Bug reports',
+    'kits': 'Kits', 'items': 'Items by character', 'header': 'Match', 'economy': 'Economy', 'territory': 'Territory', 'combat': 'Combat', 'map': 'Map', 'players': 'Players', 'markers': 'Markers', 'bugs': 'Bug reports',
   };
 
   function arrangeSections(tab) {
@@ -1296,6 +1313,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
       { label: 'Damage dealt', value: function (r) { return r.damageDealt; } },
       { label: 'Damage taken', value: function (r) { return r.damageTaken; } },
     ];
+    if (K) columns.splice(2, 0, { label: 'Kit', value: function (r) { return kitOf(r.actor); }, text: function (r) { return kitOf(r.actor); } });
     if (R.dominion) {
       columns.push(
         { label: 'Time on a scoring zone', value: function (r) { var x = extraOf(scope, r.actor); return x ? x.scoringZoneSeconds : null; }, text: function (r) { var x = extraOf(scope, r.actor); return x ? len(x.scoringZoneSeconds) : ''; } },
@@ -1316,6 +1334,83 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
         { label: 'Healing', value: function (r) { return r.healing; } });
     }
     buildTable(id('table-players', suffix), columns, rowsFor('players', scope));
+  }
+
+  // ---------------------------------------------------------------- kits and items (the kit version)
+
+  function kitOf(actor) {
+    var p = ROSTER[actor];
+    return (p && p.kitName) ? p.kitName : '';
+  }
+  // Bots take no kit, so their rows sit apart ('No kit (bots)') and the Humans / Bots switch keeps or drops them.
+  function keepGroup(row) {
+    if (who === 'all') return true;
+    return who === 'bots' ? !!row.bots : !row.bots;
+  }
+  function perDeath(r) { return r.deaths > 0 ? r.kills / r.deaths : r.kills; }
+
+  function renderKits(scope, suffix) {
+    var host = id('kits', suffix);
+    var rows = K ? (K.performance || []).filter(function (r) { return r.scope === scope && keepGroup(r); }) : [];
+    if (!rows.length) { host.appendChild(el('div', { class: 'note' }, 'No kit was logged on this tab.')); return; }
+    buildTable(host, [
+      { label: 'Kit', value: function (r) { return r.name; }, text: function (r) { return r.name; } },
+      { label: 'Players', value: function (r) { return r.players; } },
+      { label: 'Kills', value: function (r) { return r.kills; } },
+      { label: 'Deaths', value: function (r) { return r.deaths; } },
+      { label: 'Assists', value: function (r) { return r.assists; } },
+      { label: 'Kills per death', value: function (r) { return perDeath(r); }, text: function (r) { return perDeath(r).toFixed(2); } },
+      { label: 'Damage dealt', value: function (r) { return r.damageDealt; } },
+      { label: 'Damage taken', value: function (r) { return r.damageTaken; } },
+      { label: 'Healing', value: function (r) { return r.healing; } },
+      { label: 'X window uses', value: function (r) { return r.windowUses; } },
+      { label: 'Win rate', value: function (r) { return r.winRate; }, text: function (r) { return (r.winRate === null || r.winRate === undefined) ? '' : pct(r.winRate); } },
+    ], rows);
+  }
+
+  function renderItems(scope, suffix) {
+    var host = id('items', suffix);
+    var groups = K ? (K.kits || []).filter(keepGroup) : [];
+    if (!groups.length) { host.appendChild(el('div', { class: 'note' }, 'No kit was logged in this match.')); return; }
+    groups.forEach(function (g) {
+      var card = el('div', { class: 'card' });
+      card.appendChild(el('h3', null, g.name + ': ' + g.players + (g.players === 1 ? ' player' : ' players')));
+      card.appendChild(el('div', { class: 'note' }, g.windowUses
+        ? 'The X window was opened ' + g.windowUses + (g.windowUses === 1 ? ' time' : ' times') + ' by ' + g.windowPlayers + ' of ' + g.players + '.'
+        : 'The X window was never opened.'));
+      (K.finalBuilds || []).filter(function (b) { return b.kit === g.kit && b.bots === g.bots; }).forEach(function (b) {
+        card.appendChild(el('div', b.rank === 1 ? null : { class: 'note' },
+          (b.rank === 1 ? 'Most common final build: ' : 'Then: ') + b.build + ' (' + b.players + ' of ' + b.kitPlayers + ')'));
+      });
+      var rows = (K.items || []).filter(function (r) { return r.kit === g.kit && r.bots === g.bots; });
+      if (!rows.length) { card.appendChild(el('div', { class: 'note' }, 'No item was bought or carried.')); host.appendChild(card); return; }
+      buildTable(card, [
+        { label: 'Page', value: function (r) { return r.pageOrder; }, text: function (r) { return r.page; } },
+        { label: 'Item', value: function (r) { return r.itemName; }, text: function (r) { return r.itemName; } },
+        { label: 'Bought by', value: function (r) { return r.boughtShare; }, text: function (r) { return r.buyers + ' of ' + r.players + ' (' + pct(r.boughtShare) + ')'; } },
+        { label: 'Average highest level', value: function (r) { return r.averageTopLevel; }, text: function (r) { return (r.averageTopLevel === null || r.averageTopLevel === undefined) ? '' : r.averageTopLevel.toFixed(1); } },
+        { label: 'Reached level 3', value: function (r) { return r.topLevelCounts[2]; } },
+        { label: 'X window uses', value: function (r) { return r.windowUses; } },
+        { label: 'Window users', value: function (r) { return r.windowPlayers; } },
+        { label: 'Effect fired', value: function (r) { return r.fired; } },
+      ], rows);
+      host.appendChild(card);
+    });
+
+    var picks = (K.breakPicks || []).filter(keepGroup);
+    uniqueSorted(picks.map(function (p) { return p.round; })).forEach(function (round) {
+      var card = el('div', { class: 'card' });
+      card.appendChild(el('h3', null, 'Picks in the break before round ' + round));
+      buildTable(card, [
+        { label: 'Kit', value: function (r) { return r.kitName; }, text: function (r) { return r.kitName; } },
+        { label: 'Page', value: function (r) { return r.pageOrder; }, text: function (r) { return r.page; } },
+        { label: 'Item', value: function (r) { return r.itemName; }, text: function (r) { return r.itemName; } },
+        { label: 'Picks', value: function (r) { return r.picks; } },
+        { label: 'Of them upgrades', value: function (r) { return r.upgrades; } },
+        { label: 'Players', value: function (r) { return r.buyers; } },
+      ], picks.filter(function (p) { return p.round === round; }));
+      host.appendChild(card);
+    });
   }
 
   // ---------------------------------------------------------------- markers and bug reports
@@ -1567,6 +1662,16 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
       if (!rows.length) return;
       var card = el('div', { class: 'card' });
       if (scope === 'whole-match') card.appendChild(el('h3', null, 'Round ' + n));
+      if (K) {
+        buildTable(card, [
+          { label: 'Player', value: function (r) { return nickOf(r.actor); }, node: function (r) { return nameNode(r.actor); } },
+          { label: 'Team', value: function (r) { return teamName(r.team); }, text: function (r) { return teamName(r.team); } },
+          { label: 'Kit', value: function (r) { return r.kitName || ''; }, text: function (r) { return r.kitName || 'none'; } },
+          { label: 'Items carried', value: function (r) { return r.items || ''; }, text: function (r) { return r.items || 'none'; } },
+        ], rows);
+        host.appendChild(card);
+        return;
+      }
       buildTable(card, [
         { label: 'Player', value: function (r) { return nickOf(r.actor); }, node: function (r) { return nameNode(r.actor); } },
         { label: 'Team', value: function (r) { return teamName(r.team); }, text: function (r) { return teamName(r.team); } },
@@ -1626,7 +1731,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 
   var RENDERERS = {
     'header': renderMatchHeader, 'economy': renderEconomy, 'territory': renderTerritory, 'combat': renderCombat, 'map': renderMap,
-    'players': renderPlayers, 'markers': renderMarkers, 'bugs': renderBugReports,
+    'players': renderPlayers, 'markers': renderMarkers, 'bugs': renderBugReports, 'kits': renderKits, 'items': renderItems,
     'result': renderResult, 'points': renderPoints, 'zones': renderZones, 'fights': renderFights, 'builds': renderBuilds, 'sudden-death': renderSuddenDeath,
   };
 

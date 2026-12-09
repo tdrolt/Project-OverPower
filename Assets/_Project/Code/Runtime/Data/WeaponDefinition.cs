@@ -163,12 +163,6 @@ namespace Overpower.Data
         [SerializeField] private float movingBloomPerSecond = 3f;
         public float MovingBloomPerSecond => movingBloomPerSecond;
 
-        [Tooltip("How big this gun's aiming hexagon is drawn for its spread: 1 = the normal size (the UI Theme's Crosshair Units " +
-                 "Per Degree); 0.25 = a quarter as far out for the same spread. Lower it for a very wide gun (a flamethrower, a " +
-                 "shotgun) whose hexagon would otherwise fill the screen. Only the drawing changes: the shots stray exactly as before.")]
-        [SerializeField, Min(0f)] private float aimHexScale = 1f;
-        public float AimHexScale => aimHexScale;
-
         [Header("Overheat")]
         [Tooltip("Heat added per trigger pull - NOT per projectile. A shot that fires five " +
                  "projectiles still adds this amount once. Divide Overheat Max on the Gameplay " +
@@ -339,6 +333,12 @@ namespace Overpower.Data
         [SerializeField] private float guidedMaxBonus = 0f;
         public float GuidedMaxBonus => guidedMaxBonus;
 
+        [Tooltip("How much harder (damage only) the rocket hits at the end of its flight, as a fraction, when it should grow differently from " +
+                 "its speed and blast: 1.35 = +135%, so a rocket that travelled far hits much harder than one fired point-blank. It grows " +
+                 "with the bonus above (a turn's points count the same share). -1 = the same as the bonus above.")]
+        [SerializeField] private float guidedMaxDamageBonus = -1f;
+        public float GuidedMaxDamageBonus => guidedMaxDamageBonus;
+
         [Min(0f), Tooltip("The bonus the turn adds at once, as a fraction (0.2 = 20 points), never past the bonus above. After the turn the " +
                  "rocket flies to the cursor (at most a whole Max Range more) and goes off there, still growing as it flies.")]
         [SerializeField] private float guidedRedirectBonus = 0f;
@@ -348,6 +348,11 @@ namespace Overpower.Data
                  "thin circle this wide round him shows the reach while a rocket of his flies. 0 = any distance.")]
         [SerializeField] private float guidedRedirectRange = 0f;
         public float GuidedRedirectRange => guidedRedirectRange;
+
+        [Min(0f), Tooltip("Once the rocket is further from him than the turning reach above, it flies at most this many metres more and then " +
+                 "goes off, turned or not: it cannot be sent across the map. 0 = it flies its whole range.")]
+        [SerializeField] private float guidedBeyondReachMetres = 0f;
+        public float GuidedBeyondReachMetres => guidedBeyondReachMetres;
 
         [Tooltip("Heard at the rocket the moment it turns toward the cursor, by everyone near.")]
         [SerializeField] private AudioClip redirectSfx;

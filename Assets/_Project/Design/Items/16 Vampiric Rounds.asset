@@ -26,6 +26,6 @@ MonoBehaviour:
   description: Your weapon hits heal you for part of the damage they deal. Deep Wounds
     on you cuts it like any other healing.
   levelLines:
-  - weapon hits heal you 8% of their damage
-  - weapon hits heal you 12% of their damage
-  - weapon hits heal you 12% of their damage in the window; 2% outside it
+  - 'weapon hits heal you 8% of their damage'
+  - 'weapon hits heal you 12% of their damage'
+  - 'weapon hits heal you 12% of their damage in the window; 4% outside it'

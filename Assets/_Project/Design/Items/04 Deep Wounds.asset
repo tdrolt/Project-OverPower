@@ -26,6 +26,6 @@ MonoBehaviour:
   description: 'Enemies you damage heal much less for a few seconds: packs, zones
     and healers all do less.'
   levelLines:
-  - enemies you hurt heal 50% less for 3 s
-  - enemies you hurt heal 65% less for 3 s
-  - enemies you hurt heal 65% less for 3 s in the window; 12.5% less outside it
+  - 'enemies you hurt heal 50% less for 3 s'
+  - 'enemies you hurt heal 65% less for 3 s'
+  - 'enemies you hurt heal 65% less for 3 s in the window; 25% less outside it'

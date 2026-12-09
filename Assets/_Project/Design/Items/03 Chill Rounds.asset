@@ -26,6 +26,6 @@ MonoBehaviour:
   description: Every weapon hit chills the enemy a little; it adds to their other
     slows.
   levelLines:
-  - every weapon hit slows 10% for 1 s
-  - every weapon hit slows 15% for 1 s
-  - every weapon hit slows 15% for 1 s in the window; 2.5% outside it
+  - 'every weapon hit slows 10% for 1 s'
+  - 'every weapon hit slows 15% for 1 s'
+  - 'every weapon hit slows 15% for 1 s in the window; 5% outside it'

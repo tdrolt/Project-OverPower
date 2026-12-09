@@ -62,6 +62,12 @@ namespace Overpower.Data
         [SerializeField] private string ultimateLine = "";
         public string UltimateLine => ultimateLine;
 
+        [Header("Heat")]
+        [Tooltip("Cooling: how much heat this kit loses each second once the short wait after a shot is over. Lower = it overheats sooner " +
+                 "when it keeps firing (a weakness for kits that would otherwise shoot forever). -1 = Gameplay Config's Overheat Decay Per Second.")]
+        [SerializeField] private float cooling = -1f;
+        public float Cooling => cooling;
+
         [Header("Availability")]
         [Tooltip("On: players can pick this kit. Off: it shows on the kit screen marked as coming and cannot be picked. " +
                  "Switch it on once every one of the four pieces above is the kit's real ability, not a stand-in.")]

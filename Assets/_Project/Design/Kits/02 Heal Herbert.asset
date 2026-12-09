@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Sprint: run faster at a heat cost'
   ultimate: {fileID: 11400000, guid: b29e4ff381e327c45997b558263bb6b1, type: 2}
   ultimateLine: 'Heal Zone: heals your team inside it'
+  cooling: -1
   playable: 1

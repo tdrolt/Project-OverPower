@@ -22,6 +22,7 @@ namespace Overpower.UI
         private bool roundDrawn, clockDrawn;
         private int drawnRoundNumber, drawnMaxRounds, drawnClockSeconds;
         private bool shownSudden, shownOvertime;
+        private DominionHudText.ClockWarning shownWarning;
 
         /// <summary>The words the round label and the clock slot show now. Recorders and wiring tests read them.</summary>
         public string RoundText => roundLabel != null ? roundLabel.text : "";
@@ -58,14 +59,20 @@ namespace Overpower.UI
             }
 
             // In sudden death the clock slot says SUDDEN DEATH whatever the seconds are, so only the mode matters there.
-            if (!clockDrawn || suddenDeath != shownSudden || (!suddenDeath && clockSeconds != drawnClockSeconds))
+            DominionHudText.ClockWarning warning = DominionHudText.Warning(clockSeconds, theme.dominionClockWarnSeconds, theme.dominionClockPulseSeconds,
+                                                                           suddenDeath, overtime);
+            if (!clockDrawn || suddenDeath != shownSudden || warning != shownWarning || (!suddenDeath && clockSeconds != drawnClockSeconds))
             {
                 clockLabel.text = suddenDeath ? theme.dominionBarSuddenText : DominionHudText.Clock(clockSeconds);
                 clockLabel.fontSize = suddenDeath ? theme.dominionBarSuddenSize : ClockSize();
-                clockLabel.color = suddenDeath ? theme.suddenDeathColor : theme.lobbyOffWhiteColor;
+                clockLabel.color = suddenDeath || warning == DominionHudText.ClockWarning.Pulse ? theme.suddenDeathColor
+                    : warning == DominionHudText.ClockWarning.Warn ? theme.dominionGoldColor : theme.lobbyOffWhiteColor;
                 clockDrawn = true; drawnClockSeconds = clockSeconds;
                 shownSudden = suddenDeath;
+                shownWarning = warning;
             }
+            float clockScale = warning == DominionHudText.ClockWarning.Pulse ? DominionHudText.ClockPulseScale(Time.unscaledTime, theme.dominionClockPulseScale) : 1f;
+            clockLabel.rectTransform.localScale = new Vector3(clockScale, clockScale, 1f);
 
             if (flashLabel.gameObject.activeSelf)
             {

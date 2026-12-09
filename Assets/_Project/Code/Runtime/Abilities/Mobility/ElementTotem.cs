@@ -47,6 +47,8 @@ namespace Overpower.Abilities
         private static readonly Dictionary<int, ElementTotem> Live = new Dictionary<int, ElementTotem>();
 
         private readonly HashSet<IDamageable> seen = new HashSet<IDamageable>();
+        /// <summary>Ice: the charges this totem has given each ally so far, by actor.</summary>
+        private readonly Dictionary<int, int> chargesGiven = new Dictionary<int, int>();
 
         private TotemAura aura;
         private int abilityId;
@@ -177,7 +179,11 @@ namespace Overpower.Abilities
                 case TotemElement.Ice:
                     if (ally)
                     {
-                        float seconds = TotemAuraRule.BarrierSeconds(SecondsLeft, aura.IcePulseSeconds, aura.IceSeconds, aura.IceAfterSeconds);
+                        chargesGiven.TryGetValue(target.ActorNumber, out int given);
+                        if (!TotemAuraRule.GivesCharge(given, aura.IceCharges))
+                            break;
+                        chargesGiven[target.ActorNumber] = given + 1;
+                        float seconds = TotemAuraRule.ChargeSeconds(given + 1, aura.IceCharges, SecondsLeft, aura.IcePulseSeconds, aura.IceSeconds, aura.IceAfterSeconds);
                         receiver?.ApplyStatus(PlacedEffects.TotemBarrier(seconds, aura.IceShare, aura.IceCharges, abilityId, placedMs), ownerActor);
                     }
                     break;

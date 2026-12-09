@@ -26,6 +26,6 @@ MonoBehaviour:
   description: Extra health for the window. Damage takes it first; what is left goes
     when the window ends, and that never kills you.
   levelLines:
-  - +25 health
-  - +40 health
-  - +40 health in the window; +6.25 health outside it
+  - '+25 health'
+  - '+40 health'
+  - '+40 health in the window; +12.5 health outside it'

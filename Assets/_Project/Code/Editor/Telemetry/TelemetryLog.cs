@@ -124,6 +124,8 @@ namespace Overpower.EditorTools.Telemetry
             TelemetryKeys.Console, TelemetryKeys.Bug, TelemetryKeys.Chat,
             // ModeReportBuilder reads these.
             TelemetryKeys.Points, TelemetryKeys.Shield, TelemetryKeys.Shrink, TelemetryKeys.Scan,
+            // KitReportBuilder reads these (the kit version's X window and item effects).
+            TelemetryKeys.OverPowerKey, TelemetryKeys.ItemEffect,
         };
 
         public static TelemetryLog Load(string folder)

@@ -30,6 +30,9 @@ namespace Overpower.Combat
         /// <summary>Only bullets pass a pair: a weapon's round that does not explode. Rockets, the hook and every ability shot stop or fly on.</summary>
         public static bool RoundPasses(bool isWeaponShot, bool explodes) => isWeaponShot && !explodes;
 
+        /// <summary>Only the pads' owner's own rounds come out with one more bounce; everyone else's just pass through.</summary>
+        public static bool GainsBounce(int shooterActor, int padOwnerActor) => padOwnerActor >= 0 && shooterActor == padOwnerActor;
+
         /// <summary>
         /// How far along this step (metres from its start) the round reaches its nearest approach to a pad's centre while inside the pad's
         /// circle; -1 when it does not this step. A round is "through" a pad at the middle of its chord, so every frame rate cuts at the same

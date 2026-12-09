@@ -271,7 +271,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9c075b8b63a595940abf544dcde2a126, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  splashDamage: 20
+  splashDamage: 12.5
   splashRadius: 1.05
   falloff:
     serializedVersion: 2
@@ -300,7 +300,7 @@ MonoBehaviour:
   splashMask:
     serializedVersion: 2
     m_Bits: 1
-  hurtsShooter: 1
+  hurtsShooter: 0
   occlusionNudge: 0.1
 --- !u!114 &2277823162470797913
 MonoBehaviour:

@@ -33,7 +33,8 @@ MonoBehaviour:
   maxCarried: 3
   lightPrices: bc020000840300004c040000
   heavyPrices: 840300004c04000078050000
-  permanentShare: 0.25
+  permanentShare: 0.5
+  kitArmor: {fileID: 11400000, guid: 8c6b60d4eb134856a19d6d951dff5fe3, type: 2}
   firstPicks: 1
   picksPerBreak: 2
   windowSeconds: 10

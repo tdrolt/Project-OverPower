@@ -156,5 +156,13 @@ namespace Overpower.Tests
             Assert.IsTrue(FullAutoRule.Running(5.9f, 6f));
             Assert.IsFalse(FullAutoRule.Running(6f, 6f));
         }
+
+        [Test]
+        public void OnlyTheOwnersOwnRoundsGetABounceFromThePortals()
+        {
+            Assert.IsTrue(PortalPadRules.GainsBounce(4, 4));
+            Assert.IsFalse(PortalPadRules.GainsBounce(5, 4), "another player's round just passes through");
+            Assert.IsFalse(PortalPadRules.GainsBounce(4, -1), "pads with no known owner give nothing");
+        }
     }
 }

@@ -26,6 +26,6 @@ MonoBehaviour:
   description: A kill or an assist cuts the cooldowns of your right-click and Shift
     abilities (not the ultimate).
   levelLines:
-  - a takedown cuts running cooldowns 25%
-  - a takedown cuts running cooldowns 35%
-  - a takedown cuts running cooldowns 35% in the window; 6.25% outside it
+  - 'a takedown cuts running cooldowns 25%'
+  - 'a takedown cuts running cooldowns 35%'
+  - 'a takedown cuts running cooldowns 35% in the window; 12.5% outside it'

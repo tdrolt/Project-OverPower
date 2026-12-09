@@ -100,9 +100,10 @@ namespace Overpower.Data
         public float MatchStartCountdownSeconds => matchStartCountdownSeconds;
 
         [Header("Kits")]
-        [Tooltip("The kit version's kits and pick timing. Set = the kit version: players pick a kit in the warm-up, the host's start " +
-                 "runs the kit catalogue's Pick seconds instead of the countdown above, and the shop sells armour only. Empty = the old " +
-                 "free-buy shop with the countdown above.")]
+        [Tooltip("THE SWITCH BETWEEN THE TWO GAMES. Leave this empty for the old game: free-buy shop for guns and abilities, the countdown " +
+                 "above, no kits, no items. Set it (Design/Kits/KitCatalogue) for the kit version: players pick a kit in the warm-up, the " +
+                 "host's start runs the kit catalogue's Pick seconds instead of the countdown above, and the shop sells items and shield " +
+                 "upgrades instead of guns and abilities.")]
         [SerializeField] private KitCatalogue kits;
         public KitCatalogue Kits => kits;
 

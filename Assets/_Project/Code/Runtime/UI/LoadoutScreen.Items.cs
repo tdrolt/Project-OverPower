@@ -10,8 +10,8 @@ using Overpower.Match;
 namespace Overpower.UI
 {
     /// <summary>
-    /// The kit version's items page (card C2): the three carried slots, then three page tabs (damage, tankiness, mobility, each in its colour)
-    /// and one card per item of the page shown, with its level and next price in the shop's card style; the tankiness page ends with the two
+    /// The kit version's items page (card C2): the three carried slots, then three page tabs (damage, durability, mobility, each in its colour)
+    /// and one card per item of the page shown, with its level and next price in the shop's card style; the durability page ends with the two
     /// armour upgrades as cards of the same style with Reset Armor (the kit version has no separate armour page).
     /// An item click buys the next level through the usual gate (gold, territory, out of combat in Conquest; a pick left in Dominion);
     /// PlayerItems applies it and tells everyone. An armour click is the armour page's own purchase (gold in Conquest; free within the round's
@@ -33,7 +33,7 @@ namespace Overpower.UI
         private readonly Dictionary<ItemCategory, Button> itemPageTabs = new Dictionary<ItemCategory, Button>();
         private readonly List<GameObject> itemsArmourParts = new List<GameObject>();
 
-        /// <summary>The item page on screen (damage, tankiness or mobility).</summary>
+        /// <summary>The item page on screen (damage, durability or mobility).</summary>
         public ItemCategory CurrentItemPage => shownItemPage;
 
         private sealed class ItemCardUi
@@ -192,7 +192,7 @@ namespace Overpower.UI
         }
 
         private string ItemPageTabText(ItemCategory page) =>
-            page == ItemCategory.Tankiness ? theme.loadoutItemTabTankinessText
+            page == ItemCategory.Durability ? theme.loadoutItemTabDurabilityText
             : page == ItemCategory.Mobility ? theme.loadoutItemTabMobilityText
             : theme.loadoutItemTabDamageText;
 
@@ -278,7 +278,7 @@ namespace Overpower.UI
             return new ItemCardUi { outer = outer, inner = inner, icon = icon, label = label, stepRings = rings, stepFills = fills };
         }
 
-        /// <summary>Shows one item page: its cards (and the armour on the tankiness page), its tab lit in its colour; remembered for the next open.
+        /// <summary>Shows one item page: its cards (and the armour on the durability page), its tab lit in its colour; remembered for the next open.
         /// The carried row and every price stay as they are: the carry does not depend on the page.</summary>
         public void ShowItemPage(ItemCategory page)
         {
@@ -438,8 +438,8 @@ namespace Overpower.UI
             bool refused = canUpgrade && block != PurchaseBlock.None;
             string levelLine = string.Format(CultureInfo.InvariantCulture, theme.loadoutItemLevelFormat, level, topLevel);
             string status = canUpgrade ? ctx.PriceLine(price, block) : ArmorRowFull(bought, cap, limit);
-            ui.label.text = $"{Coloured(title, ShopItemLook.CardTitle(ItemCategory.Tankiness, refused, theme))}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {status}</size>";
-            ui.outer.color = ShopItemLook.CardRim(ItemCategory.Tankiness, level > 0, theme);
+            ui.label.text = $"{Coloured(title, ShopItemLook.CardTitle(ItemCategory.Durability, refused, theme))}\n<size={theme.loadoutPriceLineSizePercent}%>{levelLine} · {status}</size>";
+            ui.outer.color = ShopItemLook.CardRim(ItemCategory.Durability, level > 0, theme);
             ui.inner.color = refused ? theme.loadoutShopBlockedColor : theme.loadoutSelectableColor;
             ui.label.color = refused ? theme.mutedTextColor : theme.textColor;
             ui.icon.color = ShopItemLook.IconTint(refused, theme);

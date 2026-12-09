@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>The items shop in three pages (damage, tankiness, mobility): which cards and whether the armour show on a page, the page the
+    /// <summary>The items shop in three pages (damage, durability, mobility): which cards and whether the armour show on a page, the page the
     /// shop reopens on, and each page's colour on its tab, card rims and names. Structure of the real catalogue only, never its numbers.</summary>
     public class ItemPageTests
     {
@@ -39,7 +39,7 @@ namespace Overpower.Tests
             var theme = ScriptableObject.CreateInstance<UiTheme>();
             made.Add(theme);
             theme.loadoutItemDamageColor = new Color(0.9f, 0.3f, 0.3f, 1f);
-            theme.loadoutItemTankinessColor = new Color(0.4f, 0.8f, 0.25f, 1f);
+            theme.loadoutItemDurabilityColor = new Color(0.4f, 0.8f, 0.25f, 1f);
             theme.loadoutItemMobilityColor = new Color(0.3f, 0.65f, 1f, 1f);
             theme.loadoutItemRimIdleAlpha = 0.4f;
             theme.loadoutItemTabActiveMix = 0.5f;
@@ -52,20 +52,20 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void ThePagesAreDamageTankinessMobilityInThatOrder()
+        public void ThePagesAreDamageDurabilityMobilityInThatOrder()
         {
-            CollectionAssert.AreEqual(new[] { ItemCategory.Damage, ItemCategory.Tankiness, ItemCategory.Mobility }, ItemPages.Order);
+            CollectionAssert.AreEqual(new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Mobility }, ItemPages.Order);
         }
 
         [Test]
         public void APageShowsOnlyItsOwnItems()
         {
             ItemDefinition breaker = Item(ItemEffect.ArmourBreaker, ItemCategory.Damage);
-            ItemDefinition plating = Item(ItemEffect.Plating, ItemCategory.Tankiness);
+            ItemDefinition plating = Item(ItemEffect.Plating, ItemCategory.Durability);
             ItemDefinition trackstar = Item(ItemEffect.Runner, ItemCategory.Mobility);
             Assert.IsTrue(ItemPages.OnPage(breaker, ItemCategory.Damage));
-            Assert.IsFalse(ItemPages.OnPage(breaker, ItemCategory.Tankiness));
-            Assert.IsTrue(ItemPages.OnPage(plating, ItemCategory.Tankiness));
+            Assert.IsFalse(ItemPages.OnPage(breaker, ItemCategory.Durability));
+            Assert.IsTrue(ItemPages.OnPage(plating, ItemCategory.Durability));
             Assert.IsTrue(ItemPages.OnPage(trackstar, ItemCategory.Mobility));
             Assert.IsFalse(ItemPages.OnPage(trackstar, ItemCategory.Damage));
             Assert.IsFalse(ItemPages.OnPage(null, ItemCategory.Damage));
@@ -75,9 +75,9 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheArmourUpgradesAreOnTheTankinessPageOnly()
+        public void TheArmourUpgradesAreOnTheDurabilityPageOnly()
         {
-            Assert.IsTrue(ItemPages.ShowsArmour(ItemCategory.Tankiness));
+            Assert.IsTrue(ItemPages.ShowsArmour(ItemCategory.Durability));
             Assert.IsFalse(ItemPages.ShowsArmour(ItemCategory.Damage));
             Assert.IsFalse(ItemPages.ShowsArmour(ItemCategory.Mobility));
         }
@@ -98,7 +98,7 @@ namespace Overpower.Tests
         {
             UiTheme theme = Theme();
             Assert.AreEqual(theme.loadoutItemDamageColor, ShopItemLook.CategoryColour(ItemCategory.Damage, theme));
-            Assert.AreEqual(theme.loadoutItemTankinessColor, ShopItemLook.CategoryColour(ItemCategory.Tankiness, theme));
+            Assert.AreEqual(theme.loadoutItemDurabilityColor, ShopItemLook.CategoryColour(ItemCategory.Durability, theme));
             Assert.AreEqual(theme.loadoutItemMobilityColor, ShopItemLook.CategoryColour(ItemCategory.Mobility, theme));
         }
 
@@ -126,11 +126,11 @@ namespace Overpower.Tests
         public void TheLitTabIsFilledWithItsColourAndTheOthersNameItInTheirText()
         {
             UiTheme theme = Theme();
-            Color lit = ShopItemLook.TabFill(ItemCategory.Tankiness, true, theme);
-            Assert.AreEqual(Color.Lerp(theme.loadoutTabInactiveColor, theme.loadoutItemTankinessColor, 0.5f), lit);
-            Assert.AreEqual(theme.loadoutTabInactiveColor, ShopItemLook.TabFill(ItemCategory.Tankiness, false, theme));
-            Assert.AreEqual(theme.textColor, ShopItemLook.TabText(ItemCategory.Tankiness, true, theme));
-            Assert.AreEqual(theme.loadoutItemTankinessColor, ShopItemLook.TabText(ItemCategory.Tankiness, false, theme));
+            Color lit = ShopItemLook.TabFill(ItemCategory.Durability, true, theme);
+            Assert.AreEqual(Color.Lerp(theme.loadoutTabInactiveColor, theme.loadoutItemDurabilityColor, 0.5f), lit);
+            Assert.AreEqual(theme.loadoutTabInactiveColor, ShopItemLook.TabFill(ItemCategory.Durability, false, theme));
+            Assert.AreEqual(theme.textColor, ShopItemLook.TabText(ItemCategory.Durability, true, theme));
+            Assert.AreEqual(theme.loadoutItemDurabilityColor, ShopItemLook.TabText(ItemCategory.Durability, false, theme));
         }
 
         // ---- the real catalogue ------------------------------------------------------------------------------

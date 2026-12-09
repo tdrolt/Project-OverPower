@@ -25,6 +25,6 @@ MonoBehaviour:
   everyHits: 3
   description: A kill or an assist puts armour back on you at once.
   levelLines:
-  - a takedown restores 50% of your armour
-  - a takedown restores 75% of your armour
-  - a takedown restores 75% of your armour in the window; 12.5% outside it
+  - 'a takedown restores 50% of your armour'
+  - 'a takedown restores 75% of your armour'
+  - 'a takedown restores 75% of your armour in the window; 25% outside it'

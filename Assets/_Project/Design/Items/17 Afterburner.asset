@@ -23,9 +23,8 @@ MonoBehaviour:
   - 0.3
   seconds: 2
   everyHits: 3
-  description: Using your Shift ability gives you a burst of move speed for a moment;
-    it adds to your other speed.
+  description: 'Using your Shift ability makes your weapon fire faster for a moment.'
   levelLines:
-  - +20% move speed for 2 s after Shift
-  - +30% move speed for 2 s after Shift
-  - +30% move speed for 2 s after Shift in the window; +5% outside it
+  - '+20% fire rate for 2 s after Shift'
+  - '+30% fire rate for 2 s after Shift'
+  - '+30% fire rate for 2 s after Shift in the window; +10% outside it'

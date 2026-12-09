@@ -247,13 +247,13 @@ MonoBehaviour:
   loadoutItemCardWidth: 312
   loadoutItemCardHeight: 96
   loadoutItemDamageColor: {r: 0.94, g: 0.33, b: 0.35, a: 1}
-  loadoutItemTankinessColor: {r: 0.39, g: 0.8, b: 0.25, a: 1}
+  loadoutItemDurabilityColor: {r: 0.39, g: 0.8, b: 0.25, a: 1}
   loadoutItemMobilityColor: {r: 0.31, g: 0.66, b: 1, a: 1}
   loadoutItemRimIdleAlpha: 0.25
   loadoutItemTitleBlockedMix: 0.5
   loadoutItemTabActiveMix: 0.55
   loadoutItemTabDamageText: Damage
-  loadoutItemTabTankinessText: Tankiness
+  loadoutItemTabDurabilityText: Durability
   loadoutItemTabMobilityText: Mobility
   overPowerKeySlotScale: 0.7
   overPowerKeyOnText: ON
@@ -424,6 +424,7 @@ MonoBehaviour:
   crosshairRestRadius: 20
   crosshairUnitsPerDegree: 5
   crosshairMaxRadius: 120
+  crosshairMaxGrowth: 24
   crosshairRadiusSmoothSeconds: 0.05
   crosshairSpinIdleDegreesPerSecond: 30
   crosshairSpinDegreesPerShot: 45
@@ -494,6 +495,9 @@ MonoBehaviour:
   dominionBarClockWidth: 190
   dominionBar3ClockWidth: 200
   dominionBarEdgeThickness: 6
+  dominionClockWarnSeconds: 30
+  dominionClockPulseSeconds: 15
+  dominionClockPulseScale: 1.15
   dominionClockSize: 36
   dominionClock3Size: 34
   dominionRoundLabelSize: 18

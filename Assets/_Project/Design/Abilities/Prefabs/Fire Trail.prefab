@@ -52,7 +52,7 @@ MonoBehaviour:
   damagePerSecond: 6
   pieceRadius: 0.9
   pieceSpacing: 1.2
-  spreadAfterSeconds: 1.5
+  spreadAfterSeconds: 1
   spreadShare: 1
   stackEverySeconds: 1
   tickSeconds: 0.25

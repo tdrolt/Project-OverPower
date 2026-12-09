@@ -187,6 +187,9 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
             props[LoadoutProperties.KeyFor(slot)] = EquippedAbilityId(slot);
         }
         appliedKitId = kit != null ? kit.Id : KitRules.NoKit;
+        PlayerOverheat overheat = GetComponent<PlayerOverheat>();
+        if (overheat != null)
+            overheat.SetCooling(kit != null ? kit.Cooling : -1f);
     }
 
     /// <summary>The room's kit claims changed (or the body just spawned): equip the kit this player now holds (a pick, a swap in the

@@ -313,6 +313,7 @@ namespace Overpower.UI
                 Debug.LogError($"[LoadoutScreen] {name}: WeaponCatalogue is not assigned - the weapon tree will be empty.");
             if (abilities == null)
                 Debug.LogError($"[LoadoutScreen] {name}: Ability Catalogue is not assigned - the ability columns will be empty.");
+            armorConfig = ItemCatalogue.ArmorFor(gameplayConfig != null ? gameplayConfig.Items : null, armorConfig);
             if (armorConfig == null)
                 Debug.LogError($"[LoadoutScreen] {name}: ArmorConfig is not assigned - armor upgrades will always be refused.");
             if (goldWallet == null)

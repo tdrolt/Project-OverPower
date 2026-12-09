@@ -26,6 +26,6 @@ MonoBehaviour:
   description: 'Your hits tear through armour: every point of damage that lands on
     an enemy''s armour counts for more.'
   levelLines:
-  - +30% damage to armour
-  - +45% damage to armour
-  - +45% damage to armour in the window; +7.5% outside it
+  - '+30% damage to armour'
+  - '+45% damage to armour'
+  - '+45% damage to armour in the window; +15% outside it'

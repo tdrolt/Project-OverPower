@@ -46,7 +46,7 @@ namespace Overpower.Combat
     {
         private readonly float max;
         private readonly float decayDelay;
-        private readonly float decayPerSecond;
+        private float decayPerSecond;
         private readonly float lockoutDecayPerSecond;
         private readonly float warningThreshold;
         private readonly float ventDelay;
@@ -222,6 +222,12 @@ namespace Overpower.Combat
             float t = Mathf.Clamp01(randomSource());
             return Mathf.Lerp(lo, hi, t);
         }
+
+        /// <summary>Cooling: the heat lost each second once the short wait after a shot is over (not while locked out).</summary>
+        public float Cooling => decayPerSecond;
+
+        /// <summary>A kit's own Cooling; the lockout's drain is not changed.</summary>
+        public void SetCooling(float perSecond) => decayPerSecond = Mathf.Max(0f, perSecond);
 
         /// <summary>Spend heat: a shot, or a second of sprinting.</summary>
         public void Add(float amount)

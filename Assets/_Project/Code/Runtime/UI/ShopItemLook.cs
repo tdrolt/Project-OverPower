@@ -20,9 +20,9 @@ namespace Overpower.UI
         /// <summary>Tint on an item's picture: as drawn while it can be picked, darkened while it cannot.</summary>
         public static Color IconTint(bool unavailable, UiTheme theme) => unavailable ? theme.loadoutIconUnavailableTint : Color.white;
 
-        /// <summary>An item page's colour: damage, tankiness or mobility.</summary>
+        /// <summary>An item page's colour: damage, durability or mobility.</summary>
         public static Color CategoryColour(Overpower.Combat.ItemCategory category, UiTheme theme) =>
-            category == Overpower.Combat.ItemCategory.Tankiness ? theme.loadoutItemTankinessColor
+            category == Overpower.Combat.ItemCategory.Durability ? theme.loadoutItemDurabilityColor
             : category == Overpower.Combat.ItemCategory.Mobility ? theme.loadoutItemMobilityColor
             : theme.loadoutItemDamageColor;
 

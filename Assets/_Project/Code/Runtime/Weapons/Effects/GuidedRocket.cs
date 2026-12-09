@@ -2,6 +2,7 @@ using Overpower.Abilities;
 using Overpower.Arena;
 using Overpower.Combat;
 using Overpower.UI;
+using Photon.Pun;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -34,6 +35,8 @@ namespace Overpower.Weapons
         private float launchSpeed;
         private float flownBeforeTurn;
         private bool expired;
+        private bool leftReach;
+        private Transform shooter;
 
         private ParticleSystem flame;
         private TrailRenderer trail;
@@ -61,6 +64,9 @@ namespace Overpower.Weapons
             flownBeforeTurn = 0f;
             Redirected = false;
             expired = false;
+            leftReach = false;
+            PhotonView shooterView = PlayerLookup.GetPhotonViewFor(shot.ShooterActorNumber);
+            shooter = shooterView != null ? shooterView.transform : null;
             look = theme != null ? theme.arenaLook : null;
             trail = GetComponentInChildren<TrailRenderer>(true);
             trailWidth = trail != null ? trail.widthMultiplier : 1f;
@@ -68,7 +74,28 @@ namespace Overpower.Weapons
             ApplyBonus();
         }
 
-        private void Update() => ApplyBonus();
+        private void Update()
+        {
+            CapOutsideReach();
+            ApplyBonus();
+        }
+
+        /// <summary>The moment the rocket leaves his turning reach, its flight is cut to the metres it may still fly out there. Each client
+        /// measures from his body as it sees it.</summary>
+        private void CapOutsideReach()
+        {
+            if (leftReach || expired || motor == null || context == null || context.Weapon == null || shooter == null)
+                return;
+            float reach = context.Weapon.GuidedRedirectRange;
+            if (GuidedRocketRule.InRedirectReach(transform.position, shooter.position, reach))
+                return;
+            leftReach = true;
+            float left = GuidedRocketRule.MetresLeftOutsideReach(motor.Range.MaxRange - motor.Range.Travelled, reach, context.Weapon.GuidedBeyondReachMetres);
+            if (left < 0f)
+                return;
+            flownBeforeTurn += motor.Range.Travelled;
+            motor.RestartRange(left);
+        }
 
         private void ApplyBonus()
         {
@@ -78,7 +105,7 @@ namespace Overpower.Weapons
             float flown = flownBeforeTurn + motor.Range.Travelled;
             Bonus = GuidedRocketRule.Bonus(flown, context.MaxRange, context.Weapon.GuidedMaxBonus, Redirected, context.Weapon.GuidedRedirectBonus);
             float scale = GuidedRocketRule.Scale(Bonus);
-            context.SetDamageMultiplier(scale);
+            context.SetDamageMultiplier(GuidedRocketRule.DamageScale(Bonus, context.Weapon.GuidedMaxBonus, context.Weapon.GuidedMaxDamageBonus));
             motor.SetSpeed(launchSpeed * scale);
             if (blast != null)
                 blast.SetRadiusMultiplier(scale);

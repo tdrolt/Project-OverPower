@@ -15,7 +15,7 @@ MonoBehaviour:
   effect: 6
   displayName: Coolant
   band: 0
-  category: 2
+  category: 0
   icon: {fileID: 21300000, guid: f3f466b9292d4b8bbf5e0646e6117c50, type: 3}
   levelValues:
   - 0.3
@@ -26,6 +26,6 @@ MonoBehaviour:
   description: Your heat builds up slower, so you shoot and cast longer before locking
     out.
   levelLines:
-  - heat builds 30% slower
-  - heat builds 45% slower
-  - heat builds 45% slower in the window; 7.5% slower outside it
+  - 'heat builds 30% slower'
+  - 'heat builds 45% slower'
+  - 'heat builds 45% slower in the window; 15% slower outside it'

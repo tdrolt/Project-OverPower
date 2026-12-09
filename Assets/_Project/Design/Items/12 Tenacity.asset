@@ -25,7 +25,6 @@ MonoBehaviour:
   everyHits: 3
   description: Stuns, holds, grounding and slows on you wear off sooner.
   levelLines:
-  - stuns, holds, grounding, slows 30% shorter
-  - stuns, holds, grounding, slows 40% shorter
-  - stuns, holds, grounding, slows 40% shorter in the window; 7.5% shorter outside
-    it
+  - 'stuns, holds, grounding, slows 30% shorter'
+  - 'stuns, holds, grounding, slows 40% shorter'
+  - 'stuns, holds, grounding, slows 40% shorter in the window; 15% shorter outside it'

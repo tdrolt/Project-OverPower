@@ -36,8 +36,6 @@ public class PlayerItems : MonoBehaviourPun
     private readonly ItemLoadout carry = new ItemLoadout();
     private int decodedCode = int.MinValue;
     private OverPowerKeyState key;
-    private float cleanVentLeft;
-    private float cleanVentBonus;
     private float afterburnerLeft;
     private float afterburnerBonus;
     private bool listensForHits;
@@ -47,6 +45,8 @@ public class PlayerItems : MonoBehaviourPun
 
     // Victim side: the hits this player takes.
     private readonly HitStreakCounter strikes = new HitStreakCounter();
+    /// <summary>Third Strike marks on this player, by the actor who marked them: (extra damage share, Time.time it ends).</summary>
+    private readonly Dictionary<int, (float share, float until)> strikeMarks = new Dictionary<int, (float, float)>();
     private readonly DelayedDamageLedger delayed = new DelayedDamageLedger();
     private readonly List<DelayedDue> due = new List<DelayedDue>();
 
@@ -202,7 +202,6 @@ public class PlayerItems : MonoBehaviourPun
             EndWindow("time");
         TickEndWarning(catalogue);
 
-        cleanVentLeft = Mathf.Max(0f, cleanVentLeft - Time.deltaTime);
         afterburnerLeft = Mathf.Max(0f, afterburnerLeft - Time.deltaTime);
         PushEffects();
         TickDelayed();
@@ -283,10 +282,10 @@ public class PlayerItems : MonoBehaviourPun
         bool wasOpen = key.EndWindow();
         if (Catalogue != null && Catalogue.ReadyAtRoundStart)
             key.MakeReady();
-        cleanVentLeft = 0f;
         afterburnerLeft = 0f;
         delayed.Clear();
         strikes.Clear();
+        strikeMarks.Clear();
         if (wasOpen)
             EndWindow("reset");
         else
@@ -300,7 +299,7 @@ public class PlayerItems : MonoBehaviourPun
             return;
         delayed.Clear();
         strikes.Clear();
-        cleanVentLeft = 0f;
+        strikeMarks.Clear();
         afterburnerLeft = 0f;
         if (Catalogue != null && Catalogue.DeathEndsWindow && key.EndWindow())
             EndWindow("death");
@@ -332,13 +331,13 @@ public class PlayerItems : MonoBehaviourPun
         ItemDefinition item = catalogue != null ? catalogue.Resolve(effect) : null;
         if (item == null)
             return 0f;
-        return ItemRules.Value(item.LevelValues, Carry.LevelOf(item.Id), WindowShown, catalogue.PermanentShare);
+        return ItemRules.Value(item.LevelValues, Carry.LevelOf(item.Id), WindowShown, catalogue.PermanentShare, item.PermanentValue);
     }
 
     /// <summary>Owner: hands every item's number to the system that already computes with it, each frame (cheap setters).</summary>
     private void PushEffects()
     {
-        float speed = ItemRules.MoveSpeedMultiplier(Value(ItemEffect.Runner), afterburnerLeft > 0f ? afterburnerBonus : 0f);
+        float speed = ItemRules.MoveSpeedMultiplier(Value(ItemEffect.Runner));
         if (motor != null && !Mathf.Approximately(speed, appliedSpeed))
         {
             appliedSpeed = speed;
@@ -349,7 +348,7 @@ public class PlayerItems : MonoBehaviourPun
         }
         if (weaponFiring != null)
             weaponFiring.SetItemMultipliers(ItemRules.DamageMultiplier(Value(ItemEffect.HollowPoints)),
-                ItemRules.FireRateMultiplier(Value(ItemEffect.Overclock), cleanVentLeft > 0f ? cleanVentBonus : 0f));
+                ItemRules.FireRateMultiplier(Value(ItemEffect.Overclock), afterburnerLeft > 0f ? afterburnerBonus : 0f));
         if (overheat != null)
             overheat.HeatGainMultiplier = ItemRules.HeatMultiplier(Value(ItemEffect.Coolant));
         if (ultimateCharge != null)
@@ -375,25 +374,23 @@ public class PlayerItems : MonoBehaviourPun
         }
     }
 
-    /// <summary>Clean Vent: a hit Vent empties the heat (in the window) and fires faster for the item's seconds.</summary>
+    /// <summary>Clean Vent: a hit Vent while it works (the window, or all match at level 3) empties the item's share of the heat at once.</summary>
     private void HandleVented(VentResult result)
     {
-        if (result != VentResult.Hit)
+        if (result != VentResult.Hit || overheat == null)
             return;
-        float bonus = Value(ItemEffect.CleanVent);
-        ItemDefinition item = Catalogue != null ? Catalogue.Resolve(ItemEffect.CleanVent) : null;
-        if (bonus <= 0f || item == null)
+        float share = Mathf.Clamp01(Value(ItemEffect.CleanVent));
+        if (share <= 0f)
             return;
-        if (WindowOpen && overheat != null)
+        if (share >= 1f)
             overheat.Clear();
-        cleanVentBonus = bonus;
-        cleanVentLeft = item.Seconds;
-        PushEffects();
-        EffectFired?.Invoke(ItemEffect.CleanVent, bonus);
+        else
+            overheat.Refund(overheat.Heat * share);
+        EffectFired?.Invoke(ItemEffect.CleanVent, share);
     }
 
-    /// <summary>Afterburner: a fresh cast of the Shift ability while it works gives its speed for the item's seconds; the speed taken at the
-    /// cast lasts its seconds even past the window's end, as Clean Vent's fire rate does.</summary>
+    /// <summary>Afterburner: a fresh cast of the Shift ability while it works makes the weapon fire faster for the item's seconds; the burst
+    /// taken at the cast lasts its seconds even past the window's end.</summary>
     private void HandleAbilityCast(AbilitySlot slot, int abilityId)
     {
         float bonus = Value(ItemEffect.Afterburner);
@@ -438,7 +435,7 @@ public class PlayerItems : MonoBehaviourPun
             return 0f;
         bool open = ItemProperties.TryDecodeWindow(attacker.CustomProperties[ItemProperties.WindowKey], out int endMs)
                     && ItemProperties.WindowOpen(endMs, PhotonNetwork.ServerTimestamp);
-        return ItemRules.Value(item.LevelValues, level, open, catalogue.PermanentShare);
+        return ItemRules.Value(item.LevelValues, level, open, catalogue.PermanentShare, item.PermanentValue);
     }
 
     /// <summary>Shield Breaker: how much harder this attacker's hit lands on this player's armour.</summary>
@@ -481,9 +478,24 @@ public class PlayerItems : MonoBehaviourPun
         if (strike > 0f && strikeItem != null)
         {
             if (strikes.Count(info.SourceActorNumber, strikeItem.EveryHits))
-                statusEffects.Apply(new StatusEffectSpec { kind = StatusKind.StrikeSlow, duration = strikeItem.Seconds, magnitude = strike, abilityId = -1 },
-                                    info.SourceActorNumber);
+            {
+                strikeMarks[info.SourceActorNumber] = (strike, Time.time + strikeItem.Seconds);
+                EffectFired?.Invoke(ItemEffect.ThirdStrike, strike);
+            }
         }
+    }
+
+    /// <summary>Third Strike: how much harder this attacker's hits land on this player while their mark lasts (1 = no mark).</summary>
+    public float StrikeMultiplierFrom(int attackerActor)
+    {
+        if (!strikeMarks.TryGetValue(attackerActor, out var mark))
+            return 1f;
+        if (Time.time >= mark.until)
+        {
+            strikeMarks.Remove(attackerActor);
+            return 1f;
+        }
+        return ItemRules.VulnerableMultiplier(mark.share);
     }
 
     private static float SecondsOf(ItemCatalogue catalogue, ItemEffect effect)

@@ -24,9 +24,13 @@ namespace Overpower.UI
             return Mathf.Clamp(radius, restRadius, Mathf.Max(restRadius, maxRadius));
         }
 
-        /// <summary>The theme's size per degree of stray times the gun's own hex scale (never below 0).</summary>
-        public static float UnitsPerDegree(float themeUnitsPerDegree, float weaponHexScale) =>
-            themeUnitsPerDegree * Mathf.Max(0f, weaponHexScale);
+        /// <summary>The spread hexagon's radius: the same resting size for every gun, growing only by how much less accurate the gun is right
+        /// now than at its best (moving, firing), a fixed size per degree, never more than maxGrowth past the rest.</summary>
+        public static float ReactiveRadius(float effectiveConeAngle, float bestConeAngle, float restRadius, float unitsPerDegree, float maxGrowth)
+        {
+            float worse = Mathf.Max(0f, effectiveConeAngle - bestConeAngle) / 2f;
+            return restRadius + Mathf.Clamp(worse * Mathf.Max(0f, unitsPerDegree), 0f, Mathf.Max(0f, maxGrowth));
+        }
 
         public static bool IsCharging(bool chargeHeld, float maxChargeSeconds) => chargeHeld && maxChargeSeconds > 0f;
 

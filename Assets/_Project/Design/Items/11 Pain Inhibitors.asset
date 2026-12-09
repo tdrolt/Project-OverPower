@@ -18,14 +18,13 @@ MonoBehaviour:
   category: 1
   icon: {fileID: 21300000, guid: c5f4463914db4c09a764c83805830f1a, type: 3}
   levelValues:
+  - 0.2
   - 0.3
-  - 0.4
-  - 0.4
-  seconds: 4
+  - 0.3
+  seconds: 3
   everyHits: 3
-  description: Part of every hit you take is held back and reaches you over the next
-    seconds; it keeps coming after the window and can still kill.
+  description: 'Part of every hit you take is held back and reaches you as damage over the next 3 s; it keeps coming after the window, and a kill does not clear it.'
   levelLines:
-  - 30% of damage taken arrives over 4 s
-  - 40% of damage taken arrives over 4 s
-  - 40% of damage taken arrives over 4 s in the window; 7.5% outside it
+  - '20% of damage taken arrives over 3 s'
+  - '30% of damage taken arrives over 3 s'
+  - '30% of damage taken arrives over 3 s in the window; 10% outside it'

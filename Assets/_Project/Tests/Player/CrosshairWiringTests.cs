@@ -49,19 +49,17 @@ namespace Overpower.Tests
         public void TheCrosshairOpensWithTheGunsRealSpreadAndFillsWithTheCharge()
         {
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Getter(typeof(PlayerAim), nameof(PlayerAim.EffectiveConeAngle))));
-            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.OuterHalfAngle))));
-            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ReticleRadius))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ReactiveRadius))));
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.Approach))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.IsCharging))));
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ChargeFill))));
         }
 
         [Test]
-        public void TheSpreadHexagonIsSizedByTheGunsOwnHexScale()
+        public void TheSpreadHexagonShowsOnlyTheChangeFromTheGunsBest()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.UnitsPerDegree))));
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate",
-                Getter(typeof(Overpower.Data.WeaponDefinition), nameof(Overpower.Data.WeaponDefinition.AimHexScale))));
+                Getter(typeof(Overpower.Data.WeaponDefinition), nameof(Overpower.Data.WeaponDefinition.MinConeAngle))));
         }
 
         [Test]

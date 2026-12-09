@@ -248,6 +248,16 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void OneIceTotemGivesEachAllyThreeChargesInItsLife()
+        {
+            Assert.IsTrue(TotemAuraRule.GivesCharge(0, 3));
+            Assert.IsTrue(TotemAuraRule.GivesCharge(2, 3));
+            Assert.IsFalse(TotemAuraRule.GivesCharge(3, 3), "used charges do not come back");
+            Assert.AreEqual(3f, TotemAuraRule.ChargeSeconds(1, 3, 6f, 2.5f, 3f, 3f), 1e-5f, "more pulses to come: the usual 3 s");
+            Assert.AreEqual(9f, TotemAuraRule.ChargeSeconds(3, 3, 6f, 2.5f, 3f, 3f), 1e-5f, "the last charge: kept until 3 s after the totem");
+        }
+
+        [Test]
         public void TheEarthSlowIsOneSlowThatCountsInsideSlowAndTenacityShortensIt()
         {
             var state = new StatusEffectState(0.6f, 0.6f);

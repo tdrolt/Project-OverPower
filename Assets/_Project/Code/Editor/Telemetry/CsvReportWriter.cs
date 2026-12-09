@@ -66,9 +66,16 @@ namespace Overpower.EditorTools.Telemetry
             ReportMap map = ReportModes.MapOf(report.Mode);
             Func<int, string> zoneName = zone => ReportMaps.ZoneName(map, zone);
 
-            WriteCsv(Path.Combine(wholeMatchFolder, "roster.csv"),
-                new[] { "actor", "name", "team", "teamName", "bot", "build" },
-                report.Roster.Select(r => new[] { N(r.Actor), r.Nick, N(r.Team), ArenaNames.TeamName(r.Team), N(r.Bot), r.Build }));
+            KitReportData kitReport = report.KitReport;
+            if (kitReport == null)
+                WriteCsv(Path.Combine(wholeMatchFolder, "roster.csv"),
+                    new[] { "actor", "name", "team", "teamName", "bot", "build" },
+                    report.Roster.Select(r => new[] { N(r.Actor), r.Nick, N(r.Team), ArenaNames.TeamName(r.Team), N(r.Bot), r.Build }));
+            else
+                WriteCsv(Path.Combine(wholeMatchFolder, "roster.csv"),
+                    new[] { "actor", "name", "team", "teamName", "bot", "build", "kit", "kitName" },
+                    report.Roster.Select(r => new[] { N(r.Actor), r.Nick, N(r.Team), ArenaNames.TeamName(r.Team), N(r.Bot), r.Build, N(r.Kit), r.KitName }));
+            WriteKitReport(kitReport, wholeMatchFolder);
 
             foreach (KeyValuePair<string, ReportTables> scope in report.Scopes)
                 WriteTables(scope.Value, Path.Combine(csvRoot, ScopeFolderName(scope.Key)), zoneName);
@@ -89,9 +96,14 @@ namespace Overpower.EditorTools.Telemetry
                 WriteCsv(Path.Combine(wholeMatchFolder, "shields.csv"),
                     new[] { "t", "actor", "team", "reason", "blocked" },
                     d.Shields.Select(s => new[] { N(s.T), N(s.Actor), N(s.Team), s.Reason, N(s.Blocked) }));
-                WriteCsv(Path.Combine(wholeMatchFolder, "builds.csv"),
-                    new[] { "round", "actor", "team", "weapon", "attachment", "mobility", "ultimate", "absorbLevel", "rechargeLevel" },
-                    d.Builds.Select(b => new[] { N(b.Round), N(b.Actor), N(b.Team), N(b.Weapon), N(b.Attachment), N(b.Mobility), N(b.Ultimate), N(b.Absorb), N(b.Recharge) }));
+                if (kitReport == null)
+                    WriteCsv(Path.Combine(wholeMatchFolder, "builds.csv"),
+                        new[] { "round", "actor", "team", "weapon", "attachment", "mobility", "ultimate", "absorbLevel", "rechargeLevel" },
+                        d.Builds.Select(b => new[] { N(b.Round), N(b.Actor), N(b.Team), N(b.Weapon), N(b.Attachment), N(b.Mobility), N(b.Ultimate), N(b.Absorb), N(b.Recharge) }));
+                else
+                    WriteCsv(Path.Combine(wholeMatchFolder, "builds.csv"),
+                        new[] { "round", "actor", "team", "weapon", "attachment", "mobility", "ultimate", "absorbLevel", "rechargeLevel", "kit", "kitName", "items" },
+                        d.Builds.Select(b => new[] { N(b.Round), N(b.Actor), N(b.Team), N(b.Weapon), N(b.Attachment), N(b.Mobility), N(b.Ultimate), N(b.Absorb), N(b.Recharge), N(b.Kit), b.KitName, b.Items }));
             }
 
             ConquestData c = report.ConquestReport;
@@ -99,6 +111,39 @@ namespace Overpower.EditorTools.Telemetry
                 WriteCsv(Path.Combine(wholeMatchFolder, "scan.csv"),
                     new[] { "startT", "holder", "holderName", "caught" },
                     c.ScanWaves.Select(w => new[] { N(w.StartT), N(w.Holder), w.Holder >= 0 ? ArenaNames.TeamName(w.Holder) : "", N(w.Caught) }));
+        }
+
+        /// <summary>The kit version's files, whole_match only: kits.csv (players and X window uses per kit), kit_performance.csv (per tab),
+        /// kit_items.csv (items by character), kit_final_builds.csv and, for Dominion, kit_break_picks.csv.</summary>
+        private static void WriteKitReport(KitReportData kit, string folder)
+        {
+            if (kit == null) return;
+            WriteCsv(Path.Combine(folder, "kits.csv"),
+                new[] { "kit", "name", "bots", "players", "windowUses", "windowPlayers" },
+                kit.Kits.Select(k => new[] { N(k.Kit), k.Name, N(k.Bots), N(k.Players), N(k.WindowUses), N(k.WindowPlayers) }));
+            WriteCsv(Path.Combine(folder, "kit_performance.csv"),
+                new[] { "scope", "kit", "name", "bots", "players", "kills", "deaths", "assists", "damageDealt", "damageTaken", "healing", "windowUses", "wins", "decided", "winRate" },
+                kit.Performance.Select(r => new[]
+                {
+                    r.Scope, N(r.Kit), r.Name, N(r.Bots), N(r.Players), N(r.Kills), N(r.Deaths), N(r.Assists), N(r.DamageDealt), N(r.DamageTaken), N(r.Healing),
+                    N(r.WindowUses), N(r.Wins), N(r.Decided), r.WinRate.HasValue ? N(r.WinRate.Value) : "",
+                }));
+            WriteCsv(Path.Combine(folder, "kit_items.csv"),
+                new[] { "kit", "kitName", "bots", "item", "itemName", "page", "players", "buyers", "boughtShare", "averageTopLevel", "topLevel1", "topLevel2", "topLevel3",
+                        "windowUses", "windowPlayers", "fired" },
+                kit.Items.Select(r => new[]
+                {
+                    N(r.Kit), r.KitName, N(r.Bots), N(r.Item), r.ItemName, r.Page, N(r.Players), N(r.Buyers), N(r.BoughtShare),
+                    r.AverageTopLevel.HasValue ? N(r.AverageTopLevel.Value) : "", N(r.TopLevelCounts[0]), N(r.TopLevelCounts[1]), N(r.TopLevelCounts[2]),
+                    N(r.WindowUses), N(r.WindowPlayers), N(r.Fired),
+                }));
+            WriteCsv(Path.Combine(folder, "kit_final_builds.csv"),
+                new[] { "kit", "kitName", "bots", "rank", "build", "key", "players", "kitPlayers" },
+                kit.FinalBuilds.Select(r => new[] { N(r.Kit), r.KitName, N(r.Bots), N(r.Rank), r.Build, r.Key, N(r.Players), N(r.KitPlayers) }));
+            if (kit.BreakPicks.Count > 0)
+                WriteCsv(Path.Combine(folder, "kit_break_picks.csv"),
+                    new[] { "round", "kit", "kitName", "bots", "item", "itemName", "page", "picks", "upgrades", "players" },
+                    kit.BreakPicks.Select(r => new[] { N(r.Round), N(r.Kit), r.KitName, N(r.Bots), N(r.Item), r.ItemName, r.Page, N(r.Picks), N(r.Upgrades), N(r.Buyers) }));
         }
 
         private static void WriteTables(ReportTables tables, string csvFolder, Func<int, string> zoneName)

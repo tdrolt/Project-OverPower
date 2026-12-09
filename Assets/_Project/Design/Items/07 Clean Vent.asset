@@ -15,18 +15,16 @@ MonoBehaviour:
   effect: 7
   displayName: Clean Vent
   band: 0
-  category: 2
+  category: 0
   icon: {fileID: 21300000, guid: 9ced2b40744544cdacea77ecb69e1e58, type: 3}
   levelValues:
-  - 0.1
-  - 0.15
-  - 0.15
-  seconds: 4
+  - 0.7
+  - 1
+  - 1
+  seconds: 0
   everyHits: 3
-  description: Hit the Vent on time and your heat empties at once, and you fire faster
-    for a few seconds.
+  description: 'Hit the Vent on time and your heat drops at once.'
   levelLines:
-  - a hit Vent empties heat, +10% fire rate for 4 s
-  - a hit Vent empties heat, +15% fire rate for 4 s
-  - a hit Vent empties heat, +15% fire rate for 4 s in the window; a hit Vent gives
-    +2.5% fire rate outside it
+  - 'a hit Vent empties 70% of your heat'
+  - 'a hit Vent empties all your heat'
+  - 'a hit Vent empties all your heat in the window; 35% outside it'

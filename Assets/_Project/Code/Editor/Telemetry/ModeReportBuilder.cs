@@ -27,7 +27,10 @@ namespace Overpower.EditorTools.Telemetry
             return ReportModes.Resolve(log.Sessions.Select(s => s.Mode), folderName, dominionNotes, teamsSeen);
         }
 
-        public static ModeReport Build(TelemetryLog log, ReportMode mode, ReportSet set)
+        public static ModeReport Build(TelemetryLog log, ReportMode mode, ReportSet set) => Build(log, mode, set, null);
+
+        /// <summary>As above, with the kit and item names the kit rows use (null: read them from the project's catalogues, only when the log has kits).</summary>
+        public static ModeReport Build(TelemetryLog log, ReportMode mode, ReportSet set, KitNames kitNames)
         {
             ReportMap map = ReportModes.MapOf(mode);
             var report = new ModeReport
@@ -47,11 +50,11 @@ namespace Overpower.EditorTools.Telemetry
             {
                 report.Title = report.ModeName;
                 report.PlayerCount = ReportFormat.PlayerCount(0, 0);
-                report.Tabs.Add(new ReportTab { Key = "whole-match", Label = "Whole match", Sections = ConquestSections(true, report.ShowsGold) });
+                report.Tabs.Add(new ReportTab { Key = "whole-match", Label = "Whole match", Sections = ConquestSections(true, report.ShowsGold, false) });
                 return report;
             }
 
-            var ctx = new Context(log, map);
+            var ctx = new Context(log, map) { Kits = KitReportBuilder.HasKits(log) };
             PhaseTimeline timeline = PhaseTimeline.From(log);
             report.LiveSeconds = timeline.LiveSeconds;
             report.LengthSeconds = Math.Max(0, timeline.WholeMatch.End - timeline.WholeMatch.Start);
@@ -63,6 +66,9 @@ namespace Overpower.EditorTools.Telemetry
                 BuildDominion(ctx, report, timeline, mode);
             else
                 BuildConquest(ctx, report, timeline, mode);
+
+            if (ctx.Kits)
+                AttachKits(ctx, report, timeline, kitNames ?? ProjectKitNames.Load());
 
             report.Settings = report.Dominion ? DominionSettings(log, mode, report.TeamSize) : ConquestSettings(log, report.TeamSize);
             return report;
@@ -79,6 +85,8 @@ namespace Overpower.EditorTools.Telemetry
             public readonly Dictionary<int, int> TeamOf = new Dictionary<int, int>();
             public readonly Dictionary<int, double> LastEventOf = new Dictionary<int, double>();
             public readonly double SampleInterval;
+            /// <summary>The log carries the kit version's kit lines: the report gains its kit and item sections.</summary>
+            public bool Kits;
 
             public Context(TelemetryLog log, ReportMap map)
             {
@@ -159,29 +167,85 @@ namespace Overpower.EditorTools.Telemetry
             return "No log from " + string.Join(", ", names) + ": what only their own log records (damage taken, deaths, purchases) is missing.";
         }
 
+        // ==================================================================== kits
+
+        /// <summary>The kit version's rows: per kit and tab (kills, deaths, damage, win rate), the items bought by character, and the kit and carried items
+        /// on the roster and the Dominion builds. Each tab's winners come from the mode's own result (a round's winners, the match's winner).</summary>
+        private static void AttachKits(Context ctx, ModeReport report, PhaseTimeline timeline, KitNames names)
+        {
+            DominionRoundTimeline rounds = report.Dominion
+                ? DominionRoundTimeline.From(ctx.Log.Events.Where(e => e.Name == TelemetryKeys.Marker).Select(e => (e.T, e.Data[TelemetryKeys.Note]?.ToString() ?? "")))
+                : null;
+
+            var scopes = new List<KitScope>();
+            foreach (ReportTab tab in report.Tabs)
+            {
+                var scope = new KitScope { Key = tab.Key };
+                if (tab.Key == "whole-match")
+                {
+                    scope.Window = timeline.WholeMatch;
+                    int winner = report.Dominion ? report.DominionReport.Winner : report.ConquestReport?.Winner ?? -1;
+                    if (winner >= 0) scope.Winners = new[] { winner };
+                }
+                else if (tab.Key == "phase-1") scope.Window = timeline.Phase1;
+                else if (tab.Key == "phase-2") scope.Window = timeline.Phase2;
+                else
+                {
+                    scope.Window = new TimeWindow(tab.Start, tab.End, true);
+                    if (rounds != null && tab.Key.StartsWith("round-", StringComparison.Ordinal))
+                    {
+                        DominionRound round = rounds.Rounds.FirstOrDefault(r => "round-" + r.Number.ToString(CultureInfo.InvariantCulture) == tab.Key);
+                        if (round != null && round.Winners.Length > 0) scope.Winners = round.Winners;
+                    }
+                    else if (tab.Key == "sudden-death" && rounds?.SuddenDeath != null && rounds.SuddenDeath.Winner >= 0)
+                        scope.Winners = new[] { rounds.SuddenDeath.Winner };
+                }
+                scopes.Add(scope);
+            }
+
+            KitReportData kits = KitReportBuilder.Build(ctx.Log, report.Roster, timeline.WholeMatch, scopes, rounds, names);
+            report.KitReport = kits;
+            if (kits == null) return;
+            KitReportBuilder.AnnotateRoster(report.Roster, kits.KitLines, timeline.WholeMatch, names);
+
+            if (report.DominionReport == null || rounds == null) return;
+            foreach (BuildRow build in report.DominionReport.Builds)
+            {
+                DominionRound round = rounds.Rounds.FirstOrDefault(r => r.Number == build.Round);
+                double at = round?.StartT ?? timeline.WholeMatch.End;
+                build.Kit = kits.KitLines.KitAt(build.Actor, at);
+                RosterEntry player = report.Roster.FirstOrDefault(r => r.Actor == build.Actor);
+                build.KitName = names.KitName(build.Kit, player != null && player.Bot);
+                build.Items = KitReportBuilder.CarryText(kits.Carries.CarryAt(build.Actor, at), names);
+            }
+        }
+
         // ==================================================================== Conquest
 
-        private static List<string> ConquestSections(bool wholeMatch, bool gold)
+        private static List<string> ConquestSections(bool wholeMatch, bool gold, bool kits)
         {
             var sections = new List<string> { "header" };
             if (gold) sections.Add("economy");
-            sections.AddRange(new[] { "territory", "combat", "map", "players", "markers" });
+            sections.AddRange(new[] { "territory", "combat" });
+            if (kits) sections.Add("kits");
+            if (kits && wholeMatch) sections.Add("items");
+            sections.AddRange(new[] { "map", "players", "markers" });
             if (wholeMatch) sections.Add("bugs");
             return sections;
         }
 
         private static void BuildConquest(Context ctx, ModeReport report, PhaseTimeline timeline, ReportMode mode)
         {
-            report.Tabs.Add(new ReportTab { Key = "whole-match", Label = "Whole match", Start = timeline.WholeMatch.Start, End = timeline.WholeMatch.End, Sections = ConquestSections(true, report.ShowsGold) });
+            report.Tabs.Add(new ReportTab { Key = "whole-match", Label = "Whole match", Start = timeline.WholeMatch.Start, End = timeline.WholeMatch.End, Sections = ConquestSections(true, report.ShowsGold, ctx.Kits) });
             if (ReportModes.HasPhaseTabs(mode))
             {
-                report.Tabs.Add(new ReportTab { Key = "phase-1", Label = "Phase 1: 3 teams", Start = timeline.Phase1.Start, End = timeline.Phase1.End, Sections = ConquestSections(false, report.ShowsGold) });
+                report.Tabs.Add(new ReportTab { Key = "phase-1", Label = "Phase 1: 3 teams", Start = timeline.Phase1.Start, End = timeline.Phase1.End, Sections = ConquestSections(false, report.ShowsGold, ctx.Kits) });
                 TimeWindow phase2 = timeline.Phase2;
                 report.Tabs.Add(new ReportTab
                 {
                     Key = "phase-2", Label = "Phase 2: 2 teams",
                     Start = phase2 != null ? phase2.Start : timeline.MatchLength, End = phase2 != null ? phase2.End : timeline.MatchLength,
-                    Sections = ConquestSections(false, report.ShowsGold),
+                    Sections = ConquestSections(false, report.ShowsGold, ctx.Kits),
                 });
             }
 
@@ -275,7 +339,9 @@ namespace Overpower.EditorTools.Telemetry
             report.DominionReport = data;
 
             var whole = new ReportTab { Key = "whole-match", Label = "Whole match", Start = timeline.WholeMatch.Start, End = timeline.WholeMatch.End };
-            whole.Sections.AddRange(new[] { "result", "points", "zones", "fights", "map", "builds", "players" });
+            whole.Sections.AddRange(new[] { "result", "points", "zones", "fights" });
+            if (ctx.Kits) whole.Sections.AddRange(new[] { "kits", "items" });
+            whole.Sections.AddRange(new[] { "map", "builds", "players" });
             if (rounds.SuddenDeath != null) whole.Sections.Add("sudden-death");
             whole.Sections.AddRange(new[] { "markers", "bugs" });
             report.Tabs.Add(whole);
@@ -290,14 +356,18 @@ namespace Overpower.EditorTools.Telemetry
                     Label = "Round " + round.Number.ToString(CultureInfo.InvariantCulture),
                     Start = round.StartT.Value, End = Math.Max(round.StartT.Value, end), TimesFromStart = true,
                 };
-                tab.Sections.AddRange(new[] { "points", "zones", "fights", "map", "builds", "players" });
+                tab.Sections.AddRange(new[] { "points", "zones", "fights" });
+                if (ctx.Kits) tab.Sections.Add("kits");
+                tab.Sections.AddRange(new[] { "map", "builds", "players" });
                 report.Tabs.Add(tab);
             }
             if (rounds.SuddenDeath != null)
             {
                 double end = rounds.SuddenDeath.EndT ?? matchEnd;
                 var tab = new ReportTab { Key = "sudden-death", Label = "Sudden death", Start = rounds.SuddenDeath.StartT, End = Math.Max(rounds.SuddenDeath.StartT, end), TimesFromStart = true };
-                tab.Sections.AddRange(new[] { "sudden-death", "fights", "map", "players" });
+                tab.Sections.AddRange(new[] { "sudden-death", "fights" });
+                if (ctx.Kits) tab.Sections.Add("kits");
+                tab.Sections.AddRange(new[] { "map", "players" });
                 report.Tabs.Add(tab);
             }
 

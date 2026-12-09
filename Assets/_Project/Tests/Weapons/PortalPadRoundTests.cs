@@ -112,7 +112,7 @@ namespace Overpower.Tests
         [Test]
         public void ABulletThatDoesNotBounceGetsOneBounceFromThePair()
         {
-            PortalPadField.Add(new PortalPadField.Pair(PairKey, new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 20f), 1f));
+            PortalPadField.Add(new PortalPadField.Pair(PairKey, new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 20f), 1f, ownerActor: 1));
             Wall(new Vector3(12.5f, 1f, 20f), new Vector3(1f, 4f, 4f)); // face at x = 12
             Wall(new Vector3(1.5f, 1f, 20f), new Vector3(1f, 4f, 4f)); // behind the exit pad, face at x = 2: met on the way back
             var (motor, recorder) = Fire(new Vector3(0f, 1f, 0f), Vector3.right);
@@ -120,6 +120,18 @@ namespace Overpower.Tests
 
             Assert.AreEqual(2f, recorder.FinalPosition.x, 0.15f, "bounced off the first wall, back over the pad it passed, stopped on the second");
             Assert.Less(recorder.FinalDirection.x, 0f);
+        }
+
+        [Test]
+        public void AnotherPlayersBulletGetsNoBounceFromThePair()
+        {
+            PortalPadField.Add(new PortalPadField.Pair(PairKey, new Vector3(5f, 0f, 0f), new Vector3(5f, 0f, 20f), 1f, ownerActor: 2));
+            Wall(new Vector3(12.5f, 1f, 20f), new Vector3(1f, 4f, 4f)); // face at x = 12
+            var (motor, recorder) = Fire(new Vector3(0f, 1f, 0f), Vector3.right);
+            Fly(motor);
+
+            Assert.AreEqual(20f, recorder.FinalPosition.z, 0.5f, "it came out of the other pad");
+            Assert.AreEqual(11.9f, recorder.FinalPosition.x, 0.15f, "and stopped on the wall: no bounce for a round that is not the pads' owner's");
         }
 
         [Test]

@@ -269,13 +269,15 @@ namespace Overpower.Weapons
                 Despawn(false, transform.position);
         }
 
-        /// <summary>Through a pair of portal pads: out of the other pad on the same heading, once per pair, with one more bounce allowed.</summary>
+        /// <summary>Through a pair of portal pads: out of the other pad on the same heading, once per pair; the pads' owner's own round may
+        /// bounce once more.</summary>
         private void PassPair(PortalPadField.Pair pair, Vector3 entry, Vector3 exit)
         {
             passedPairs.Add(pair.Key);
             transform.position = exit;
             justBouncedOffCollider = null;
-            GrantExtraBounce();
+            if (PortalPadRules.GainsBounce(context.ShooterActorNumber, pair.OwnerActor))
+                GrantExtraBounce();
 
             // The trail would otherwise draw a streak from one pad to the other across the map.
             if (trails == null)

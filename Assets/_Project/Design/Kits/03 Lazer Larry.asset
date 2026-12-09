@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Trap: holds an enemy 1.5 s, reveals'
   ultimate: {fileID: 11400000, guid: 44a19593d6b7daf4d90bba77483f38c8, type: 2}
   ultimateLine: 'Lazer Lance: 1.5 s charge, beam through walls'
+  cooling: 31.25
   playable: 1

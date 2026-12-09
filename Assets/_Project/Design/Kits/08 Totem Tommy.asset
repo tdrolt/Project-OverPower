@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Element totem: Fire, Earth or Ice aura'
   ultimate: {fileID: 11400000, guid: 521485c19d7e5544bb27d459309d8839, type: 2}
   ultimateLine: 'Totem burst: by the element out'
+  cooling: -1
   playable: 1

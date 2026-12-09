@@ -50,3 +50,5 @@ MonoBehaviour:
   radius: 6.5
   damage: 30
   stunSeconds: 1.5
+  overheatBlastRadius: 5
+  overheatBlastDamage: 25

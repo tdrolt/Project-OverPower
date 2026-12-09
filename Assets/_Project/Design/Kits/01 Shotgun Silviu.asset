@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Zip: reel yourself to a wall'
   ultimate: {fileID: 11400000, guid: 379e25cdcbcc16040a0b1101b2cdab5e, type: 2}
   ultimateLine: 'Grounding Fence: no dashes for 3 s'
+  cooling: 31.25
   playable: 1

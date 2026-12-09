@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Blink: press again to snap back'
   ultimate: {fileID: 11400000, guid: 024753a0f5459e2488a760bd92b90611, type: 2}
   ultimateLine: 'Shield: invulnerable for a few seconds'
+  cooling: -1
   playable: 1

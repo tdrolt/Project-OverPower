@@ -15,6 +15,8 @@ namespace Overpower.Abilities
     public sealed class FuseAbility : AbilityModule
     {
         public const byte BlastPhase = 1;
+        /// <summary>His overheat blast: sent by the owner the moment his heat locks out, whatever the meter holds.</summary>
+        public const byte OverheatBlastPhase = 2;
 
         // Not a design number: how many colliders the blast considers (every player plus some).
         private const int MaxOverlapColliders = 32;
@@ -36,6 +38,13 @@ namespace Overpower.Abilities
         [SerializeField, Min(0f), Tooltip("How long the blast stuns each enemy it reaches, in seconds.")]
         private float stunSeconds = 1.5f;
 
+        [Header("Overheat blast")]
+        [SerializeField, Min(0f), Tooltip("When his heat locks him out he bursts: how far the burst reaches from him, in metres. 0 = no burst.")]
+        private float overheatBlastRadius = 5f;
+
+        [SerializeField, Min(0f), Tooltip("Damage the overheat burst deals to each enemy it reaches (no stun, no burn). Walls and cover shield them.")]
+        private float overheatBlastDamage = 25f;
+
         private readonly HashSet<IDamageable> caught = new HashSet<IDamageable>();
         private int buildingMask;
 
@@ -43,6 +52,7 @@ namespace Overpower.Abilities
         private bool armed;
         private float armedAt;
         private int litMs;
+        private bool wasLockedOut;
 
         // Every client.
         private FuseRingView ring;
@@ -63,7 +73,19 @@ namespace Overpower.Abilities
         {
             if (cast.Phase == BlastPhase)
             {
-                Blow(cast.Payload.Origin, cast.CasterActor, cast.CasterTeam, cast.Payload.IntArg);
+                if (ring != null)
+                    ring.Blow(cast.Payload.Origin, Owner.Health != null ? Owner.Health.Theme : null, Definition.Id, cast.CasterTeam);
+                ring = null;
+                Blow(cast.Payload.Origin, cast.CasterActor, cast.CasterTeam, cast.Payload.IntArg, radius, damage, true);
+                return;
+            }
+            if (cast.Phase == OverheatBlastPhase)
+            {
+                FuseRingView burst = FuseRingView.Begin(Owner.Root.transform, Owner.PhotonView, Owner.Health != null ? Owner.Health.Theme : null,
+                                                        cast.CasterTeam, overheatBlastRadius, 0f, 0f, 0f);
+                if (burst != null)
+                    burst.Blow(cast.Payload.Origin, Owner.Health != null ? Owner.Health.Theme : null, Definition.Id, cast.CasterTeam);
+                Blow(cast.Payload.Origin, cast.CasterActor, cast.CasterTeam, cast.Payload.IntArg, overheatBlastRadius, overheatBlastDamage, false);
                 return;
             }
             if (cast.Phase != 0)
@@ -86,6 +108,10 @@ namespace Overpower.Abilities
 
         public override void OwnerTick(float deltaTime, bool held, bool canAct)
         {
+            bool lockedOut = Owner.Overheat != null && Owner.Overheat.IsSilenced;
+            if (FuseRule.OverheatBursts(wasLockedOut, lockedOut, overheatBlastRadius, Owner.Health != null && Owner.Health.IsAlive))
+                SendPhase(OverheatBlastPhase, new CastPayload { Origin = Owner.Root.transform.position, IntArg = PhotonNetwork.InRoom ? PhotonNetwork.ServerTimestamp : 0 });
+            wasLockedOut = lockedOut;
             if (!armed)
                 return;
             if (FuseRule.Explodes(Time.time - armedAt, fuseSeconds))
@@ -113,14 +139,10 @@ namespace Overpower.Abilities
             ring = null;
         }
 
-        /// <summary>Every client: the blast's look, and its hit on every enemy body this client sees within reach (each victim's own client
-        /// is the one that acts).</summary>
-        private void Blow(Vector3 at, int casterActor, int casterTeam, int placedMs)
+        /// <summary>Every client: a blast's hit on every enemy body this client sees within reach (each victim's own client is the one that
+        /// acts). The Fuse also stuns and adds a burn stack; the overheat burst only hurts.</summary>
+        private void Blow(Vector3 at, int casterActor, int casterTeam, int placedMs, float radius, float damage, bool fuse)
         {
-            if (ring != null)
-                ring.Blow(at, Owner.Health != null ? Owner.Health.Theme : null, Definition.Id, casterTeam);
-            ring = null;
-
             int count = Physics.OverlapSphereNonAlloc(at, radius + 1f, OverlapBuffer, ~0, QueryTriggerInteraction.Ignore);
             caught.Clear();
             Vector3 from = at + Vector3.up * SightHeight;
@@ -141,7 +163,7 @@ namespace Overpower.Abilities
                 target.ApplyDamage(PlacedEffects.FuseBlast(damage, casterActor, casterTeam, bodyAt, Definition.Id, placedMs));
                 // A player's IDamageable (PlayerHealth) is not its IStatusReceiver: the statuses live on PlayerStatusEffects beside it.
                 IStatusReceiver receiver = ((Component)target).GetComponentInParent<IStatusReceiver>();
-                if (receiver == null)
+                if (!fuse || receiver == null)
                     continue;
                 receiver.ApplyStatus(new StatusEffectSpec { kind = StatusKind.Stun, duration = stunSeconds, abilityId = Definition.Id, effectPlacedMs = placedMs }, casterActor);
                 receiver.ApplyStatus(BurnStackRule.OneStack(Definition.Id, placedMs), casterActor);
@@ -150,6 +172,7 @@ namespace Overpower.Abilities
 
         public override string ShopStatsText() =>
             ShopNumberFormat.Lines($"Explodes {ShopNumberFormat.Compact(fuseSeconds)}s after the cast · {ShopNumberFormat.Compact(radius)}m",
-                                   $"{ShopNumberFormat.Compact(damage)} damage and a {ShopNumberFormat.Compact(stunSeconds)}s stun");
+                                   $"{ShopNumberFormat.Compact(damage)} damage and a {ShopNumberFormat.Compact(stunSeconds)}s stun",
+                                   $"Overheating bursts {ShopNumberFormat.Compact(overheatBlastRadius)}m for {ShopNumberFormat.Compact(overheatBlastDamage)}");
     }
 }

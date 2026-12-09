@@ -24,4 +24,5 @@ MonoBehaviour:
   shiftLine: 'Fire trail: run 30% faster, leave fire'
   ultimate: {fileID: 11400000, guid: e4155f76436688a40a414ba4bfcb0e22, type: 2}
   ultimateLine: 'Fuse: explode after 3 s, stun around'
+  cooling: -1
   playable: 1

@@ -38,7 +38,6 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 4
   movingBloomPerSecond: 3
-  aimHexScale: 1
   overheatPerShot: 25
   overheatRefundOnHit: 0
   canCharge: 0

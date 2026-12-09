@@ -88,7 +88,9 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBurn))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemSlow))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(PlacedEffects), nameof(PlacedEffects.TotemBarrier))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.BarrierSeconds))),
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotem), "Touch", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.GivesCharge))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(TotemAuraRule), nameof(TotemAuraRule.ChargeSeconds))));
+            Assert.IsTrue(IlWiring.Uses(typeof(TotemAuraRule), nameof(TotemAuraRule.ChargeSeconds), Of(typeof(TotemAuraRule), nameof(TotemAuraRule.BarrierSeconds))),
                           "the last pulse keeps the charges past the totem's end");
             Assert.AreEqual(3, PlacedEffects.TotemBarrier(3f, 0.35f, 3, 44, 0).stackCap, "the charge cap travels with the pulse");
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotem), "Touch", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))) ||
@@ -226,7 +228,8 @@ namespace Overpower.Tests
             WeaponDefinition gun = tobias.Weapon;
             var baseline = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/01 Baseline.asset");
             Assert.IsFalse(gun.SoldInShop, "kit only");
-            Assert.Greater(gun.FireInterval, baseline.FireInterval, "slower than the Baseline");
+            Assert.AreEqual(baseline.FireInterval, gun.FireInterval, 1e-4f, "the Baseline's pace (Tudor 9 Dec)");
+            Assert.AreEqual(baseline.Damage * 0.85f, gun.Damage, 0.01f, "15% less damage than the Baseline");
             Assert.Less(gun.MaxRange, baseline.MaxRange, "shorter than the Baseline");
             Assert.Greater(gun.ElementShotRange, 0f, "his shot can change near the totem");
             Assert.AreEqual(0f, baseline.ElementShotRange, "today's Baseline never changes its shot");

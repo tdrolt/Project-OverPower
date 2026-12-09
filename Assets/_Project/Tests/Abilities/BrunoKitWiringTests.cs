@@ -21,6 +21,7 @@ namespace Overpower.Tests
         private static MethodInfo Of(System.Type type, string name) => type.GetMethod(name, Any);
         private static MethodInfo Getter(System.Type type, string name) => type.GetProperty(name, Any).GetMethod;
         private static KitDefinition Bruno() => AssetDatabase.LoadAssetAtPath<KitDefinition>(BrunoPath);
+        private static AbilityDefinition BounceRay() => AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/46 Bounce Ray U.asset");
 
         // ---- the bouncing ray ------------------------------------------------------------------------------
 
@@ -53,14 +54,14 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "StartRay", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Begin))));
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "RayRoutine", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Tick))), "every frame of the ray");
             Assert.IsTrue(IlWiring.Uses(typeof(BounceRayAbility), "HideRay", Of(typeof(MotionSightTracker), nameof(MotionSightTracker.Stop))), "and not a frame longer");
-            var module = Bruno().Ultimate.ModulePrefab.GetComponent<BounceRayAbility>();
-            Assert.Greater(new SerializedObject(module).FindProperty("sightRadius").floatValue, 0f, "the watch is on in the shipped ray");
+            var module = BounceRay().ModulePrefab.GetComponent<BounceRayAbility>();
+            Assert.Greater(new SerializedObject(module).FindProperty("sightRadius").floatValue, 0f, "the watch is on in the kept ray");
         }
 
         [Test]
         public void TheRayHasItsOwnLookSoundAndIcon()
         {
-            AbilityDefinition ray = Bruno().Ultimate;
+            AbilityDefinition ray = BounceRay();
             Assert.AreEqual(AbilitySlot.Ultimate, ray.Slot);
             Assert.IsFalse(ray.SoldInShop);
             Assert.NotNull(ray.Icon);
@@ -107,6 +108,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(ProjectileMotor), nameof(ProjectileMotor.Initialize), Of(typeof(PortalPadRules), nameof(PortalPadRules.RoundPasses))));
             Assert.IsTrue(IlWiring.Uses(typeof(ProjectileMotor), nameof(ProjectileMotor.Step), Of(typeof(PortalPadField), nameof(PortalPadField.TryFindCrossing))));
             Assert.IsTrue(IlWiring.Uses(typeof(ProjectileMotor), "PassPair", Of(typeof(ProjectileMotor), nameof(ProjectileMotor.GrantExtraBounce))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ProjectileMotor), "PassPair", Of(typeof(PortalPadRules), nameof(PortalPadRules.GainsBounce))));
             Assert.IsTrue(IlWiring.Uses(typeof(ProjectileMotor), nameof(ProjectileMotor.GrantExtraBounce), Of(typeof(BounceOffWalls), nameof(BounceOffWalls.GrantExtraBounce))));
             Assert.IsTrue(IlWiring.Uses(typeof(PortalPadField), "Consider", Of(typeof(PortalPadRules), nameof(PortalPadRules.CrossingDistance))));
             Assert.IsTrue(IlWiring.Uses(typeof(PortalPadField), "Consider", Of(typeof(PortalPadRules), nameof(PortalPadRules.ExitPoint))));
@@ -157,7 +159,7 @@ namespace Overpower.Tests
         // ---- assets --------------------------------------------------------------------------------------
 
         [Test]
-        public void BrunoIsPlayableWithHisBurstCoverPortalsAndBouncingRay()
+        public void BrunoIsPlayableWithHisBurstCoverPortalsAndMotionSight()
         {
             KitDefinition bruno = Bruno();
             Assert.NotNull(bruno);
@@ -174,7 +176,8 @@ namespace Overpower.Tests
 
             Assert.AreEqual(AbilitySlot.Ultimate, bruno.Ultimate.Slot);
             Assert.IsFalse(bruno.Ultimate.SoldInShop);
-            Assert.NotNull(bruno.Ultimate.ModulePrefab.GetComponent<BounceRayAbility>());
+            Assert.AreEqual(33, bruno.Ultimate.Id, "Motion Sight: movers outlined around him (Tudor 9 Dec)");
+            Assert.NotNull(BounceRay().ModulePrefab.GetComponent<BounceRayAbility>(), "the Bounce Ray stays in the project, in no kit");
             var fullAuto = AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/38 Full Auto U.asset");
             Assert.NotNull(fullAuto.ModulePrefab.GetComponent<FullAutoAbility>(), "Full Auto stays in the project");
             var abilities = AssetDatabase.LoadAssetAtPath<AbilityCatalogue>("Assets/_Project/Design/Abilities/AbilityCatalogue.asset");

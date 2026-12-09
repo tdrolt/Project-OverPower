@@ -33,13 +33,13 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void AGunsHexScaleSizesItsHexagonPerDegree()
+        public void EveryGunsHexagonRestsAtOneSizeAndGrowsALittleWithBloom()
         {
-            Assert.AreEqual(5f, CrosshairRules.UnitsPerDegree(5f, 1f), 1e-5f, "1 = the theme's size");
-            Assert.AreEqual(1.25f, CrosshairRules.UnitsPerDegree(5f, 0.25f), 1e-5f, "a wide gun draws its stray smaller");
-            Assert.AreEqual(0f, CrosshairRules.UnitsPerDegree(5f, -1f), 1e-5f, "never inside the rest gap");
-            Assert.AreEqual(20f + 30f * 1.25f, CrosshairRules.ReticleRadius(30f, 20f, CrosshairRules.UnitsPerDegree(5f, 0.25f), 120f), 1e-5f,
-                            "a 60 degree spray at a quarter reads well inside the maximum");
+            Assert.AreEqual(20f, CrosshairRules.ReactiveRadius(1f, 1f, 20f, 5f, 24f), 1e-5f, "at its best: the resting size");
+            Assert.AreEqual(20f, CrosshairRules.ReactiveRadius(30f, 30f, 20f, 5f, 24f), 1e-5f, "a wide gun at its best rests at the same size");
+            Assert.AreEqual(30f, CrosshairRules.ReactiveRadius(5f, 1f, 20f, 5f, 24f), 1e-5f, "4 degrees worse: 2 half-degrees x 5");
+            Assert.AreEqual(44f, CrosshairRules.ReactiveRadius(40f, 1f, 20f, 5f, 24f), 1e-5f, "never more than the growth cap");
+            Assert.AreEqual(20f, CrosshairRules.ReactiveRadius(0.5f, 1f, 20f, 5f, 24f), 1e-5f, "never inside the rest");
         }
 
         [Test]

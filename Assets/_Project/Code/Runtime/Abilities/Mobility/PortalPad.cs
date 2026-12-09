@@ -84,7 +84,7 @@ namespace Overpower.Abilities
                 other.Partner = this;
                 PortalPad first = Role == 0 ? this : other;
                 PortalPad second = Role == 0 ? other : this;
-                PortalPadField.Add(new PortalPadField.Pair(PairKey, first.transform.position, second.transform.position, Radius));
+                PortalPadField.Add(new PortalPadField.Pair(PairKey, first.transform.position, second.transform.position, Radius, OwnerActor));
             }
         }
 

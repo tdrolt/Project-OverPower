@@ -21,7 +21,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 162b88f7daaab4d40944da7873542b5c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 7.5
+  damage: 5
   fireInterval: 1.1
   projectilesPerShot: 1
   simultaneous: 0
@@ -31,7 +31,7 @@ MonoBehaviour:
   projectilePrefab: {fileID: 4871219034993948603, guid: 74c8437a051182548aa062643094db0d, type: 3}
   projectileSpeed: 25
   projectileRadius: 0.33
-  maxRange: 28
+  maxRange: 24
   minConeAngle: 1
   maxConeAngle: 14
   bloomPerShot: 10
@@ -39,7 +39,6 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 16
   movingBloomPerSecond: 5
-  aimHexScale: 1
   overheatPerShot: 22
   overheatRefundOnHit: 0
   canCharge: 0
@@ -70,8 +69,10 @@ MonoBehaviour:
   level2Sfx: {fileID: 0}
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0.5
+  guidedMaxDamageBonus: 1.35
   guidedRedirectBonus: 0.2
   guidedRedirectRange: 16
+  guidedBeyondReachMetres: 8
   redirectSfx: {fileID: 8300000, guid: 6f6509d53ad41df49af60705f0bd2c5f, type: 3}
   elementShotRange: 0
   fireElementShot: {fileID: 0}

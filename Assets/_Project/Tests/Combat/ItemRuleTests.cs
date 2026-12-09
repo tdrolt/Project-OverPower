@@ -254,9 +254,9 @@ namespace Overpower.Tests
         [Test]
         public void EachEffectBecomesTheNumberTheGameComputesWith()
         {
-            Assert.AreEqual(1.3f, ItemRules.MoveSpeedMultiplier(0.3f, 0f), 1e-6f);
+            Assert.AreEqual(1.3f, ItemRules.MoveSpeedMultiplier(0.3f), 1e-6f);
             Assert.AreEqual(1.2f, ItemRules.DamageMultiplier(0.2f), 1e-6f);
-            Assert.AreEqual(1.25f * 1.2f, ItemRules.FireRateMultiplier(0.25f, 0.2f), 1e-6f, "Overclock and Clean Vent multiply");
+            Assert.AreEqual(1.25f * 1.2f, ItemRules.FireRateMultiplier(0.25f, 0.2f), 1e-6f, "Overclock and Afterburner multiply");
             Assert.AreEqual(0.4f, ItemRules.HeatMultiplier(0.6f), 1e-6f);
             Assert.AreEqual(0f, ItemRules.HeatMultiplier(1.5f), 1e-6f, "never negative heat");
             Assert.AreEqual(1.8f, ItemRules.ChargeRateMultiplier(0.8f), 1e-6f);
@@ -467,12 +467,31 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void AfterburnerAndTrackstarMultiplyTheMoveSpeed()
+        public void AfterburnerAndOverclockMultiplyTheFireRate()
         {
-            Assert.AreEqual(1f, ItemRules.MoveSpeedMultiplier(0f, 0f), 1e-6f);
-            Assert.AreEqual(1.3f, ItemRules.MoveSpeedMultiplier(0f, 0.3f), 1e-6f);
-            Assert.AreEqual(1.15f * 1.4f, ItemRules.MoveSpeedMultiplier(0.15f, 0.4f), 1e-6f);
-            Assert.AreEqual(1f, ItemRules.MoveSpeedMultiplier(-0.5f, -0.5f), 1e-6f, "never slower");
+            Assert.AreEqual(1f, ItemRules.FireRateMultiplier(0f, 0f), 1e-6f);
+            Assert.AreEqual(1.3f, ItemRules.FireRateMultiplier(0f, 0.3f), 1e-6f);
+            Assert.AreEqual(1.15f * 1.2f, ItemRules.FireRateMultiplier(0.15f, 0.2f), 1e-6f);
+            Assert.AreEqual(1f, ItemRules.FireRateMultiplier(-0.5f, -0.5f), 1e-6f, "never slower");
+            Assert.AreEqual(1f, ItemRules.MoveSpeedMultiplier(-0.5f), 1e-6f, "Trackstar never slows");
+        }
+
+        [Test]
+        public void ThirdStrikesMarkMakesTheMarkersHitsLandHarder()
+        {
+            Assert.AreEqual(1.15f, ItemRules.VulnerableMultiplier(0.15f), 1e-6f);
+            Assert.AreEqual(1.25f, ItemRules.VulnerableMultiplier(0.25f), 1e-6f);
+            Assert.AreEqual(1f, ItemRules.VulnerableMultiplier(-1f), 1e-6f);
+        }
+
+        [Test]
+        public void AnItemCanSetItsOwnLevelThreeNumberOutsideTheWindow()
+        {
+            float[] strike = { 0.15f, 0.25f, 0.25f };
+            Assert.AreEqual(0.1f, ItemRules.Value(strike, 3, false, 0.5f, 0.1f), 1e-6f, "Third Strike keeps +10%, not half of 15%");
+            Assert.AreEqual(0.075f, ItemRules.Value(strike, 3, false, 0.5f, -1f), 1e-6f, "-1 = the usual share");
+            Assert.AreEqual(0.25f, ItemRules.Value(strike, 3, true, 0.5f, 0.1f), 1e-6f, "the window still gives level 2's number");
+            Assert.AreEqual(0f, ItemRules.Value(strike, 2, false, 0.5f, 0.1f), 1e-6f, "only level 3 keeps anything");
         }
 
         [Test]

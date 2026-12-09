@@ -19,10 +19,13 @@ namespace Overpower.Weapons
             public readonly Vector3 A;
             public readonly Vector3 B;
             public readonly float Radius;
+            /// <summary>The player who placed the pads: only their own rounds come out with an extra bounce.</summary>
+            public readonly int OwnerActor;
 
-            public Pair(int key, Vector3 a, Vector3 b, float radius)
+            public Pair(int key, Vector3 a, Vector3 b, float radius, int ownerActor = -1)
             {
                 Key = key;
+                OwnerActor = ownerActor;
                 A = a;
                 B = b;
                 Radius = radius;

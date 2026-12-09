@@ -22,6 +22,7 @@ MonoBehaviour:
   secondaryLine: 'Cover: your rounds bounce off it'
   shift: {fileID: 11400000, guid: 9de6014c9418a8c4d8a8f7c9d7eaa3b0, type: 2}
   shiftLine: 'Portals: two pads for shots and players'
-  ultimate: {fileID: 11400000, guid: ce299e6cb5b6cb547b1cb3f1421bb740, type: 2}
-  ultimateLine: 'Bounce ray: 3 s, 5 bounces, sees movers'
+  ultimate: {fileID: 11400000, guid: 8b76f731fc3271e4dbe4bd8f462e256c, type: 2}
+  ultimateLine: 'Motion Sight: see movers through walls'
+  cooling: -1
   playable: 1

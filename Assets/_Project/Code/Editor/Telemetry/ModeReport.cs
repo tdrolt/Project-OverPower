@@ -34,6 +34,8 @@ namespace Overpower.EditorTools.Telemetry
         public List<int> HiddenZones = new List<int>();
         public DominionData DominionReport;
         public ConquestData ConquestReport;
+        /// <summary>The kit version's per-character rows; null for a log without kits (the old report).</summary>
+        public KitReportData KitReport;
     }
 
     public sealed class RosterEntry
@@ -43,6 +45,9 @@ namespace Overpower.EditorTools.Telemetry
         public int Team = -1;
         public bool Bot;
         public string Build = "";
+        /// <summary>The kit the player held for most of the match (-1 none; always -1 in a log without kits) and its name.</summary>
+        public int Kit = -1;
+        public string KitName = "";
     }
 
     /// <summary>One tab: its key (the page's scope), its label, its window in match seconds and the sections it shows, in order.</summary>
@@ -168,6 +173,10 @@ namespace Overpower.EditorTools.Telemetry
         public int Ultimate = -1;
         public int Absorb;
         public int Recharge;
+        /// <summary>The kit logs only: the kit the player held and the items carried when the round began ("Overclock 3 + Coolant 2").</summary>
+        public int Kit = -1;
+        public string KitName = "";
+        public string Items = "";
     }
 
     /// <summary>Per tab and player: seconds standing on a scoring zone while alive, and seconds dead.</summary>

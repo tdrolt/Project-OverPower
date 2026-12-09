@@ -329,12 +329,27 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheShiftAbilityLightsTheAfterburnerAndItReachesTheMoveSpeed()
+        public void TheShiftAbilityLightsTheAfterburnerAndItReachesTheFireRate()
         {
             Assert.IsTrue(IlWiring.HandsOver(typeof(PlayerItems), "Start", Of(typeof(PlayerItems), "HandleAbilityCast")));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(PlayerItems), "HandleAbilityCast", Of(typeof(ItemRules), nameof(ItemRules.AfterburnerTriggers))));
             Assert.IsTrue(IlWiring.Stores(typeof(PlayerItems), "HandleAbilityCast", typeof(PlayerItems).GetField("afterburnerLeft", Any)));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", typeof(PlayerItems).GetField("afterburnerLeft", Any)));
+        }
+
+        [Test]
+        public void AThirdStrikeMarkReachesTheDamageTheVictimTakes()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), nameof(PlayerItems.StrikeMultiplierFrom), Of(typeof(ItemRules), nameof(ItemRules.VulnerableMultiplier))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), nameof(PlayerItems.AfterLandedHit), typeof(PlayerItems).GetField("strikeMarks", Any)));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), "ApplyDamage", Of(typeof(PlayerItems), nameof(PlayerItems.StrikeMultiplierFrom))));
+        }
+
+        [Test]
+        public void TheKitVersionUsesItsOwnShieldUpgrades()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), "Awake", Of(typeof(ItemCatalogue), nameof(ItemCatalogue.ArmorFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "Awake", Of(typeof(ItemCatalogue), nameof(ItemCatalogue.ArmorFor))));
         }
 
         [Test]

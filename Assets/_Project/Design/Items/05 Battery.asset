@@ -25,6 +25,6 @@ MonoBehaviour:
   everyHits: 3
   description: Your ultimate meter fills faster from everything you do in a fight.
   levelLines:
-  - ultimate fills 40% faster
-  - ultimate fills 60% faster
-  - ultimate fills 60% faster in the window; 10% faster outside it
+  - 'ultimate fills 40% faster'
+  - 'ultimate fills 60% faster'
+  - 'ultimate fills 60% faster in the window; 20% faster outside it'

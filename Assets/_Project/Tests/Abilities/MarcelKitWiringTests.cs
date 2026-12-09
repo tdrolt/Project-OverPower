@@ -100,6 +100,10 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "Update", Of(typeof(GuidedRocket), "ApplyBonus")));
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.Bonus))));
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.Scale))));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.DamageScale))));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "Update", Of(typeof(GuidedRocket), "CapOutsideReach")));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "CapOutsideReach", Of(typeof(GuidedRocketRule), nameof(GuidedRocketRule.MetresLeftOutsideReach))));
+            Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "CapOutsideReach", Of(typeof(ProjectileMotor), nameof(ProjectileMotor.RestartRange))));
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(ProjectileContext), nameof(ProjectileContext.SetDamageMultiplier))));
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(ProjectileMotor), nameof(ProjectileMotor.SetSpeed))));
             Assert.IsTrue(IlWiring.Uses(typeof(GuidedRocket), "ApplyBonus", Of(typeof(ExplodeOnImpact), nameof(ExplodeOnImpact.SetRadiusMultiplier))));
@@ -185,7 +189,9 @@ namespace Overpower.Tests
             GameObject rocket = gun.ProjectilePrefab;
             Assert.NotNull(rocket.GetComponent<GuidedRocket>());
             Assert.NotNull(rocket.GetComponent<ProjectileMotor>(), "a projectile, so it obeys the Dome");
-            Assert.IsTrue(rocket.GetComponent<ExplodeOnImpact>().HurtsShooter);
+            Assert.IsFalse(rocket.GetComponent<ExplodeOnImpact>().HurtsShooter, "his own blast does not hurt him (Tudor 9 Dec)");
+            Assert.Greater(gun.GuidedBeyondReachMetres, 0f, "it cannot fly far past his turning reach");
+            Assert.Greater(gun.GuidedMaxDamageBonus, gun.GuidedMaxBonus, "a long flight is rewarded in damage more than in speed and blast");
             Assert.IsNull(rocket.GetComponent<ScaleDamageWithDistance>(), "the guided bonus replaces it");
             Assert.NotNull(new SerializedObject(rocket.GetComponent<GuidedRocket>()).FindProperty("theme").objectReferenceValue);
             foreach (string today in new[] { "02 Rocket", "03 Rocket - Distance", "04 Rocket - Cursor Fire" })

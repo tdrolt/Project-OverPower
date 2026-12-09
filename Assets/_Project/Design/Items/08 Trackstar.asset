@@ -25,6 +25,6 @@ MonoBehaviour:
   everyHits: 3
   description: You move faster.
   levelLines:
-  - +15% move speed
-  - +22% move speed
-  - +22% move speed in the window; +3.75% outside it
+  - '+15% move speed'
+  - '+22% move speed'
+  - '+22% move speed in the window; +7.5% outside it'

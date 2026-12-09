@@ -236,5 +236,15 @@ namespace Overpower.Tests
             Assert.IsTrue(FuseRule.Catches(Vector3.zero, new Vector3(3f, 2f, 4f), 5f));
             Assert.IsFalse(FuseRule.Catches(Vector3.zero, new Vector3(3.1f, 0f, 4f), 5f));
         }
+
+        [Test]
+        public void HeBurstsOnceTheMomentHisHeatLocksOut()
+        {
+            Assert.IsTrue(FuseRule.OverheatBursts(false, true, 5f, true));
+            Assert.IsFalse(FuseRule.OverheatBursts(true, true, 5f, true), "only on the moment it starts");
+            Assert.IsFalse(FuseRule.OverheatBursts(false, false, 5f, true));
+            Assert.IsFalse(FuseRule.OverheatBursts(false, true, 0f, true), "no reach = no burst");
+            Assert.IsFalse(FuseRule.OverheatBursts(false, true, 5f, false), "not when dead");
+        }
     }
 }

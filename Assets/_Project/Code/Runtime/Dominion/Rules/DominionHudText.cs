@@ -1,3 +1,4 @@
+using UnityEngine;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -32,6 +33,24 @@ namespace Overpower.Dominion
     /// </summary>
     public static class DominionHudText
     {
+        public enum ClockWarning { None, Warn, Pulse }
+
+        /// <summary>The round clock's warning: none, then gold in the last warnSeconds, then pulsing red in the last pulseSeconds. Never in
+        /// sudden death or overtime (their own looks), nor at 0 (no clock).</summary>
+        public static ClockWarning Warning(int secondsLeft, int warnSeconds, int pulseSeconds, bool suddenDeath, bool overtime)
+        {
+            if (suddenDeath || overtime || secondsLeft <= 0) return ClockWarning.None;
+            if (secondsLeft <= pulseSeconds) return ClockWarning.Pulse;
+            return secondsLeft <= warnSeconds ? ClockWarning.Warn : ClockWarning.None;
+        }
+
+        /// <summary>The pulsing clock's scale at this moment: one beat a second, 1 at rest up to peakScale at the start of each second.</summary>
+        public static float ClockPulseScale(float time, float peakScale)
+        {
+            float into = time - Mathf.Floor(time);
+            return 1f + (Mathf.Max(1f, peakScale) - 1f) * (1f - into) * (1f - into);
+        }
+
         /// <summary>Whole seconds left until the stage end, rounded up (so the last second reads 1, never 0 until it is over). 0 when there is no end
         /// (endMs 0, sudden death), when the server clock has not synced (nowMs 0), or when it has passed.</summary>
         public static int SecondsLeft(int endMs, int nowMs)

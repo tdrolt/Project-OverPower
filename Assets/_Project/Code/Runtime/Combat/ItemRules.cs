@@ -13,7 +13,7 @@ namespace Overpower.Combat
     public enum ItemBand { Light, Heavy }
 
     /// <summary>The shop page an item is sold on, in the page's colour.</summary>
-    public enum ItemCategory { Damage, Tankiness, Mobility }
+    public enum ItemCategory { Damage, Durability, Mobility }
 
     /// <summary>
     /// The items' numbers as pure rules (card C2): what a carried item gives in and out of the OverPower window, what the next level costs,
@@ -27,14 +27,16 @@ namespace Overpower.Combat
         public const int TopWindowLevel = 2;
 
         /// <summary>An item's number right now: its level's number while the window is open (level 3 = level 2's); outside it nothing, except
-        /// that level 3 keeps permanentShare of the level-1 number all the time.</summary>
-        public static float Value(IReadOnlyList<float> levelValues, int level, bool windowOpen, float permanentShare)
+        /// that level 3 keeps permanentShare of the level-1 number all the time, or permanentValue when the item sets its own (0 or more).</summary>
+        public static float Value(IReadOnlyList<float> levelValues, int level, bool windowOpen, float permanentShare, float permanentValue = -1f)
         {
             if (levelValues == null || levelValues.Count == 0 || level <= 0)
                 return 0f;
             if (windowOpen)
                 return levelValues[Mathf.Min(level, TopWindowLevel, levelValues.Count) - 1];
-            return level >= MaxLevel ? levelValues[0] * Mathf.Max(0f, permanentShare) : 0f;
+            if (level < MaxLevel)
+                return 0f;
+            return permanentValue >= 0f ? permanentValue : levelValues[0] * Mathf.Max(0f, permanentShare);
         }
 
         /// <summary>The price of buying level levelToBuy (1-based) from a band's three prices; 0 past the table.</summary>
@@ -57,10 +59,15 @@ namespace Overpower.Combat
         /// <summary>A pick is one level, so the levels owned are the picks spent.</summary>
         public static int PicksLeft(int earned, int levelsOwned) => Mathf.Max(0, earned - levelsOwned);
 
-        /// <summary>Trackstar and Afterburner multiply each other and every other speed change the motor holds (no cap in the game).</summary>
-        public static float MoveSpeedMultiplier(float trackstar, float afterburner) => (1f + Mathf.Max(0f, trackstar)) * (1f + Mathf.Max(0f, afterburner));
+        public static float MoveSpeedMultiplier(float trackstar) => 1f + Mathf.Max(0f, trackstar);
         public static float DamageMultiplier(float hollowPoints) => 1f + Mathf.Max(0f, hollowPoints);
-        public static float FireRateMultiplier(float overclock, float cleanVentBonus) => (1f + Mathf.Max(0f, overclock)) * (1f + Mathf.Max(0f, cleanVentBonus));
+        /// <summary>Overclock and Afterburner's burst multiply each other.</summary>
+        public static float FireRateMultiplier(float overclock, float afterburner) => (1f + Mathf.Max(0f, overclock)) * (1f + Mathf.Max(0f, afterburner));
+
+        /// <summary>Third Strike: the extra share of damage a marked enemy takes from the player who marked them.</summary>
+        public static float VulnerableMultiplier(float thirdStrike) => 1f + Mathf.Max(0f, thirdStrike);
+
+
         public static float HeatMultiplier(float coolant) => Mathf.Clamp01(1f - coolant);
         public static float ChargeRateMultiplier(float battery) => 1f + Mathf.Max(0f, battery);
         public static float StatusLengthMultiplier(float tenacity) => Mathf.Clamp01(1f - tenacity);

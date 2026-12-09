@@ -466,5 +466,26 @@ namespace Overpower.Tests
 
         [Test] public void TheMasterAppendsTheRoundToTheHistoryThroughTheTestedHelper() =>
             Assert.IsTrue(IlWiring.Uses(typeof(DominionRoomWrites), Hist(nameof(DominionHistory.Append))));
+
+        [Test]
+        public void TheRoundClockTurnsGoldThenPulsesRedNearItsEnd()
+        {
+            Assert.AreEqual(DominionHudText.ClockWarning.None, DominionHudText.Warning(31, 30, 15, false, false));
+            Assert.AreEqual(DominionHudText.ClockWarning.Warn, DominionHudText.Warning(30, 30, 15, false, false));
+            Assert.AreEqual(DominionHudText.ClockWarning.Warn, DominionHudText.Warning(16, 30, 15, false, false));
+            Assert.AreEqual(DominionHudText.ClockWarning.Pulse, DominionHudText.Warning(15, 30, 15, false, false));
+            Assert.AreEqual(DominionHudText.ClockWarning.Pulse, DominionHudText.Warning(1, 30, 15, false, false));
+            Assert.AreEqual(DominionHudText.ClockWarning.None, DominionHudText.Warning(0, 30, 15, false, false), "no clock");
+            Assert.AreEqual(DominionHudText.ClockWarning.None, DominionHudText.Warning(10, 30, 15, true, false), "sudden death has its own look");
+            Assert.AreEqual(DominionHudText.ClockWarning.None, DominionHudText.Warning(10, 30, 15, false, true), "overtime has its own look");
+        }
+
+        [Test]
+        public void ThePulseBeatsOnceASecond()
+        {
+            Assert.AreEqual(1.15f, DominionHudText.ClockPulseScale(3f, 1.15f), 1e-5f, "the beat");
+            Assert.AreEqual(1f, DominionHudText.ClockPulseScale(3.999999f, 1.15f), 1e-4f, "rests before the next");
+            Assert.AreEqual(1f, DominionHudText.ClockPulseScale(3.5f, 0.5f), 1e-5f, "never shrinks");
+        }
     }
 }

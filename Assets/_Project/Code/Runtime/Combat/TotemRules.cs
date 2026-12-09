@@ -144,6 +144,16 @@ namespace Overpower.Combat
         /// until After Seconds past the totem's end.</summary>
         public static float BarrierSeconds(float totemSecondsLeft, float pulseEvery, float barrierSeconds, float afterSeconds) =>
             totemSecondsLeft <= pulseEvery ? Mathf.Max(barrierSeconds, totemSecondsLeft + Mathf.Max(0f, afterSeconds)) : barrierSeconds;
+
+        /// <summary>One Ice totem gives each ally at most its cap of charges over its whole life: used charges do not come back.</summary>
+        public static bool GivesCharge(int givenSoFar, int cap) => givenSoFar < cap;
+
+        /// <summary>How long the charges last after this pulse: once an ally has had the last charge this totem gives, they keep them until
+        /// After Seconds past the totem's end (no pulse will restart their time); before that, as BarrierSeconds.</summary>
+        public static float ChargeSeconds(int givenAfterThis, int cap, float totemSecondsLeft, float pulseEvery, float barrierSeconds, float afterSeconds) =>
+            givenAfterThis >= cap
+                ? Mathf.Max(barrierSeconds, totemSecondsLeft + Mathf.Max(0f, afterSeconds))
+                : BarrierSeconds(totemSecondsLeft, pulseEvery, barrierSeconds, afterSeconds);
     }
 
     /// <summary>
