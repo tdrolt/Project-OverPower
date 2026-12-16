@@ -181,6 +181,7 @@ namespace Overpower.Dominion
             // neither this writer's wait nor theirs holds the other back.
             RunZoneReset(match);
             RunPoints(now);
+            RunRoundTally();
             AnnounceOverIfDecided(match);
 
             if (Time.unscaledTime < waitForEchoUntil || Time.unscaledTime < nextPresenceCheckAt) return;
@@ -197,7 +198,8 @@ namespace Overpower.Dominion
             if (judgingSuddenDeath) TallySuddenDeath(Rooms.Config.DroppedGraceSeconds);
             DominionWrite write = DominionRoomWrites.Next(true, true, now, room,
                 FlowNumbersOf(config, CentreInPlay(out _)), match.TeamsInMatch, counted ? playersPerTeam : null, // null: the last-team check is skipped
-                judgingSuddenDeath ? suddenDeathTally : null);          // null: sudden death is not judged on a guess
+                judgingSuddenDeath ? suddenDeathTally : null,          // null: sudden death is not judged on a guess
+                RoundStatsFor(room));
             // A sudden-death verdict (a win or a replay) is written only once it has held for a network beat, so every death report has arrived
             // before the stamps are read; any other write goes at once. The decision is SuddenDeathVerdictSettle.ShouldWrite (tested).
             if (!suddenDeathSettle.ShouldWrite(write, judgingSuddenDeath, Time.unscaledTime, SuddenDeathRules.VerdictSettleSeconds)) return;
@@ -338,6 +340,7 @@ namespace Overpower.Dominion
             announceAgainAt = -1f;
             zonesResetSentFor = 0;
             ResetPointsState();
+            roundTally.Begin(0);
             inactiveSince.Clear();
             healAreaWarned = false;
             lastLoggedPoints = null;

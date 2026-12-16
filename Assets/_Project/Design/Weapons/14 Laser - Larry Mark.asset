@@ -20,7 +20,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: a60669549f5c7d140b275d0f5c651a7c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 31
+  damage: 31.5
   fireInterval: 1
   projectilesPerShot: 1
   simultaneous: 0

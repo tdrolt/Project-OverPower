@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Overpower.Combat;
 using Overpower.Data;
+using Overpower.Dominion;
 using Overpower.Match;
 
 namespace Overpower.UI
@@ -303,13 +304,15 @@ namespace Overpower.UI
 
         // ---- buying -----------------------------------------------------------------------------------
 
-        /// <summary>Picks still to make this Dominion round; unlimited elsewhere (gold is the limit there).</summary>
+        /// <summary>Item points still to spend this Dominion round (what the team's round-by-round placings gave, less the levels already bought);
+        /// unlimited elsewhere (gold is the limit there).</summary>
         private int ItemPicksLeft(ShopContext ctx)
         {
             ItemCatalogue catalogue = ItemsCatalogue;
-            if (!ctx.IsDominion || catalogue == null || items == null)
+            DominionDirector director = DominionDirector.Instance;
+            if (!ctx.IsDominion || catalogue == null || items == null || director == null)
                 return int.MaxValue;
-            return ItemRules.PicksLeft(ItemRules.PicksEarned(ctx.Limits.Round, catalogue.FirstPicks, catalogue.PicksPerBreak), items.Carry.TotalLevels);
+            return DominionItemPoints.Left(director.ItemPointsEarned(catalogue, ctx.Limits.Round), items.Carry.TotalLevels);
         }
 
         private void OnItemCardClicked(int id)

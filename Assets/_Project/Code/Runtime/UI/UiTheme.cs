@@ -578,10 +578,10 @@ namespace Overpower.UI
         public string loadoutItemTopLevelText = "Top level";
         [Tooltip("An item card's price line when three items are carried and this is not one of them.")]
         public string loadoutItemSlotsFullText = "Slots full";
-        [Tooltip("Dominion: the items page's count of picks still to make. {0} = picks left.")]
-        public string loadoutItemPicksFormat = "Picks left: {0}";
-        [Tooltip("Dominion: the reason a pick is refused when none are left.")]
-        public string loadoutItemNoPicksText = "No picks left until the next break";
+        [Tooltip("Dominion: the items page's count of item points still to spend. {0} = points left.")]
+        public string loadoutItemPicksFormat = "Points left: {0}";
+        [Tooltip("Dominion: the reason a buy is refused when no item points are left.")]
+        public string loadoutItemNoPicksText = "No points left until the next break";
         [Tooltip("How many item cards stand in one row on the items page.")]
         [Min(1)] public int loadoutItemCardsPerRow = 5;
         [Tooltip("Width of one item card, in canvas units: the row (cards and Loadout Node Spacing between them) must fit Loadout Page Width.")]
@@ -1421,6 +1421,16 @@ namespace Overpower.UI
         public float dominionBreakPulseScale = 1.7f;
         [Tooltip("The big line of the break before round 1, when there is no result yet.")]
         public string dominionBreakFirstText = "GET READY";
+        [Tooltip("The break card's line for your team's item points, from round 2 on, with no comeback bonus (1st place). {0} = the place word (1ST, 2ND, 3RD), {1} = the points your players got for the round to come.")]
+        public string dominionBreakPlaceFormat = "{0} PLACE: +{1}";
+        [Tooltip("The same line when the team placed worse and got a comeback bonus on top. {0} = the place word, {1} = the base points, {2} = the comeback points.")]
+        public string dominionBreakPlaceComebackFormat = "{0} PLACE: +{1}, +{2} COMEBACK";
+        [Tooltip("The break card's line before round 1, where no round has been played. {0} = the item points every player starts with.")]
+        public string dominionBreakFirstPointsFormat = "ITEM POINTS: +{0}";
+        [Tooltip("How the places read in the break card's line: first, second and third place.")]
+        public string[] dominionBreakPlaceWords = { "1ST", "2ND", "3RD" };
+        [Tooltip("Font size of the break card's item points line.")]
+        public float dominionBreakPlaceSize = 30f;
         [Tooltip("The word between the two teams' points on the break card.")]
         public string dominionBreakPointsLabel = "points";
         [Tooltip("Gap between the teams' points on the break card.")]

@@ -169,7 +169,8 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(LoadoutScreen), "OnItemCardClicked", Of(typeof(ItemShopRules), nameof(ItemShopRules.Offered))));
             Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "OnItemCardClicked", Of(typeof(PlayerItems), nameof(PlayerItems.Buy))));
             Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "OnItemCardClicked", Of(typeof(ItemShopRules), nameof(ItemShopRules.TelemetryId))));
-            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "ItemPicksLeft", Of(typeof(ItemRules), nameof(ItemRules.PicksEarned))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "ItemPicksLeft", Of(typeof(Overpower.Dominion.DominionItemPoints), nameof(Overpower.Dominion.DominionItemPoints.Left))));
+            Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), "ItemPicksLeft", Of(typeof(Overpower.Dominion.DominionDirector), nameof(Overpower.Dominion.DominionDirector.ItemPointsEarned))));
             Assert.IsTrue(IlWiring.Uses(typeof(LoadoutScreen), nameof(LoadoutScreen.ShowPage), Of(typeof(ShopPageChoice), nameof(ShopPageChoice.For))));
         }
 

@@ -29,6 +29,8 @@ namespace Overpower.Dominion
         public int[] History;
         /// <summary>dHistW: the winning team of each finished round (-1 = none), one per dHist round; null in an older room.</summary>
         public int[] HistoryWinners;
+        /// <summary>dHstat: every finished round's captures, kills and deaths per team (DominionHistory.StatOf); null in an older room.</summary>
+        public int[] HistoryStats;
         /// <summary>dOtT: the teams playing the current overtime; null = none written (not in overtime).</summary>
         public int[] OvertimeTeams;
         /// <summary>dSdR: the round the current sudden death decides; 0 = it decides the match (or no sudden death).</summary>
@@ -58,6 +60,7 @@ namespace Overpower.Dominion
             if (props.TryGetValue(DominionKeys.SuddenDeathTeams, out object sdt) && sdt is int[] sdTeams) state.SuddenDeathTeams = sdTeams;
             if (props.TryGetValue(DominionKeys.History, out object hist) && hist is int[] h) state.History = h;
             if (props.TryGetValue(DominionKeys.HistoryWinners, out object histW) && histW is int[] hw) state.HistoryWinners = hw;
+            if (props.TryGetValue(DominionKeys.HistoryStats, out object histS) && histS is int[] hs) state.HistoryStats = hs;
             if (props.TryGetValue(DominionKeys.OvertimeTeams, out object ot) && ot is int[] otTeams) state.OvertimeTeams = otTeams;
             if (props.TryGetValue(DominionKeys.SuddenDeathRound, out object sdr) && sdr is int sdRound) state.SuddenDeathRound = sdRound;
             return state;
@@ -112,8 +115,9 @@ namespace Overpower.Dominion
         /// <param name="playersPerTeam">Players present per team id (index = team id).</param>
         /// <param name="suddenDeath">Who lives per team and when each team's last player fell (SuddenDeathRules.Tally, read from the players'
         /// alive flags and death stamps); null = not known, so sudden death is not judged.</param>
+        /// <param name="roundStats">The master's count of the round's zones captured, kills and deaths, written with the round's end (dHstat); null = zeros.</param>
         public static DominionWrite Next(bool dominion, bool live, int nowMs, DominionRoomState room, DominionFlowNumbers cfg,
-                                         int[] teamsInMatch, int[] playersPerTeam, SuddenDeathRules.Tally suddenDeath = null)
+                                         int[] teamsInMatch, int[] playersPerTeam, SuddenDeathRules.Tally suddenDeath = null, DominionRoundStats roundStats = null)
         {
             if (!dominion || !live || nowMs == 0) return null;
 
@@ -159,12 +163,13 @@ namespace Overpower.Dominion
                     over[DominionKeys.History] = DominionHistory.Append(room.History, room.Points);
                     // Nobody won that round (A49): the wins above are the ones already counted, so the table must not bold the points leader.
                     over[DominionKeys.HistoryWinners] = DominionHistory.AppendWinner(room.HistoryWinners, DominionHistory.CutShort);
+                    over[DominionKeys.HistoryStats] = DominionHistory.AppendStats(room.HistoryStats, room.History, roundStats);
                 }
                 ClearOvertime(over, room);
                 return Stage(room, "last team standing", over);
             }
 
-            if (room.Stage == DominionStage.SuddenDeath) return NextInSuddenDeath(room, nowMs, cfg, teamsInMatch, suddenDeath); // no clock: the players end it
+            if (room.Stage == DominionStage.SuddenDeath) return NextInSuddenDeath(room, nowMs, cfg, teamsInMatch, suddenDeath, roundStats); // no clock: the players end it
 
             // Overtime ends the moment a team is a lead ahead of the other overtime teams, however much of the minute is left. Judged on the points
             // the master has written (room.Points), and the write expects the dPseq they were built on, exactly as the buzzer's does.
@@ -173,9 +178,9 @@ namespace Overpower.Dominion
                 ? DominionRules.OvertimeTeamsPresent(OvertimeTeamsOf(room, teamsInMatch), playersPerTeam) : null;
             if (overtimeTeams != null)
             {
-                if (overtimeTeams.Length == 1) return ScoreRound(room, nowMs, cfg, teamsInMatch, overtimeTeams);
+                if (overtimeTeams.Length == 1) return ScoreRound(room, nowMs, cfg, teamsInMatch, overtimeTeams, roundStats);
                 int leader = DominionRules.OvertimeLeader(room.Points, overtimeTeams, cfg.OvertimeLeadPoints);
-                if (leader >= 0) return ScoreRound(room, nowMs, cfg, teamsInMatch, new[] { leader });
+                if (leader >= 0) return ScoreRound(room, nowMs, cfg, teamsInMatch, new[] { leader }, roundStats);
                 if (DominionRules.OvertimeNeedsNarrowing(OvertimeTeamsOf(room, teamsInMatch), overtimeTeams))
                     return Stage(room, WhatOvertimeNarrowed, new Hashtable { { DominionKeys.OvertimeTeams, overtimeTeams } });
             }
@@ -211,7 +216,7 @@ namespace Overpower.Dominion
                     }, scoresRound: true); // built on the points the buzzer saw: a points write in between refuses it and the next try judges again
                 winners = buzzer.Winners;
             }
-            return ScoreRound(room, nowMs, cfg, teamsInMatch, winners);
+            return ScoreRound(room, nowMs, cfg, teamsInMatch, winners, roundStats);
         }
 
         /// <summary>What the write that starts an overtime is called (DominionWrite.What).</summary>
@@ -232,7 +237,7 @@ namespace Overpower.Dominion
 
         /// <summary>A round is over with these winners (one, several for a shared round, or none): its own sudden death (A65), or score it, then break,
         /// match over or sudden death.</summary>
-        private static DominionWrite ScoreRound(DominionRoomState room, int nowMs, DominionFlowNumbers cfg, int[] teamsInMatch, int[] roundWinners)
+        private static DominionWrite ScoreRound(DominionRoomState room, int nowMs, DominionFlowNumbers cfg, int[] teamsInMatch, int[] roundWinners, DominionRoundStats roundStats)
         {
             // A65: a shared round that would hand a sharing team the match is decided by sudden death between the sharers. No wins and no history
             // yet: dPts keeps the round's points through it, and the verdict scores the round (NextInSuddenDeath).
@@ -250,7 +255,7 @@ namespace Overpower.Dominion
                 ClearOvertime(toSuddenDeath.Props, room);
                 return toSuddenDeath;
             }
-            return ScoredRound(room, nowMs, cfg, teamsInMatch, roundWinners, DominionHistory.EncodeWinners(roundWinners), scoresRound: true);
+            return ScoredRound(room, nowMs, cfg, teamsInMatch, roundWinners, DominionHistory.EncodeWinners(roundWinners), scoresRound: true, roundStats: roundStats);
         }
 
         /// <summary>What the write that sends a shared round to its own sudden death is called (DominionWrite.What).</summary>
@@ -261,13 +266,14 @@ namespace Overpower.Dominion
 
         /// <summary>The round's winners count: wins, history and its dHistW entry in one write, then break, match over or the match's sudden death.</summary>
         private static DominionWrite ScoredRound(DominionRoomState room, int nowMs, DominionFlowNumbers cfg, int[] teamsInMatch, int[] roundWinners,
-                                                 int historyEntry, bool scoresRound, string what = null)
+                                                 int historyEntry, bool scoresRound, string what = null, DominionRoundStats roundStats = null)
         {
             int[] wins = DominionRules.WinsAfterRound(room.Wins, roundWinners);
             // The round's final points go into the history in the same write (dPts is cleared at the next round's start): the result table needs them.
             int[] history = DominionHistory.Append(room.History, room.Points);
             // Its winners are kept beside the points (-1 for a tie, a shared entry for an overtime that ran out), so the table bolds who the wins counted.
             int[] historyWinners = DominionHistory.AppendWinner(room.HistoryWinners, historyEntry);
+            int[] historyStats = DominionHistory.AppendStats(room.HistoryStats, room.History, roundStats);
             RoundOutcome outcome = DominionRules.AfterRound(room.Round, wins, cfg.RoundsToWin, cfg.MaxRounds, teamsInMatch);
             DominionWrite write;
             switch (outcome.Next)
@@ -280,6 +286,7 @@ namespace Overpower.Dominion
                         { DominionKeys.Wins, wins },
                         { DominionKeys.History, history },
                         { DominionKeys.HistoryWinners, historyWinners },
+                        { DominionKeys.HistoryStats, historyStats },
                     }, scoresRound);
                     break;
                 case DominionStage.SuddenDeath:
@@ -293,6 +300,7 @@ namespace Overpower.Dominion
                         { DominionKeys.Wins, wins },
                         { DominionKeys.History, history },
                         { DominionKeys.HistoryWinners, historyWinners },
+                        { DominionKeys.HistoryStats, historyStats },
                     }, scoresRound);
                     break;
                 default:
@@ -304,6 +312,7 @@ namespace Overpower.Dominion
                         { DominionKeys.Wins, wins },
                         { DominionKeys.History, history },
                         { DominionKeys.HistoryWinners, historyWinners },
+                        { DominionKeys.HistoryStats, historyStats },
                         { DominionKeys.CentrePayout, null }, // null removes the key: the round's last payout time is stale in the break (the next round start writes a fresh one)
                     }, scoresRound);
                     if (room.Stage == DominionStage.SuddenDeath)
@@ -337,7 +346,7 @@ namespace Overpower.Dominion
         /// tied ones with anyone alive wins the match (or, in a round's own sudden death, that round); when all have fallen the team whose last player fell latest wins, and only the exact same server
         /// moment starts it over (A8) with a new circle start; two or more alive writes nothing. Only after the judging beat, and the write expects the
         /// circle start it judged, so two masters cannot both replay and a replay cannot be followed by a stale win.</summary>
-        private static DominionWrite NextInSuddenDeath(DominionRoomState room, int nowMs, DominionFlowNumbers cfg, int[] teamsInMatch, SuddenDeathRules.Tally tally)
+        private static DominionWrite NextInSuddenDeath(DominionRoomState room, int nowMs, DominionFlowNumbers cfg, int[] teamsInMatch, SuddenDeathRules.Tally tally, DominionRoundStats roundStats)
         {
             if (tally == null || room.SuddenDeathMs == 0 || !SuddenDeathRules.MayEvaluate(room.SuddenDeathMs, nowMs)) return null;
             int[] playing = DominionRules.TeamsPlayingSuddenDeath(room.SuddenDeathTeams, room.Wins, teamsInMatch);
@@ -349,7 +358,7 @@ namespace Overpower.Dominion
                 // A65: the round's sudden death gives its winner the round win alone; then the match is over, the next round's break, or (no
                 // rounds left and still level) the match's own sudden death.
                 write = ScoredRound(room, nowMs, cfg, teamsInMatch, new[] { verdict.Team }, DominionHistory.EncodeSuddenDeathWinner(verdict.Team),
-                    scoresRound: false, what: WhatSuddenDeathWon);
+                    scoresRound: false, what: WhatSuddenDeathWon, roundStats: roundStats);
             else if (verdict.State == SuddenDeathState.Won)
                 write = Stage(room, WhatSuddenDeathWon, new Hashtable
                 {

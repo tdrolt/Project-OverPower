@@ -109,7 +109,7 @@ namespace Overpower.UI
                 case PurchaseBlock.CannotAfford: return $"Need {price - Balance} more credits";
                 case PurchaseBlock.NotInBreak: return string.IsNullOrEmpty(closedText) ? "The shop is closed" : closedText;
                 case PurchaseBlock.LockedUntilBreak: return string.IsNullOrEmpty(lockedText) ? "Locked until the break" : lockedText;
-                case PurchaseBlock.NoPicksLeft: return string.IsNullOrEmpty(noPicksText) ? "No picks left" : noPicksText;
+                case PurchaseBlock.NoPicksLeft: return string.IsNullOrEmpty(noPicksText) ? "No points left" : noPicksText;
                 default: return "";
             }
         }

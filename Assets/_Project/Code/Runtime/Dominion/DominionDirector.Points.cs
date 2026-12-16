@@ -86,7 +86,9 @@ namespace Overpower.Dominion
         private void OnCaptureWritten(int zone, int newOwner, int previousOwner, int previousHeldMs)
         {
             if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient || !DominionMode.IsActive()) return;
-            if (!DominionRules.IsRoundPlay(DominionRoomState.Read(PhotonNetwork.CurrentRoom.CustomProperties).Stage)) return;
+            DominionRoomState room = DominionRoomState.Read(PhotonNetwork.CurrentRoom.CustomProperties);
+            if (!DominionRules.IsRoundPlay(room.Stage)) return;
+            NoteCaptureForRound(room, newOwner);
             DominionConfig config = Config();
             if (config == null || newOwner < 0 || newOwner >= pendingBounty.Length) return;
 

@@ -17,7 +17,7 @@ namespace Overpower.Combat
 
     /// <summary>
     /// The items' numbers as pure rules (card C2): what a carried item gives in and out of the OverPower window, what the next level costs,
-    /// how many Dominion picks a player has, and how each effect turns into the multiplier the game already computes with.
+    /// and how each effect turns into the multiplier the game already computes with.
     /// </summary>
     public static class ItemRules
     {
@@ -46,18 +46,6 @@ namespace Overpower.Combat
                 return 0;
             return bandPrices[levelToBuy - 1];
         }
-
-        /// <summary>Dominion: the picks a player has had by this round (the round being played, or the one a break leads into): firstPicks
-        /// before round 1, then picksPerBreak at every later break. None before round 1 exists.</summary>
-        public static int PicksEarned(int round, int firstPicks, int picksPerBreak)
-        {
-            if (round < 1)
-                return 0;
-            return Mathf.Max(0, firstPicks) + Mathf.Max(0, picksPerBreak) * (round - 1);
-        }
-
-        /// <summary>A pick is one level, so the levels owned are the picks spent.</summary>
-        public static int PicksLeft(int earned, int levelsOwned) => Mathf.Max(0, earned - levelsOwned);
 
         public static float MoveSpeedMultiplier(float trackstar) => 1f + Mathf.Max(0f, trackstar);
         public static float DamageMultiplier(float hollowPoints) => 1f + Mathf.Max(0f, hollowPoints);

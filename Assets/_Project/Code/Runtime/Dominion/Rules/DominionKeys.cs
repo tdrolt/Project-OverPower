@@ -48,6 +48,11 @@ namespace Overpower.Dominion
         /// wins counted, not the points leader. Absent in a room from before it existed: the table then falls back to the points leader.</summary>
         public const string HistoryWinners = "dHistW";
 
+        /// <summary>int[]: each finished round's zones captured, kills and deaths per team (DominionRoundStats), rounds x TeamSlots x 3 flattened, one round per
+        /// dHist round in the same order. Written by the master in the same write that appends dHist; with the points and the round's winners it fixes each team's
+        /// place in the round, which sets the comeback item points. Absent until round 1 is over, and in a room from before it existed (places then use points alone).</summary>
+        public const string HistoryStats = "dHstat";
+
         /// <summary>int[]: the teams playing the current overtime: every team of the match with anyone left in it (narrowed when a team empties). Written with the Overtime stage,
         /// removed again by the write that ends the round. Absent outside overtime.</summary>
         public const string OvertimeTeams = "dOtT";

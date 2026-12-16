@@ -110,6 +110,9 @@ namespace Overpower.UI
         {
             pickerWash.enabled = on;
             pickerLabel.gameObject.SetActive(on);
+            // The slot's own "not ready" words would sit over the picker's choice.
+            if (blockReasonText != null)
+                blockReasonText.gameObject.SetActive(!on);
             if (!on) return;
             pickerWash.color = new Color(wash.r, wash.g, wash.b, 0.42f);
             pickerLabel.text = label ?? "";

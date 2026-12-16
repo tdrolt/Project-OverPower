@@ -36,8 +36,9 @@ MonoBehaviour:
   heavyPrices: 840300004c04000078050000
   permanentShare: 1
   kitArmor: {fileID: 11400000, guid: 8c6b60d4eb134856a19d6d951dff5fe3, type: 2}
-  firstPicks: 1
-  picksPerBreak: 2
+  pointsBeforeRound: 010000000300000004000000
+  comebackByPlace: 000000000100000002000000
+  itemPointCap: 9
   windowSeconds: 10
   cooldownSeconds: 75
   endWarningSeconds: 3

@@ -241,8 +241,8 @@ MonoBehaviour:
   loadoutItemNotCarriedText: Not carried
   loadoutItemTopLevelText: Top level
   loadoutItemSlotsFullText: Slots full
-  loadoutItemPicksFormat: 'Picks left: {0}'
-  loadoutItemNoPicksText: No picks left until the next break
+  loadoutItemPicksFormat: 'Points left: {0}'
+  loadoutItemNoPicksText: No points left until the next break
   loadoutItemCardsPerRow: 5
   loadoutItemCardWidth: 312
   loadoutItemCardHeight: 96
@@ -548,6 +548,14 @@ MonoBehaviour:
   dominionBreakPulseSeconds: 0.6
   dominionBreakPulseScale: 1.7
   dominionBreakFirstText: GET READY
+  dominionBreakPlaceFormat: '{0} PLACE: +{1}'
+  dominionBreakPlaceComebackFormat: '{0} PLACE: +{1}, +{2} COMEBACK'
+  dominionBreakFirstPointsFormat: 'ITEM POINTS: +{0}'
+  dominionBreakPlaceWords:
+  - 1ST
+  - 2ND
+  - 3RD
+  dominionBreakPlaceSize: 30
   dominionBreakPointsLabel: points
   dominionBreakPointsGap: 28
   dominionBreakPointsLabelSize: 24

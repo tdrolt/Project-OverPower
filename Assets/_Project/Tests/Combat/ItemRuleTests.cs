@@ -63,17 +63,6 @@ namespace Overpower.Tests
             Assert.AreEqual(0, ItemRules.Price(0, light));
         }
 
-        [Test]
-        public void DominionGivesOnePickBeforeRoundOneAndTwoAtEveryBreak()
-        {
-            Assert.AreEqual(0, ItemRules.PicksEarned(0, 1, 2));
-            Assert.AreEqual(1, ItemRules.PicksEarned(1, 1, 2));
-            Assert.AreEqual(3, ItemRules.PicksEarned(2, 1, 2));
-            Assert.AreEqual(5, ItemRules.PicksEarned(3, 1, 2));
-            Assert.AreEqual(2, ItemRules.PicksLeft(5, 3));
-            Assert.AreEqual(0, ItemRules.PicksLeft(1, 3), "never below none");
-        }
-
         // ---- the carry ------------------------------------------------------------------------------
 
         [Test]

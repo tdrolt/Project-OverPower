@@ -237,6 +237,19 @@ namespace Overpower.Dominion
         public static string FlashText(string format, int points, string[] teamNames, int team) =>
             Fmt(format, points, LobbyRoomRules.TeamName(teamNames, team).ToUpperInvariant());
 
+        // ---------------------------------------------------------------- the item points line
+
+        /// <summary>The break card's line for the item points the team just got: "2ND PLACE: +3, +1 COMEBACK"; with no comeback (1st place) "1ST PLACE: +4";
+        /// before round 1 (no place) "ITEM POINTS: +1". Empty when the team got nothing to report (a spectator, or a cap already reached).</summary>
+        public static string ItemPointsLine(ItemPointsGain gain, bool firstBreak, string placeFormat, string comebackFormat, string firstFormat, string[] placeWords)
+        {
+            if (gain.Total <= 0) return "";
+            if (firstBreak || gain.Place < 1) return Fmt(firstFormat, gain.Total);
+            string word = placeWords != null && gain.Place <= placeWords.Length && !string.IsNullOrEmpty(placeWords[gain.Place - 1])
+                ? placeWords[gain.Place - 1] : gain.Place.ToString(CultureInfo.InvariantCulture);
+            return gain.Comeback > 0 ? Fmt(comebackFormat, word, gain.Base, gain.Comeback) : Fmt(placeFormat, word, gain.Base);
+        }
+
         // ---------------------------------------------------------------- the result
 
         /// <summary>"PURPLE WINS 2–1". The score is the winner's round wins first, then the other teams' wins, highest first, joined by the separator
@@ -359,6 +372,36 @@ namespace Overpower.Dominion
         /// <summary>Was the round the break card is about (see WinnersOfFinishedRound) won in its own sudden death.</summary>
         public static bool FinishedRoundWonInSuddenDeath(DominionRoomState state) =>
             state.Round >= 2 && state.HistoryWinners != null && state.Round - 2 < state.HistoryWinners.Length && WonInSuddenDeath(state.HistoryWinners[state.Round - 2]);
+
+        /// <summary>The three numbers dHstat keeps per team per round, in this order.</summary>
+        public const int CapturesStat = 0, KillsStat = 1, DeathsStat = 2, StatsPerTeam = 3;
+
+        /// <summary>The stats with one more round: the old values (padded with zero rounds up to the history's round count, for a room that had no stats
+        /// yet), then the round's captures, kills and deaths per team. Null stats = a round of zeros, so the table stays level with dHist. Never edits the input.</summary>
+        public static int[] AppendStats(int[] stats, int[] history, DominionRoundStats round)
+        {
+            int perRound = DominionKeys.TeamSlots * StatsPerTeam;
+            int rounds = Math.Max(RoundCount(history), stats != null ? stats.Length / perRound : 0);
+            var result = new int[(rounds + 1) * perRound];
+            if (stats != null) Array.Copy(stats, result, stats.Length - stats.Length % perRound);
+            if (round == null) return result;
+            for (int team = 0; team < DominionKeys.TeamSlots; team++)
+            {
+                int at = rounds * perRound + team * StatsPerTeam;
+                result[at + CapturesStat] = round.Captures[team];
+                result[at + KillsStat] = round.Kills[team];
+                result[at + DeathsStat] = round.Deaths[team];
+            }
+            return result;
+        }
+
+        /// <summary>One of a team's stats in a round (0-based round, stat = CapturesStat, KillsStat or DeathsStat); 0 for a cell that is not there.</summary>
+        public static int StatOf(int[] stats, int round, int team, int stat)
+        {
+            if (stats == null || round < 0 || team < 0 || team >= DominionKeys.TeamSlots || stat < 0 || stat >= StatsPerTeam) return 0;
+            int index = (round * DominionKeys.TeamSlots + team) * StatsPerTeam + stat;
+            return index < stats.Length ? stats[index] : 0;
+        }
 
         public static int RoundCount(int[] history) => history == null ? 0 : history.Length / DominionKeys.TeamSlots;
 

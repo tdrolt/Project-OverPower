@@ -70,7 +70,7 @@ namespace Overpower.Tests
         {
             var asset = AssetDatabase.LoadAssetAtPath<UiTheme>("Assets/_Project/Design/Settings/UiTheme.asset");
             Assert.AreEqual("Weapons", asset.loadoutTabWeaponsText);
-            Assert.AreEqual("Abilities & Armor", asset.loadoutTabAbilitiesArmorText);
+            Assert.AreEqual("Abilities & Shield", asset.loadoutTabAbilitiesArmorText);
         }
 
         // ---- Tudor: the right-click slot is called Attachment (and no longer Equipment) wherever the player reads it ----

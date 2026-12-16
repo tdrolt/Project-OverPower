@@ -133,7 +133,7 @@ namespace Overpower.UI
                     breakCard.SetDotsToWin(config.RoundsToWin);
                     breakCard.Refresh(teams, state.Round, state.Round <= 1, state.Points, finishedWinners, finishedInSuddenDeath, state.Wins, DominionHudText.SecondsLeft(state.EndMs, now),
                         Mathf.RoundToInt(config.BreakCountdownSeconds), config.WeaponDepthByRound, config.ArmorUpgradesByRound, names,
-                        Teams.TryGetPlayingTeam(PhotonNetwork.LocalPlayer, out _), OpenTheShop);
+                        Teams.TryGetPlayingTeam(PhotonNetwork.LocalPlayer, out _), OpenTheShop, ItemPointsLine());
                     break;
                 default: // None (before round 1 is written) and Over (the result panel takes the screen)
                     HideBars();
@@ -180,6 +180,27 @@ namespace Overpower.UI
             // The centre paid out: the next payout time moved and one team's points rose by the payout. A joiner's first read never flashes.
             int paid = DominionHudText.CentrePayoutTeam(previous.CentreMs, state.CentreMs, previous.Points, state.Points, config.CentrePayoutPoints, CentreHolder());
             if (paid >= 0) round.Flash(paid, config.CentrePayoutPoints, theme.scoreboardTeamNames);
+        }
+
+        private string pointsLine = "";
+        private int pointsLineRound = -1, pointsLineTeam = -2;
+        private int[] pointsLineHistory, pointsLineStats, pointsLineWinners;
+
+        /// <summary>The break card's item points words for the local team: worked out again only when the round, the team or the room's finished-round
+        /// record changed (the card asks every frame).</summary>
+        private string ItemPointsLine()
+        {
+            ItemCatalogue catalogue = rooms != null && rooms.Config != null ? rooms.Config.Items : null;
+            DominionDirector director = DominionDirector.Instance;
+            if (catalogue == null || director == null) return "";
+            Teams.TryGetPlayingTeam(PhotonNetwork.LocalPlayer, out int team);
+            if (pointsLineRound == state.Round && pointsLineTeam == team && ReferenceEquals(pointsLineHistory, state.History)
+                && ReferenceEquals(pointsLineStats, state.HistoryStats) && ReferenceEquals(pointsLineWinners, state.HistoryWinners)) return pointsLine;
+            pointsLineRound = state.Round; pointsLineTeam = team;
+            pointsLineHistory = state.History; pointsLineStats = state.HistoryStats; pointsLineWinners = state.HistoryWinners;
+            pointsLine = DominionHudText.ItemPointsLine(director.ItemPointsGained(catalogue, state, state.Round), state.Round <= 1,
+                theme.dominionBreakPlaceFormat, theme.dominionBreakPlaceComebackFormat, theme.dominionBreakFirstPointsFormat, theme.dominionBreakPlaceWords);
+            return pointsLine;
         }
 
         private void RefreshCentre(DominionConfig config, int now, string[] names)

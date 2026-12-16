@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Overpower.Data
 {
     /// <summary>
-    /// Every item and every number around them (cards C1, C2): prices, the carry, level 3's permanent share, Dominion's picks, the OverPower
+    /// Every item and every number around them (cards C1, C2): prices, the carry, level 3's permanent share, Dominion's item points, the OverPower
     /// key's window and cooldown with its four defaults, and how the window looks and sounds. Assigned on GameplayConfig; empty there = no items
     /// and no X key (the old game).
     /// </summary>
@@ -42,13 +42,20 @@ namespace Overpower.Data
         public static ArmorConfig ArmorFor(ItemCatalogue items, ArmorConfig fallback) =>
             items != null && items.kitArmor != null ? items.kitArmor : fallback;
 
-        [Header("Dominion picks (no gold)")]
-        [Tooltip("Picks before round 1. A pick is a new item or one more level of one you carry.")]
-        [SerializeField, Min(0)] private int firstPicks = 1;
-        public int FirstPicks => firstPicks;
-        [Tooltip("Picks added at every later break. Picks not used are kept for later.")]
-        [SerializeField, Min(0)] private int picksPerBreak = 2;
-        public int PicksPerBreak => picksPerBreak;
+        [Header("Dominion item points (no gold)")]
+        [Tooltip("Item points every player gets before round 1, round 2 and round 3, in that order (1, 3, 4). A point buys a new item at level 1 " +
+                 "or one more level of an item you carry. Points not spent are kept for later. A round past the list gets the last number.")]
+        [SerializeField] private int[] pointsBeforeRound = { 1, 3, 4 };
+        [Tooltip("The comeback: extra item points on top, by the place your team took in the round that just ended, for 1st, 2nd and 3rd place " +
+                 "(0, 1, 2): the worse the team placed, the more each player gets. With two teams the loser is 2nd. A round both teams scored " +
+                 "nothing in puts every team 2nd; a shared round puts every team that shared it 1st.")]
+        [SerializeField] private int[] comebackByPlace = { 0, 1, 2 };
+        [Tooltip("The most item points a player can ever have in total, spent or not (9 = a full build: 3 items at level 3). " +
+                 "Points that would go past it are lost.")]
+        [SerializeField, Min(0)] private int itemPointCap = 9;
+        public IReadOnlyList<int> PointsBeforeRound => pointsBeforeRound;
+        public IReadOnlyList<int> ComebackByPlace => comebackByPlace;
+        public int ItemPointCap => itemPointCap;
 
         [Header("The OverPower key (X)")]
         [Tooltip("Window seconds: how long all carried items work after pressing X.")]
@@ -149,6 +156,10 @@ namespace Overpower.Data
             }
             if (lightPrices == null || lightPrices.Length != ItemRules.MaxLevel || heavyPrices == null || heavyPrices.Length != ItemRules.MaxLevel)
                 problems.Add($"Item Catalogue: Light Prices and Heavy Prices need exactly {ItemRules.MaxLevel} prices each (one per level).");
+            if (pointsBeforeRound == null || pointsBeforeRound.Length == 0)
+                problems.Add("Item Catalogue: Points Before Round needs at least one number (the points before round 1).");
+            if (comebackByPlace == null || comebackByPlace.Length == 0)
+                problems.Add("Item Catalogue: Comeback By Place needs at least one number (the bonus for 1st place).");
             return problems;
         }
 

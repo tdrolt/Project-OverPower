@@ -19,7 +19,8 @@ namespace Overpower.UI
         private readonly UiTheme theme;
         private readonly Transform parent;
         private RectTransform card;
-        private TextMeshProUGUI header, headline, sharedLine, scoreLine, matchPointLine, opens, countdown;
+        private TextMeshProUGUI header, headline, sharedLine, scoreLine, matchPointLine, placeLine, opens, countdown;
+        private string drawnPlaceLine = "";
         private bool countdownIsBig;
         private LobbyButton pick;
         private GameObject pickRow;
@@ -47,6 +48,7 @@ namespace Overpower.UI
         public string HeadlineText => headline != null ? headline.text : "";
         public string SharedLineText => sharedLine != null && sharedLine.gameObject.activeSelf ? sharedLine.text : "";
         public string ScoreText => scoreLine != null && scoreLine.gameObject.activeSelf ? scoreLine.text : "";
+        public string PlaceLineText => placeLine != null && placeLine.gameObject.activeSelf ? placeLine.text : "";
         public string MatchPointText => matchPointLine != null && matchPointLine.gameObject.activeSelf ? matchPointLine.text : "";
         public string OpensText => opens != null ? opens.text : "";
         public string CountdownText => countdown != null && !countdownIsBig ? countdown.text : "";
@@ -68,9 +70,9 @@ namespace Overpower.UI
 
         /// <summary>round is the round the break leads to; points are the finished round's final points (the room keeps them through the break);
         /// winners are the teams the room recorded as winning it (several = shared round, none = tie); inSuddenDeath = its own sudden death decided it;
-        /// canPick is false for a spectator (no shop).</summary>
+        /// canPick is false for a spectator (no shop); itemPointsLine is the words for the item points the local team just got (empty = no line).</summary>
         public void Refresh(int[] teams, int round, bool firstBreak, int[] points, int[] winners, bool inSuddenDeath, int[] wins, int secondsLeft, int bigFromSeconds,
-                            int[] depthByRound, int[] armorByRound, string[] teamNames, bool canPick, System.Action onPick)
+                            int[] depthByRound, int[] armorByRound, string[] teamNames, bool canPick, System.Action onPick, string itemPointsLine = "")
         {
             if (teams == null || teams.Length < 2) { SetVisible(false); return; }
             int dots = Mathf.Max(1, dotsToWin);
@@ -78,9 +80,10 @@ namespace Overpower.UI
             SetVisible(true);
 
             if (!drawn || round != drawnRound || firstBreak != drawnFirstBreak || canPick != drawnCanPick || inSuddenDeath != drawnInSuddenDeath
-                || !SameInts(points, drawnPoints) || !SameInts(wins, drawnWins) || !SameInts(winners, drawnWinners))
+                || (itemPointsLine ?? "") != drawnPlaceLine || !SameInts(points, drawnPoints) || !SameInts(wins, drawnWins) || !SameInts(winners, drawnWinners))
             {
                 drawn = true;
+                drawnPlaceLine = itemPointsLine ?? "";
                 drawnRound = round; drawnFirstBreak = firstBreak; drawnCanPick = canPick; drawnInSuddenDeath = inSuddenDeath;
                 drawnPoints = points != null ? (int[])points.Clone() : System.Array.Empty<int>();
                 drawnWins = wins != null ? (int[])wins.Clone() : System.Array.Empty<int>();
@@ -107,6 +110,8 @@ namespace Overpower.UI
                     DominionHudText.MatchPointTeams(teams, wins, dotsToWin), teamNames, hex, theme.dominionBreakNamesSeparator);
                 matchPointLine.gameObject.SetActive(matchPoint.Length > 0);
                 matchPointLine.text = matchPoint;
+                placeLine.gameObject.SetActive(drawnPlaceLine.Length > 0);
+                placeLine.text = drawnPlaceLine;
                 headline.color = firstBreak || winner < 0 ? theme.lobbyOffWhiteColor : TextColour(winner);
                 pointsRow.SetActive(!firstBreak);
                 for (int i = 0; i < teams.Length; i++)
@@ -307,6 +312,7 @@ namespace Overpower.UI
 
             scoreLine = Line("Match Score", kit.Display, theme.dominionBreakScoreSize, theme.lobbyOffWhiteColor, 0f);
             matchPointLine = Line("Match Point", kit.Bold, theme.dominionBreakMatchPointSize, theme.dominionGoldColor, 0f);
+            placeLine = Line("Item Points", kit.Bold, theme.dominionBreakPlaceSize, theme.lobbyOffWhiteColor, 0f);
 
             var divider = new GameObject("Divider", typeof(RectTransform), typeof(Image));
             divider.transform.SetParent(card, false);
