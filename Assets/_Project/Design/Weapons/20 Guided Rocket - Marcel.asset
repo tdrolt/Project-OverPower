@@ -21,7 +21,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 162b88f7daaab4d40944da7873542b5c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 18.17
+  damage: 13.17
   fireInterval: 1.1
   projectilesPerShot: 1
   simultaneous: 0
@@ -39,7 +39,7 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 16
   movingBloomPerSecond: 5
-  overheatPerShot: 44.75
+  overheatPerShot: 38.6
   overheatRefundOnHit: 0
   canCharge: 0
   maxChargeSeconds: 0
