@@ -831,7 +831,7 @@ namespace Overpower.UI
             HudMetrics m = theme.HudNumbers();
             blockWidth = HudLayout.SlotRowWidth(m);
             Vector2 blockSize = HudLayout.BlockSize(m);
-            float panelHeight = Mathf.Max(blockSize.y, m.ultimateDiameter);
+            float panelHeight = Mathf.Max(blockSize.y, m.ultimateDiameter + m.ultimateLift);
 
             // The bottom bar zone: from the screen's left margin to the ultimate circle's right edge (the screen's middle + its radius). The bars and
             // slots hang from its bottom-left, the circle from its bottom-right; the death card and the bounty labels keep clear of the whole zone.
@@ -907,7 +907,7 @@ namespace Overpower.UI
             abilitySlotUi[1] = HudSlotWidget.BuildDial(panel.transform, theme, NewHudLabel, AbilitySlotOrder[1].key, m.ultimateDiameter, theme.hudUltimateRingWidth);
             RectTransform dialRt = abilitySlotUi[1].Root;
             dialRt.anchorMin = dialRt.anchorMax = dialRt.pivot = new Vector2(1f, 0f);
-            dialRt.anchoredPosition = Vector2.zero;
+            dialRt.anchoredPosition = new Vector2(0f, m.ultimateLift);
             dialUi = abilitySlotUi[1];
 
             // The OverPower label: persistent, hidden until UpdateOverPower's first armed/active frame, over the ultimate circle.
@@ -915,7 +915,7 @@ namespace Overpower.UI
             RectTransform overPowerRt = overPowerLabel.rectTransform;
             overPowerRt.anchorMin = overPowerRt.anchorMax = new Vector2(1f, 0f);
             overPowerRt.pivot = new Vector2(0.5f, 0f);
-            overPowerRt.anchoredPosition = new Vector2(-m.ultimateDiameter / 2f, m.ultimateDiameter + 6f);
+            overPowerRt.anchoredPosition = new Vector2(-m.ultimateDiameter / 2f, m.ultimateLift + m.ultimateDiameter + 6f);
             overPowerRt.sizeDelta = new Vector2(theme.barWidth, theme.bodyTextSize + 8f);
             overPowerLabel.alignment = TextAlignmentOptions.Center;
             overPowerLabel.gameObject.SetActive(false);

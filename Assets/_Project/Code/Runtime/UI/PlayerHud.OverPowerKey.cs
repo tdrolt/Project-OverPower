@@ -88,7 +88,7 @@ namespace Overpower.UI
 
             string text = open ? $"{theme.overPowerKeyOnText} {Mathf.CeilToInt(items.WindowLeft).ToString(CultureInfo.InvariantCulture)}"
                 : carried == 0 && catalogue.NeedsAnItem ? theme.overPowerKeyNoItemsText
-                : items.KeyReady ? theme.ultimateReadyText : "";
+                : items.KeyReady ? theme.overPowerKeyReadyText : "";
             if (text != lastKeyText)
             {
                 keySlotUi.readyLabel.gameObject.SetActive(text.Length > 0);

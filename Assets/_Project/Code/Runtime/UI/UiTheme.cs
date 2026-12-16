@@ -615,6 +615,8 @@ namespace Overpower.UI
         public string overPowerKeyOnText = "ON";
         [Tooltip("The X slot's text while no item is carried (X does nothing yet). Empty: the greyed slot and its empty item pips say it, so no words cover the key's picture.")]
         public string overPowerKeyNoItemsText = "";
+        [Tooltip("The X slot's text while it is ready. Empty: the lit slot says it, and the small slot's key picture stays clear.")]
+        public string overPowerKeyReadyText = "";
         [Tooltip("Width of one shop tab, in canvas units.")]
         public float loadoutTabWidth = 300f;
         [Tooltip("Height of one shop tab, in canvas units.")]
@@ -2686,6 +2688,8 @@ namespace Overpower.UI
         public float hudBlockBarNumberSize = 16f;
         [Tooltip("Width across the ultimate circle at the bottom centre, in canvas units.")]
         public float hudUltimateDiameter = 124f;
+        [Tooltip("How far above the bottom margin the ultimate circle sits, in canvas units (the bars and slots stay on the margin).")]
+        public float hudUltimateLift = 0f;
         [Tooltip("How thick the ring round the ultimate circle is; the charge fills it clockwise from the top, in canvas units.")]
         public float hudUltimateRingWidth = 9f;
         [Tooltip("Width of a teammate's card, in canvas units.")]
@@ -2738,6 +2742,8 @@ namespace Overpower.UI
                 pipGap = 2f,
                 pipRowHeight = hudPipRowHeight,
                 ultimateDiameter = hudUltimateDiameter,
+                ultimateLift = hudUltimateLift,
+                keySlotScale = overPowerKeySlotScale,
                 chatSize = chatMatchSize,
                 chatGap = chatMatchGap,
                 mateCardWidth = hudMateCardWidth,

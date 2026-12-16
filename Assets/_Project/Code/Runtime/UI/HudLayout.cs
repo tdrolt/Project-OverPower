@@ -9,7 +9,9 @@ namespace Overpower.UI
         public float margin;
         public float shieldBarHeight, healthBarHeight, heatBarHeight, barGap;
         public float slotSize, weaponSlotSize, slotGap, pipGap, pipRowHeight;
-        public float ultimateDiameter;
+        public float ultimateDiameter, ultimateLift;
+        /// <summary>The X slot's size as a share of a normal slot.</summary>
+        public float keySlotScale;
         public Vector2 chatSize;
         public float chatGap;
         public float mateCardWidth, mateCardHeight, mateCardGap;
@@ -38,7 +40,10 @@ namespace Overpower.UI
             return new Vector2(screenWidth / factor, screenHeight / factor);
         }
 
-        public static float SlotRowWidth(HudMetrics m) => m.weaponSlotSize + 3f * m.slotSize + 3f * m.slotGap;
+        public static float SlotRowWidth(HudMetrics m) => m.weaponSlotSize + 2f * m.slotSize + KeySlotSize(m) + 3f * m.slotGap;
+
+        /// <summary>The X slot: a normal slot times its scale (0 or less = a normal slot, for metrics built without it).</summary>
+        public static float KeySlotSize(HudMetrics m) => m.slotSize * (m.keySlotScale > 0f ? m.keySlotScale : 1f);
 
         public static float SlotRowHeight(HudMetrics m) => Mathf.Max(m.weaponSlotSize, m.slotSize + m.pipGap + m.pipRowHeight);
 
@@ -52,7 +57,7 @@ namespace Overpower.UI
         }
 
         public static Rect Ultimate(HudMetrics m, Vector2 canvas) =>
-            new Rect(canvas.x / 2f - m.ultimateDiameter / 2f, m.margin, m.ultimateDiameter, m.ultimateDiameter);
+            new Rect(canvas.x / 2f - m.ultimateDiameter / 2f, m.margin + m.ultimateLift, m.ultimateDiameter, m.ultimateDiameter);
 
         /// <summary>The chat while it is open, above the bottom-left block; closed it is only its input bar, the bottom strip of this rect.</summary>
         public static Rect ChatOpen(HudMetrics m) => new Rect(m.margin, LeftBlock(m).yMax + m.chatGap, m.chatSize.x, m.chatSize.y);

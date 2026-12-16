@@ -255,9 +255,10 @@ MonoBehaviour:
   loadoutItemTabDamageText: Damage
   loadoutItemTabDurabilityText: Durability
   loadoutItemTabUtilityText: Utility
-  overPowerKeySlotScale: 1
+  overPowerKeySlotScale: 0.71
   overPowerKeyOnText: ON
   overPowerKeyNoItemsText: 
+  overPowerKeyReadyText: 
   loadoutTabWidth: 300
   loadoutTabHeight: 46
   loadoutTabActiveColor: {r: 0.3, g: 0.3, b: 0.36, a: 1}
@@ -330,7 +331,7 @@ MonoBehaviour:
   captureRingPulseDip: 0.35
   captureRingSegments: 96
   captureRingTrackColor: {r: 0, g: 0, b: 0, a: 0.4}
-  minimapOnLeft: 0
+  minimapOnLeft: 1
   minimapCornerSize: 340
   minimapCornerMargin: 15
   minimapLargeSize: 860
@@ -1213,15 +1214,15 @@ MonoBehaviour:
   resultPanelCardWidth: 720
   resultPanelTitleSize: 72
   resultPanelButtonWidth: 440
-  minimapAtBottom: 1
+  minimapAtBottom: 0
   hudMargin: 20
   hudMaxScreenShare: 0.35
-  hudShieldBarHeight: 16
-  hudHealthBarHeight: 22
+  hudShieldBarHeight: 18.4
+  hudHealthBarHeight: 25.3
   hudHeatBarHeight: 10
   hudBarGap: 4
-  hudSlotSize: 84
-  hudWeaponSlotSize: 96
+  hudSlotSize: 90
+  hudWeaponSlotSize: 104
   hudSlotGap: 8
   hudKeyIconHeight: 28
   hudSlotReasonSize: 15
@@ -1229,7 +1230,8 @@ MonoBehaviour:
   hudPipSize: 9
   hudPipRowHeight: 14
   hudBlockBarNumberSize: 16
-  hudUltimateDiameter: 124
+  hudUltimateDiameter: 167
+  hudUltimateLift: 22
   hudUltimateRingWidth: 9
   hudMateCardWidth: 250
   hudMateCardHeight: 46

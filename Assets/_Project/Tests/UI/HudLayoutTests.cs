@@ -29,19 +29,21 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheShippedThemeHasTheMinimapInTheBottomRightColumn()
+        public void TheShippedThemeHasTheMinimapInTheTopLeftCorner()
         {
             UiTheme theme = Theme();
-            Assert.IsTrue(theme.minimapAtBottom);
-            Assert.IsFalse(theme.minimapOnLeft);
+            Assert.IsFalse(theme.minimapAtBottom, "Tudor 16 Dec: back up");
+            Assert.IsTrue(theme.minimapOnLeft);
         }
 
         [Test]
-        public void TheSlotRowIsTheWeaponPlusThreeSlotsAndTheirGaps()
+        public void TheSlotRowIsTheWeaponTwoSlotsTheSmallerXAndTheirGaps()
         {
             HudMetrics m = Theme().HudNumbers();
-            Assert.AreEqual(m.weaponSlotSize + 3f * m.slotSize + 3f * m.slotGap, HudLayout.SlotRowWidth(m), 1e-3f);
+            Assert.AreEqual(m.weaponSlotSize + 2f * m.slotSize + HudLayout.KeySlotSize(m) + 3f * m.slotGap, HudLayout.SlotRowWidth(m), 1e-3f);
             Assert.Greater(m.weaponSlotSize, m.slotSize, "LMB is a little bigger than the others");
+            float threeSlots = m.weaponSlotSize + 2f * m.slotSize + 2f * m.slotGap;
+            Assert.AreEqual(0.8f, threeSlots / HudLayout.SlotRowWidth(m), 0.03f, "LMB, RMB and Shift reach about 80% of the bars (Tudor 16 Dec)");
         }
 
         [Test]
@@ -63,7 +65,7 @@ namespace Overpower.Tests
             Rect circle = HudLayout.Ultimate(m, canvas);
             Assert.AreEqual(960f, circle.center.x, 1e-3f);
             Assert.AreEqual(circle.width, circle.height, 1e-3f);
-            Assert.AreEqual(m.margin, circle.y, 1e-3f);
+            Assert.AreEqual(m.margin + m.ultimateLift, circle.y, 1e-3f);
         }
 
         [Test]
