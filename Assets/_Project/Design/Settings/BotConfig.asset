@@ -27,7 +27,7 @@ MonoBehaviour:
     range: 2
     fightRangeMin: 15
     fightRangeMax: 24
-    holdStillToShoot: 1
+    holdStillToShoot: 0
   - kit: {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
     range: 0
     fightRangeMin: 2
@@ -204,8 +204,8 @@ MonoBehaviour:
   targetLostSeconds: 1
   targetSwitchMetres: 3
   thinkSeconds: 0.1
-  aimErrorStartMetres: 3.6
-  aimErrorMinMetres: 1.7
+  aimErrorStartMetres: 2.8
+  aimErrorMinMetres: 1
   aimSettleSeconds: 2
   aimWobbleSeconds: 0.3
   turnDegreesPerSecond: 360
