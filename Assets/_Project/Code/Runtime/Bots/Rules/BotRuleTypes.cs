@@ -5,7 +5,7 @@ namespace Overpower.Bots
 {
     public enum RangeMove { Approach, Hold, BackOff }
     public enum BotStance { Fight, Retreat, Regroup }
-    public enum ShopStepKind { Weapon, Attachment, Movement, Ultimate, Absorb, Recharge }
+    public enum ShopStepKind { Weapon, Attachment, Movement, Ultimate, Absorb, Recharge, Item }
 
     /// <summary>One zone as a Conquest bot weighs it.</summary>
     public struct ConquestZone

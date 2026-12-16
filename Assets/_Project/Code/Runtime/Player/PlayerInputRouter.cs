@@ -216,6 +216,13 @@ public class PlayerInputRouter : MonoBehaviour
             Emit(VentPressed);
     }
 
+    /// <summary>The bot's press of the OverPower key (OverPowerPressed), gated like the key. Ignored until BeginBotDrive.</summary>
+    public void PressBotOverPower()
+    {
+        if (botDriven)
+            Emit(OverPowerPressed);
+    }
+
     private void Awake()
     {
         photonView = GetComponent<PhotonView>();

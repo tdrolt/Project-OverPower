@@ -68,6 +68,41 @@ namespace Overpower.Tests
             Assert.IsFalse(BotKitRules.MayClaim(false, true, false, 9f, 1.5f, true), "no kit version");
         }
 
+        // ---- shop and items ----
+
+        [Test]
+        public void InTheKitVersionABotShopsOnlyOnceItPlaysItsKit()
+        {
+            Assert.IsFalse(BotKitRules.Shops(true, false), "its old build's plan would buy the kit away");
+            Assert.IsTrue(BotKitRules.Shops(true, true));
+            Assert.IsTrue(BotKitRules.Shops(false, false), "the old game: the build as before");
+        }
+
+        [Test]
+        public void ABotBuysItsRolesItemsInOrderOneLevelPerLine()
+        {
+            var levels = new Dictionary<int, int>();
+            int[] wanted = { 15, 13, 1, 15 };
+            System.Func<int, int> level = id => levels.TryGetValue(id, out int l) ? l : 0;
+            Assert.AreEqual(15, BotKitRules.NextItem(wanted, level, 0, 3, 3));
+            levels[15] = 1;
+            Assert.AreEqual(13, BotKitRules.NextItem(wanted, level, 1, 3, 3), "15 has its first level");
+            levels[13] = 1; levels[1] = 1;
+            Assert.AreEqual(15, BotKitRules.NextItem(wanted, level, 3, 3, 3), "the second line of 15 is its level 2");
+            levels[15] = 2;
+            Assert.AreEqual(-1, BotKitRules.NextItem(wanted, level, 3, 3, 3), "the list is done");
+            Assert.AreEqual(-1, BotKitRules.NextItem(new[] { 8 }, level, 3, 3, 3), "a new item with every slot full");
+        }
+
+        [Test]
+        public void ABotOpensTheOverPowerWindowInAFight()
+        {
+            Assert.IsTrue(BotKitRules.PressOverPower(true, true, true));
+            Assert.IsFalse(BotKitRules.PressOverPower(false, true, true), "no item");
+            Assert.IsFalse(BotKitRules.PressOverPower(true, false, true), "key not ready");
+            Assert.IsFalse(BotKitRules.PressOverPower(true, true, false), "not fighting");
+        }
+
         // ---- guns ----
 
         [Test]

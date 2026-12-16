@@ -346,6 +346,7 @@ namespace Overpower.Bots
             PauseNowAndThen();
             Doing = Time.time < scoutUntil ? "scouting before " + objectiveDoing : Time.time < pauseUntil ? "standing still a moment" : goalDoing;
             ChooseAbilities();
+            OpenOverPower();
         }
 
         /// <summary>When the match went live or the Dominion round started: "the start" for spreading out.</summary>
@@ -1854,6 +1855,7 @@ namespace Overpower.Bots
         private void Shop()
         {
             if (build == null || loadout == null || health == null) return;
+            if (!BotKitRules.Shops(KitVersion, KitMode)) return;
             if (DominionMode.IsActive()) ShopDominion();
             else ShopConquest();
         }
@@ -1890,6 +1892,8 @@ namespace Overpower.Bots
                 int price = ctx.IsFree ? 0 : PriceNow(step, now, armour, list);
                 offers.Add(new ShopOffer(step, list, price));
             }
+            if (KitMode && TryNextItem(out int itemId, out int itemPrice))
+                offers.Add(new ShopOffer(new ShopStep(ShopStepKind.Item, itemId), itemPrice, ctx.IsFree ? 0 : itemPrice));
             int pick = BotShopRules.MostExpensiveAffordable(offers, ctx.IsFree ? int.MaxValue : ctx.Balance);
             if (pick < 0) return;
             ShopOffer offer = offers[pick];
@@ -1938,6 +1942,7 @@ namespace Overpower.Bots
                 case ShopStepKind.Ultimate: loadout.SetAbility(AbilitySlot.Ultimate, step.Id); return true;
                 case ShopStepKind.Absorb: return ArmorLoadoutActions.TryUpgrade(health, loadout, health.ArmorSettings, true, armourCap);
                 case ShopStepKind.Recharge: return ArmorLoadoutActions.TryUpgrade(health, loadout, health.ArmorSettings, false, armourCap);
+                case ShopStepKind.Item: return items != null && items.Buy(step.Id) > 0;
                 default: return false;
             }
         }
@@ -1964,6 +1969,7 @@ namespace Overpower.Bots
             else if (now.UltimateId != want.UltimateId && want.UltimateId != 0) step = new ShopStep(ShopStepKind.Ultimate, want.UltimateId);
             else if (now.Absorb < want.Absorb) step = new ShopStep(ShopStepKind.Absorb, 0);
             else if (now.Recharge < want.Recharge) step = new ShopStep(ShopStepKind.Recharge, 0);
+            else if (KitMode && DominionItemPointsLeft(round) > 0 && TryNextItem(out int itemId, out _)) step = new ShopStep(ShopStepKind.Item, itemId);
             else return;
             if (!Apply(step, cap)) return;
             tally.Purchases++;
@@ -1987,6 +1993,7 @@ namespace Overpower.Bots
             {
                 case ShopStepKind.Absorb: return ArmourAbsorbItemBase + health.AbsorbLevel;
                 case ShopStepKind.Recharge: return ArmourRechargeItemBase + health.RechargeLevel;
+                case ShopStepKind.Item: return ItemShopRules.TelemetryId(step.Id, items != null ? items.Carry.LevelOf(step.Id) : 0);
                 default: return step.Id;
             }
         }
@@ -1999,6 +2006,7 @@ namespace Overpower.Bots
                 case ShopStepKind.Attachment: return PurchaseCategory.Attachment;
                 case ShopStepKind.Movement: return PurchaseCategory.Mobility;
                 case ShopStepKind.Ultimate: return PurchaseCategory.Ultimate;
+                case ShopStepKind.Item: return PurchaseCategory.Item;
                 default: return PurchaseCategory.Armor;
             }
         }

@@ -63,6 +63,31 @@ namespace Overpower.Bots
         public static bool MayClaim(bool kitVersion, bool live, bool hasKit, float secondsLive, float delaySeconds, bool everyHumanOfTeamHasKit) =>
             kitVersion && live && !hasKit && (secondsLive >= delaySeconds || everyHumanOfTeamHasKit);
 
+        /// <summary>In the kit version a bot shops only once it plays its kit: its old build's plan would buy the kit's weapon and abilities away.</summary>
+        public static bool Shops(bool kitVersion, bool hasKit) => !kitVersion || hasKit;
+
+        /// <summary>The item a bot buys next from its role's list, or -1. Each entry is one level: an item listed twice is wanted at level 2.
+        /// An entry already met is passed over, and a new item while maxCarried are carried, or one at maxLevel, is skipped.</summary>
+        public static int NextItem(IReadOnlyList<int> wanted, System.Func<int, int> levelOf, int carried, int maxCarried, int maxLevel)
+        {
+            if (wanted == null) return -1;
+            var seen = new Dictionary<int, int>();
+            for (int i = 0; i < wanted.Count; i++)
+            {
+                int id = wanted[i];
+                seen.TryGetValue(id, out int times);
+                seen[id] = ++times;
+                int level = levelOf(id);
+                if (level >= times || level >= maxLevel) continue;
+                if (level == 0 && carried >= maxCarried) continue;
+                return id;
+            }
+            return -1;
+        }
+
+        /// <summary>The OverPower key (X): pressed in a fight when it carries an item and the key is ready.</summary>
+        public static bool PressOverPower(bool carriesItems, bool keyReady, bool fighting) => carriesItems && keyReady && fighting;
+
         /// <summary>A charging gun (Charge Charlie): held while it wants to shoot, let go (which fires) once held releaseSeconds or when it
         /// no longer wants to shoot.</summary>
         public static bool HoldCharge(bool wantFire, bool holding, float heldSeconds, float releaseSeconds)

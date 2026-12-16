@@ -65,6 +65,18 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TheBotShopsItsKitsItemsThroughTheRules()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotBrain), "Shop", M(typeof(BotKitRules), nameof(BotKitRules.Shops))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TryNextItem", M(typeof(BotKitRules), nameof(BotKitRules.NextItem))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ShopConquest", M(typeof(BotBrain), "TryNextItem")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ShopDominion", M(typeof(BotBrain), "DominionItemPointsLeft")));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotBrain), "OpenOverPower", M(typeof(BotKitRules), nameof(BotKitRules.PressOverPower))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "OpenOverPower", M(typeof(PlayerInputRouter), nameof(PlayerInputRouter.PressBotOverPower))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Think", M(typeof(BotBrain), "OpenOverPower")));
+        }
+
+        [Test]
         public void BotConfigHasALineAndALikingForEveryKit()
         {
             var bots = AssetDatabase.LoadAssetAtPath<BotConfig>("Assets/_Project/Design/Settings/BotConfig.asset");
@@ -76,6 +88,8 @@ namespace Overpower.Tests
                 if (System.Array.IndexOf(bots.LanerKits, kit) < 0) problems.Add($"{kit.name}: not in the laners' list");
                 if (System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
             }
+            if (bots.LanerItems.Length == 0 || System.Array.IndexOf(bots.LanerItems, null) >= 0) problems.Add("the laners' item list is empty or has a hole");
+            if (bots.RoamerItems.Length == 0 || System.Array.IndexOf(bots.RoamerItems, null) >= 0) problems.Add("the roamers' item list is empty or has a hole");
             CollectionAssert.IsEmpty(problems);
         }
     }

@@ -24,6 +24,7 @@ namespace Overpower.Bots
         private const float PadFollowUpSeconds = 0.2f;
         private const float BlinkAwayMetres = 9f;
 
+        private PlayerItems items;
         private int kitId = BotKitRules.NoKit;
         private BotConfig.KitBot kitBot;
         private float nextKitReadAt;
@@ -42,6 +43,9 @@ namespace Overpower.Bots
         private float lastEnemyNearAt = -99f;
         private float chargeSince = -1f;
         private float rocketFiredAt = -99f;
+
+        /// <summary>The kit version (GameplayConfig has a kit catalogue), with or without a kit held yet.</summary>
+        private bool KitVersion => director != null && director.Gameplay != null && director.Gameplay.Kits != null;
 
         /// <summary>The kit version with a kit held: the kit rules play this bot.</summary>
         public bool KitMode => kitId != BotKitRules.NoKit;
@@ -147,6 +151,55 @@ namespace Overpower.Bots
         /// <summary>Larry stands still to shoot a target in his range, so his laser goes through walls; never when too close.</summary>
         private bool HoldsStillToShoot(float distance, float min) =>
             kitBot != null && kitBot.HoldStillToShoot && target >= 0 && Sees(target) && distance >= min && distance <= WeaponRange();
+
+        // ---- items ----
+
+        /// <summary>The next item of its role's list it can buy (BotKitRules.NextItem) and that level's price.</summary>
+        private bool TryNextItem(out int itemId, out int price)
+        {
+            itemId = -1;
+            price = 0;
+            if (items == null) items = GetComponent<PlayerItems>();
+            ItemCatalogue catalogue = items != null ? items.Catalogue : null;
+            ItemDefinition[] list = role == BotRole.Roamer ? cfg.RoamerItems : cfg.LanerItems;
+            if (catalogue == null || list == null) return false;
+            itemIds.Clear();
+            foreach (ItemDefinition item in list)
+                if (item != null) itemIds.Add(item.Id);
+            itemId = BotKitRules.NextItem(itemIds, items.Carry.LevelOf, items.Carry.Count, catalogue.MaxCarried, Overpower.Combat.ItemRules.MaxLevel);
+            if (itemId < 0) return false;
+            Overpower.Combat.ItemBuy buy = items.CheckBuy(itemId);
+            if (!ItemShopRules.Offered(buy)) return false;
+            ItemDefinition definition = catalogue.Resolve(itemId);
+            price = ItemShopRules.NextPrice(buy, items.Carry.LevelOf(itemId), catalogue.PricesFor(definition.Band));
+            return true;
+        }
+
+        private readonly List<int> itemIds = new List<int>();
+
+        /// <summary>Dominion: the item points its team's placings gave it by this round, less the levels it carries.</summary>
+        private int DominionItemPointsLeft(int round)
+        {
+            if (items == null) items = GetComponent<PlayerItems>();
+            ItemCatalogue catalogue = items != null ? items.Catalogue : null;
+            Overpower.Dominion.DominionDirector dominion = Overpower.Dominion.DominionDirector.Instance;
+            if (catalogue == null || dominion == null) return 0;
+            int[] teams = MatchDirector.Instance != null && MatchDirector.Instance.TeamsInMatch != null && MatchDirector.Instance.TeamsInMatch.Length > 0
+                ? MatchDirector.Instance.TeamsInMatch : Overpower.Dominion.DominionMode.TeamsOfCurrentRoom();
+            int earned = Overpower.Dominion.DominionItemPoints.EarnedFor(dominion.RoomState, round, Team, teams, catalogue.PointsBeforeRound,
+                catalogue.ComebackByPlace, catalogue.ItemPointCap);
+            return Overpower.Dominion.DominionItemPoints.Left(earned, items.Carry.TotalLevels);
+        }
+
+        /// <summary>The OverPower key in a fight (BotKitRules.PressOverPower): a target seen in weapon range.</summary>
+        private void OpenOverPower()
+        {
+            if (!KitMode || router == null) return;
+            if (items == null) items = GetComponent<PlayerItems>();
+            if (items == null) return;
+            bool fighting = target >= 0 && Sees(target) && TryTargetPosition(out Vector3 at) && Flat(at, Position) <= WeaponRange();
+            if (BotKitRules.PressOverPower(items.Carry.Count > 0, items.KeyReady, fighting)) router.PressBotOverPower();
+        }
 
         // ---- the gun ----
 

@@ -45,6 +45,11 @@ namespace Overpower.Data
         [Tooltip("A laner holding its lane goes to take the enemy Tier II next to its lane only when at most this many enemies are known near it (or that team has a player down).")]
         [SerializeField, Min(0)] private int lanerPushMaxDefenders = 0;
 
+        [Tooltip("The items a laner buys, in order; each line is one level, so an item listed twice is bought up to level 2. Bought with gold in Conquest and with item points in Dominion, like a player.")]
+        [SerializeField] private ItemDefinition[] lanerItems = new ItemDefinition[0];
+        [Tooltip("The items a roamer buys, in order (see the laners' list).")]
+        [SerializeField] private ItemDefinition[] roamerItems = new ItemDefinition[0];
+
         [Header("Kit bots: abilities")]
         [Tooltip("Shotgun Silviu hooks a target between this...")]
         [SerializeField, Min(0f)] private float hookMinMetres = 5f;
@@ -116,6 +121,8 @@ namespace Overpower.Data
         public float KitClaimDelaySeconds => kitClaimDelaySeconds;
         public int RoamerPressureMaxDefenders => roamerPressureMaxDefenders;
         public int LanerPushMaxDefenders => lanerPushMaxDefenders;
+        public ItemDefinition[] LanerItems => lanerItems;
+        public ItemDefinition[] RoamerItems => roamerItems;
 
         public float HookMinMetres => hookMinMetres;
         public float HookMaxMetres => hookMaxMetres;
