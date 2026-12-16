@@ -71,7 +71,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
   - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
   - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
-  kitPickAmongFirst: 3
+  kitPickAmongFirst: 8
   kitClaimDelaySeconds: 1.5
   roamerPressureMaxDefenders: 1
   lanerPushMaxDefenders: 0
@@ -226,7 +226,7 @@ MonoBehaviour:
   pauseMinSeconds: 1
   pauseMaxSeconds: 2
   outnumberedRadiusMetres: 15
-  outnumberedMargin: 1
+  outnumberedMargin: 2
   enemyNearZonePenaltyMetres: 10
   zoneIntelSeconds: 8
   helpTeammateMetres: 12
