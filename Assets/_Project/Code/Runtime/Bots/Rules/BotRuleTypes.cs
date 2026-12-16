@@ -36,6 +36,22 @@ namespace Overpower.Bots
         public bool EnemyOnIt;
         /// <summary>The bot itself stands inside the zone's capture circle.</summary>
         public bool Standing;
+        /// <summary>Its team holds the zone.</summary>
+        public bool Ours;
+        /// <summary>A laner's own lane (one of its team's two Tier III zones).</summary>
+        public bool IsMyLane;
+        /// <summary>A zone its role looks after: a laner's lane and its team's Tier II; a roamer's centre and its team's Tier II.</summary>
+        public bool InMyCare;
+        /// <summary>A Tier II next to another team's capital that its team does not hold.</summary>
+        public bool EnemyTierTwo;
+        /// <summary>Next to the laner's lane.</summary>
+        public bool NextToMyLane;
+        /// <summary>The team that holds the zone (or whose capital it guards) has a player down right now: a window to push.</summary>
+        public bool OwnerTeamDown;
+        /// <summary>An enemy capital its team may take because it holds that capital's Tier II next to the laner's lane.</summary>
+        public bool LanePush;
+        /// <summary>The lane of a teammate laner who is dead now.</summary>
+        public bool CoverForDeadMate;
     }
 
     /// <summary>One zone as a Dominion bot weighs it.</summary>
@@ -56,6 +72,10 @@ namespace Overpower.Bots
         public bool EnemyOnIt;
         /// <summary>The bot itself stands inside the zone's capture circle.</summary>
         public bool Standing;
+        /// <summary>A laner's own lane.</summary>
+        public bool IsMyLane;
+        /// <summary>The team that holds the zone has a player down right now.</summary>
+        public bool OwnerTeamDown;
     }
 
     /// <summary>A build as shop steps: catalogue ids and how many of each armour upgrade.</summary>

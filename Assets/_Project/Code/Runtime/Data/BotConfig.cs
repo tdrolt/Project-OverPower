@@ -8,7 +8,7 @@ namespace Overpower.Data
     /// after watching people play against them. Read-only properties, defaults in the initialisers (the rule for every Data asset).
     /// </summary>
     [CreateAssetMenu(menuName = "OverPower/Bot Config")]
-    public sealed class BotConfig : ScriptableObject
+    public sealed partial class BotConfig : ScriptableObject
     {
         /// <summary>One of the three builds a bot plays toward. Index 0 Shotgun, 1 Burst, 2 Laser (the build a bot draws when added).</summary>
         [Serializable]

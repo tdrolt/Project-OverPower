@@ -1,0 +1,82 @@
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using Overpower.Bots;
+using Overpower.Data;
+using Overpower.Match;
+using UnityEditor;
+
+namespace Overpower.Tests
+{
+    /// <summary>The kit version's bots are wired in: the host claims their kits through the kit rules once the humans have picked, their
+    /// bodies equip the kit like a player's, the brain plays the kit and the role through the tested rules, and BotConfig has a line and a
+    /// liking for every kit. Structure only: the numbers are tuning.</summary>
+    public class BotKitWiringTests
+    {
+        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static MethodInfo M(System.Type t, string name) => t.GetMethod(name, Any);
+
+        [Test]
+        public void TheHostClaimsABotsKitByTheRulesAndTheSameCheckAndSet()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotDirector), "ClaimKits", M(typeof(BotKitRules), nameof(BotKitRules.MayClaim))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "ClaimKits", M(typeof(BotKitRules), nameof(BotKitRules.PickKit))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "ClaimKits", M(typeof(KitClaims), nameof(KitClaims.TryClaimForBot))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(KitClaims), nameof(KitClaims.TryClaimForBot), M(typeof(KitRules), nameof(KitRules.CanClaim))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "Update", M(typeof(BotDirector), "ClaimKits")));
+        }
+
+        [Test]
+        public void ABotsRoleComesFromTheRule()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), nameof(BotDirector.RoleOf), M(typeof(BotKitRules), nameof(BotKitRules.RoleFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), nameof(BotDirector.RoleOf), M(typeof(BotKitRules), nameof(BotKitRules.LaneFor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "UpdateRole", M(typeof(BotDirector), nameof(BotDirector.RoleOf))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Think", M(typeof(BotBrain), "UpdateRole")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Think", M(typeof(BotBrain), "ReadKit")));
+        }
+
+        [Test]
+        public void ABotsBodyEquipsTheKitItsHostClaimed()
+        {
+            // TakesKits is "this machine controls the body", not "the local human's": with IsLocalHuman back, a bot would keep its old build.
+            MethodInfo takesKits = typeof(PlayerLoadout).GetProperty("TakesKits", Any).GetMethod;
+            Assert.IsFalse(IlWiring.Uses(typeof(PlayerLoadout), takesKits.Name, M(typeof(Overpower.Net.BodyRole), nameof(Overpower.Net.BodyRole.IsLocalHuman))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerLoadout), "HeldKit", takesKits));
+        }
+
+        [Test]
+        public void TheBrainPlaysTheKitThroughTheRules()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ChooseAbilities", M(typeof(BotBrain), "ChooseKitAbilities")));
+            foreach (string rule in new[] { nameof(BotKitAbilityRules.Hook), nameof(BotKitAbilityRules.Dome), nameof(BotKitAbilityRules.Trap),
+                         nameof(BotKitAbilityRules.Lance), nameof(BotKitAbilityRules.FlameWall), nameof(BotKitAbilityRules.FireTrail),
+                         nameof(BotKitAbilityRules.Fuse), nameof(BotKitAbilityRules.PortalHop), nameof(BotKitAbilityRules.MotionSight),
+                         nameof(BotKitAbilityRules.ScoutDrone), nameof(BotKitAbilityRules.Pulse), nameof(BotKitAbilityRules.SkyBeam),
+                         nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.AirTotem),
+                         nameof(BotKitAbilityRules.TotemBurst) })
+                Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), rule)), rule);
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "PlaceTotem", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.Totem))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.HoldCharge))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.ClickRocket))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "KitTrigger")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
+        }
+
+        [Test]
+        public void BotConfigHasALineAndALikingForEveryKit()
+        {
+            var bots = AssetDatabase.LoadAssetAtPath<BotConfig>("Assets/_Project/Design/Settings/BotConfig.asset");
+            var gameplay = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset");
+            var problems = new List<string>();
+            foreach (KitDefinition kit in gameplay.Kits.Kits)
+            {
+                if (bots.KitBotFor(kit.Id) == null) problems.Add($"{kit.name}: no kit bot line");
+                if (System.Array.IndexOf(bots.LanerKits, kit) < 0) problems.Add($"{kit.name}: not in the laners' list");
+                if (System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
+            }
+            CollectionAssert.IsEmpty(problems);
+        }
+    }
+}

@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+
+namespace Overpower.Bots
+{
+    /// <summary>What a bot does in a team: hold one of the lanes, or roam the centre and help the lanes.</summary>
+    public enum BotRole { None, Laner, Roamer }
+
+    /// <summary>
+    /// The kit version's bots: their role in the team, the kit that role takes, when a bot may claim it (humans first), and how a bot
+    /// handles a gun that charges or a rocket that turns on a second click.
+    /// </summary>
+    public static class BotKitRules
+    {
+        public const int NoKit = -1;
+
+        /// <summary>The role of the team's bot at index (its place among the team's bots by actor number): the first laneCount bots
+        /// hold a lane each, the next ones roam when the mode has a centre, else they hold the lanes again in turn.</summary>
+        public static BotRole RoleFor(int indexAmongTeamBots, int laneCount, bool modeHasCentre)
+        {
+            if (indexAmongTeamBots < 0) return BotRole.None;
+            if (laneCount <= 0) return modeHasCentre ? BotRole.Roamer : BotRole.None;
+            if (indexAmongTeamBots < laneCount) return BotRole.Laner;
+            return modeHasCentre ? BotRole.Roamer : BotRole.Laner;
+        }
+
+        /// <summary>Which lane (0-based) a laner at index holds; -1 for a bot that holds none.</summary>
+        public static int LaneFor(int indexAmongTeamBots, int laneCount, bool modeHasCentre) =>
+            RoleFor(indexAmongTeamBots, laneCount, modeHasCentre) == BotRole.Laner && laneCount > 0 ? indexAmongTeamBots % laneCount : -1;
+
+        /// <summary>The kit a bot takes: one of the first `among` free kits of its role's list, chosen by roll (0..1); with none of them
+        /// free, the first free playable kit in catalogue order; NoKit when every kit is taken.</summary>
+        public static int PickKit(IReadOnlyList<int> preference, IReadOnlyList<int> catalogueOrder, IReadOnlyList<bool> playable,
+            ICollection<int> takenOnTeam, int among, float roll)
+        {
+            var free = new List<int>();
+            if (preference != null)
+                foreach (int kit in preference)
+                    if (kit != NoKit && Playable(kit, catalogueOrder, playable) && (takenOnTeam == null || !takenOnTeam.Contains(kit)) && !free.Contains(kit))
+                        free.Add(kit);
+            if (free.Count > 0)
+            {
+                int window = System.Math.Max(1, System.Math.Min(among, free.Count));
+                int index = (int)(roll * window);
+                return free[System.Math.Max(0, System.Math.Min(window - 1, index))];
+            }
+            if (catalogueOrder != null)
+                for (int i = 0; i < catalogueOrder.Count; i++)
+                    if (playable != null && i < playable.Count && playable[i] && (takenOnTeam == null || !takenOnTeam.Contains(catalogueOrder[i])))
+                        return catalogueOrder[i];
+            return NoKit;
+        }
+
+        private static bool Playable(int kit, IReadOnlyList<int> catalogueOrder, IReadOnlyList<bool> playable)
+        {
+            if (catalogueOrder == null) return false;
+            for (int i = 0; i < catalogueOrder.Count; i++)
+                if (catalogueOrder[i] == kit) return playable != null && i < playable.Count && playable[i];
+            return false;
+        }
+
+        /// <summary>Humans pick first: a bot without a kit claims one only once the match is live, and then after delaySeconds or as soon
+        /// as every human of its team holds a kit.</summary>
+        public static bool MayClaim(bool kitVersion, bool live, bool hasKit, float secondsLive, float delaySeconds, bool everyHumanOfTeamHasKit) =>
+            kitVersion && live && !hasKit && (secondsLive >= delaySeconds || everyHumanOfTeamHasKit);
+
+        /// <summary>A charging gun (Charge Charlie): held while it wants to shoot, let go (which fires) once held releaseSeconds or when it
+        /// no longer wants to shoot.</summary>
+        public static bool HoldCharge(bool wantFire, bool holding, float heldSeconds, float releaseSeconds)
+        {
+            if (!holding) return wantFire;
+            return wantFire && heldSeconds < releaseSeconds;
+        }
+
+        /// <summary>A guided rocket (Missile Marcel) fires and turns one click at a time: a click is one frame down. With a rocket in flight
+        /// still to turn, it clicks once turnSeconds after firing; otherwise it clicks when it wants to shoot.</summary>
+        public static bool ClickRocket(bool wantFire, bool wasDown, bool rocketWaiting, float secondsSinceFired, float turnSeconds)
+        {
+            if (wasDown) return false;
+            if (rocketWaiting) return secondsSinceFired >= turnSeconds;
+            return wantFire;
+        }
+    }
+}

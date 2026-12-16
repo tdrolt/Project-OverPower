@@ -49,11 +49,12 @@ public class PlayerLoadout : MonoBehaviourPun, IInRoomCallbacks
     // missing or unreadable.
     private int startingWeaponId = LoadoutProperties.Empty;
 
-    // The kit this machine last equipped for its own human player, so a room update that does not change it re-equips nothing.
+    // The kit this machine last equipped for a body it controls, so a room update that does not change it re-equips nothing.
     private int appliedKitId = KitRules.NoKit;
 
-    /// <summary>The kit version is on (GameplayConfig has a kit catalogue) and this body is the local human's: bots keep their builds.</summary>
-    private bool TakesKits => gameplayConfig != null && gameplayConfig.Kits != null && BodyRole.IsLocalHuman(photonView);
+    /// <summary>The kit version is on (GameplayConfig has a kit catalogue) and this machine controls the body: the local human's, or on the
+    /// host a bot's (the host claims its bots' kits).</summary>
+    private bool TakesKits => gameplayConfig != null && gameplayConfig.Kits != null && photonView.IsMine;
 
     /// <summary>The kit the room says this body's player holds, or null (no kit version, a bot, or nothing picked yet).</summary>
     private KitDefinition HeldKit() => TakesKits ? KitClaims.KitDefinitionOf(photonView.Owner, gameplayConfig.Kits) : null;

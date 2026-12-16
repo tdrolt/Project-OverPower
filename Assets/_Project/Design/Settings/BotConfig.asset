@@ -12,6 +12,100 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e5ee79951af009747b676b63e82cc60d, type: 3}
   m_Name: BotConfig
   m_EditorClassIdentifier: 
+  kitBots:
+  - kit: {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
+    range: 0
+    fightRangeMin: 3
+    fightRangeMax: 6
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: 5a2a78274577ab7438b55a34d4b79ca3, type: 2}
+    range: 1
+    fightRangeMin: 6
+    fightRangeMax: 11
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
+    range: 2
+    fightRangeMin: 15
+    fightRangeMax: 24
+    holdStillToShoot: 1
+  - kit: {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
+    range: 0
+    fightRangeMin: 2
+    fightRangeMax: 4.5
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: da6ba0b191d3fee46baaaad40221d8c5, type: 2}
+    range: 1
+    fightRangeMin: 9
+    fightRangeMax: 16
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: 8dc332cb5ffb33c4db6a033e5bd948fe, type: 2}
+    range: 1
+    fightRangeMin: 10
+    fightRangeMax: 15
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
+    range: 2
+    fightRangeMin: 12
+    fightRangeMax: 20
+    holdStillToShoot: 0
+  - kit: {fileID: 11400000, guid: b7d943cefb1b0a74f92d9f346da47972, type: 2}
+    range: 1
+    fightRangeMin: 6
+    fightRangeMax: 10
+    holdStillToShoot: 0
+  lanerKits:
+  - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
+  - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
+  - {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
+  - {fileID: 11400000, guid: da6ba0b191d3fee46baaaad40221d8c5, type: 2}
+  - {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
+  - {fileID: 11400000, guid: b7d943cefb1b0a74f92d9f346da47972, type: 2}
+  - {fileID: 11400000, guid: 5a2a78274577ab7438b55a34d4b79ca3, type: 2}
+  - {fileID: 11400000, guid: 8dc332cb5ffb33c4db6a033e5bd948fe, type: 2}
+  roamerKits:
+  - {fileID: 11400000, guid: 8dc332cb5ffb33c4db6a033e5bd948fe, type: 2}
+  - {fileID: 11400000, guid: 5a2a78274577ab7438b55a34d4b79ca3, type: 2}
+  - {fileID: 11400000, guid: b7d943cefb1b0a74f92d9f346da47972, type: 2}
+  - {fileID: 11400000, guid: da6ba0b191d3fee46baaaad40221d8c5, type: 2}
+  - {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
+  - {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
+  - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
+  - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
+  kitPickAmongFirst: 3
+  kitClaimDelaySeconds: 1.5
+  roamerPressureMaxDefenders: 1
+  lanerPushMaxDefenders: 0
+  hookMinMetres: 5
+  hookMaxMetres: 14
+  hookMinHealth: 0.4
+  domeHealth: 0.5
+  domeEnemyMetres: 5
+  trapEnemyMetres: 9
+  lanceMetres: 26
+  lanceSeenSeconds: 1
+  flameWallMetres: 10
+  fireTrailMetres: 18
+  fuseEnemies: 1
+  fuseMetres: 5
+  portalEnemyMetres: 12
+  portalTravelMetres: 30
+  portalFirstPadMetres: 2.5
+  portalHopMetres: 11
+  motionSightMetres: 20
+  droneMinMetres: 15
+  droneQuietSeconds: 4
+  pulseMetres: 6
+  skyBeamMetres: 20
+  skyBeamSteerSeconds: 1
+  chargeReleaseSeconds: 1.2
+  rocketTurnSeconds: 0.6
+  linkMetres: 18
+  linkSecondSeconds: 0.6
+  shieldHealth: 0.5
+  airTotemMetres: 12
+  elementTotemMetres: 10
+  waterTeammateMetres: 8
+  totemBurstMetres: 10
   names:
   - Albert
   - Allen

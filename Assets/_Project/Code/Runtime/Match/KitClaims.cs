@@ -10,7 +10,7 @@ namespace Overpower.Match
     /// <summary>
     /// The Photon wiring around KitRules: reads the kit claims from the room and sends the local player's own claims as check-and-set
     /// Room Property writes (no RPC). Every client acts on the echo, never on the send: PlayerLoadout applies a kit when the room says the
-    /// player holds it. Bots take no kit (they keep their own builds), so nothing here ever claims for one.
+    /// player holds it. The host claims for its bots the same way (TryClaimForBot), after the humans have picked.
     /// </summary>
     public static class KitClaims
     {
@@ -19,7 +19,7 @@ namespace Overpower.Match
         /// <summary>The kit this player holds on their team right now, or KitRules.NoKit.</summary>
         public static int KitOf(Player player)
         {
-            if (!PhotonNetwork.InRoom || player == null || player is BotPlayer || !Teams.TryGetPlayingTeam(player, out int team))
+            if (!PhotonNetwork.InRoom || player == null || !Teams.TryGetPlayingTeam(player, out int team))
                 return KitRules.NoKit;
             return KitRules.KitOf(PhotonNetwork.CurrentRoom.CustomProperties, team, player.ActorNumber);
         }
@@ -61,6 +61,20 @@ namespace Overpower.Match
             catalogue.BuildOrder(out IReadOnlyList<int> ids, out IReadOnlyList<bool> playable);
             int kitId = KitRules.FirstFree(ids, playable, room, team);
             return kitId != KitRules.NoKit && Send(team, me.ActorNumber, KitRules.NoKit, kitId);
+        }
+
+        /// <summary>The host claims a kit for one of its bots, under the same rules and check-and-set as a player's own pick (a human's claim
+        /// that lands first wins). True only means the claim was sent.</summary>
+        public static bool TryClaimForBot(KitCatalogue catalogue, BotPlayer bot, int kitId)
+        {
+            KitDefinition kit = catalogue != null ? catalogue.Resolve(kitId) : null;
+            if (!PhotonNetwork.InRoom || !PhotonNetwork.IsMasterClient || bot == null || kit == null || !Teams.TryGetPlayingTeam(bot, out int team))
+                return false;
+            Hashtable room = PhotonNetwork.CurrentRoom.CustomProperties;
+            int current = KitRules.KitOf(room, team, bot.ActorNumber);
+            if (!KitRules.CanClaim(Live, current, kitId, kit.Playable, KitRules.TakerOf(room, team, kitId), bot.ActorNumber))
+                return false;
+            return Send(team, bot.ActorNumber, current, kitId);
         }
 
         private static bool Send(int team, int actor, int oldKit, int newKit)

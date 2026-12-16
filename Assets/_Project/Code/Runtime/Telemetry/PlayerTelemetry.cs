@@ -1131,10 +1131,6 @@ namespace Overpower.Telemetry
             WriteKit();
         }
 
-        private void WriteKit()
-        {
-            if (botActor == 0)
-                line.Int(TelemetryKeys.Kit, KitClaims.KitOf(photonView.Owner));
-        }
+        private void WriteKit() => line.Int(TelemetryKeys.Kit, KitClaims.KitOf(photonView.Owner));
     }
 }

@@ -24,6 +24,12 @@ namespace Overpower.Bots
             public float SpreadMetres;
             /// <summary>Per other bot of its team heading for a free zone, always (the larger of this and SpreadMetres counts).</summary>
             public float FreeZoneSpreadMetres;
+            /// <summary>The kit version's role (None: the old bots, no role step).</summary>
+            public BotRole Role;
+            /// <summary>A roamer holding the centre takes an enemy Tier II with at most this many enemies known near it.</summary>
+            public int RoamerPressureMaxDefenders;
+            /// <summary>A laner holding its lane takes the enemy Tier II next to it with at most this many enemies known near it.</summary>
+            public int LanerPushMaxDefenders;
         }
 
         public static int Choose(IReadOnlyList<ConquestZone> zones, Vector3 from, bool centreUrgent, Settings settings)
@@ -55,6 +61,9 @@ namespace Overpower.Bots
             int forced = ClosestPush(zones, from, settings, true);
             if (forced >= 0) return forced;
 
+            int role = ForRole(zones, from, settings);
+            if (role >= 0) return role;
+
             int free = Best(zones, from, settings, Mathf.Max(settings.SpreadMetres, settings.FreeZoneSpreadMetres), true);
             if (free >= 0) return free;
 
@@ -62,6 +71,66 @@ namespace Overpower.Bots
             if (push >= 0) return push;
 
             return Best(zones, from, settings, settings.SpreadMetres, false);
+        }
+
+        /// <summary>
+        /// The role's own step, after the team's emergencies: a zone in its care being taken, at any distance. Every role joins a push on an
+        /// enemy capital its team may take when that team is down a player, a teammate already heads for it, or enough of its team is near it
+        /// (a laner also when its lane opened it: its team took that capital's Tier II). A laner takes its lane, and once it holds the lane takes the enemy Tier II
+        /// next to it when that team is down a player or leaves it bare; else it holds the lane. A roamer stays on a dead laner's lane it
+        /// stands in, takes the centre, and from the centre takes an enemy Tier II when that team is down a player or leaves it bare
+        /// (a team down first); else it holds the centre. -1 hands over to the plain rules (e.g. before its team holds its Tier II).
+        /// </summary>
+        private static int ForRole(IReadOnlyList<ConquestZone> zones, Vector3 from, Settings settings)
+        {
+            if (settings.Role == BotRole.None) return -1;
+            int care = Closest(zones, from, z => z.OursUnderAttack && z.InMyCare);
+            if (care >= 0) return care;
+
+            bool laner = settings.Role == BotRole.Laner;
+            int push = Closest(zones, from, z => z.IsEnemyCapital && z.MayCapture
+                && ((laner && z.LanePush) || z.OwnerTeamDown || z.TeammatesHeading >= 1 || z.TeammatesNear >= settings.PushCapitalTeammates));
+            if (push >= 0) return push;
+
+            if (laner)
+            {
+                int lane = IndexOf(zones, z => z.IsMyLane);
+                if (lane < 0) return -1;
+                if (!zones[lane].Ours) return zones[lane].MayCapture ? zones[lane].Id : -1;
+                int opening = Closest(zones, from, z => z.EnemyTierTwo && z.MayCapture && z.NextToMyLane
+                    && (z.OwnerTeamDown || z.EnemiesNear <= settings.LanerPushMaxDefenders));
+                return opening >= 0 ? opening : zones[lane].Id;
+            }
+
+            int cover = IndexOf(zones, z => z.CoverForDeadMate && z.Standing);
+            if (cover >= 0) return zones[cover].Id;
+            int centre = IndexOf(zones, z => z.IsCentre);
+            if (centre < 0) return -1;
+            if (!zones[centre].Ours) return zones[centre].MayCapture ? zones[centre].Id : -1;
+            int down = Closest(zones, from, z => z.EnemyTierTwo && z.MayCapture && z.OwnerTeamDown);
+            if (down >= 0) return down;
+            int bare = Closest(zones, from, z => z.EnemyTierTwo && z.MayCapture && z.EnemiesNear <= settings.RoamerPressureMaxDefenders);
+            return bare >= 0 ? bare : zones[centre].Id;
+        }
+
+        private static int IndexOf(IReadOnlyList<ConquestZone> zones, System.Func<ConquestZone, bool> wanted)
+        {
+            for (int i = 0; i < zones.Count; i++)
+                if (wanted(zones[i])) return i;
+            return -1;
+        }
+
+        private static int Closest(IReadOnlyList<ConquestZone> zones, Vector3 from, System.Func<ConquestZone, bool> wanted)
+        {
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < zones.Count; i++)
+            {
+                if (!wanted(zones[i])) continue;
+                float d = Flat(from, zones[i].Centre);
+                if (d < bestDistance) { bestDistance = d; best = zones[i].Id; }
+            }
+            return best;
         }
 
         /// <summary>The closest enemy capital its team may take that it pushes anyway (anywayOnly) or with enough of its team near; -1 when none.</summary>
@@ -121,7 +190,7 @@ namespace Overpower.Bots
     public static class DominionGoalRules
     {
         public static int Choose(IReadOnlyList<DominionZone> zones, Vector3 from, bool centreSoon, float enemyNearPenaltyMetres, float spreadMetres = 0f,
-            float freeZoneSpreadMetres = 0f)
+            float freeZoneSpreadMetres = 0f, BotRole role = BotRole.None, int pushMaxDefenders = 0)
         {
             if (centreSoon)
                 for (int i = 0; i < zones.Count; i++)
@@ -133,6 +202,9 @@ namespace Overpower.Bots
             int defend = Closest(zones, from, z => z.Ours && z.BeingTakenFromUs);
             if (defend >= 0) return defend;
 
+            int forRole = ForRole(zones, from, role, pushMaxDefenders);
+            if (forRole >= 0) return forRole;
+
             int free = BestPaying(zones, from, enemyNearPenaltyMetres, Mathf.Max(spreadMetres, freeZoneSpreadMetres), Free);
             if (free >= 0) return free;
 
@@ -143,6 +215,30 @@ namespace Overpower.Bots
         }
 
         private static bool Free(DominionZone z) => BotCaptureRules.FreeZone(z.Capturable && !z.Ours, z.IsCentre, z.EnemyOnIt);
+
+        /// <summary>The role's step, Conquest's idea on Dominion's lanes and centre: a laner takes its lane, and once it holds it helps take
+        /// another zone whose team is down a player or leaves it bare, else holds its lane; a roamer takes the centre, then a zone whose team
+        /// is down a player. -1 hands over to the plain rules.</summary>
+        private static int ForRole(IReadOnlyList<DominionZone> zones, Vector3 from, BotRole role, int pushMaxDefenders)
+        {
+            if (role == BotRole.Laner)
+            {
+                int lane = -1;
+                for (int i = 0; i < zones.Count; i++)
+                    if (zones[i].IsMyLane) { lane = i; break; }
+                if (lane < 0) return -1;
+                if (!zones[lane].Ours) return zones[lane].Capturable ? zones[lane].Id : -1;
+                int help = Closest(zones, from, z => z.Capturable && !z.Ours && !z.IsCentre && (z.OwnerTeamDown || z.EnemiesNear <= pushMaxDefenders));
+                return help >= 0 ? help : zones[lane].Id;
+            }
+            if (role == BotRole.Roamer)
+            {
+                int centre = Closest(zones, from, z => z.IsCentre && z.Capturable && !z.Ours);
+                if (centre >= 0) return centre;
+                return Closest(zones, from, z => z.Capturable && !z.Ours && z.OwnerTeamDown);
+            }
+            return -1;
+        }
 
         public static bool InsideCircle(Vector2 position, Vector2 centre, float radius, float margin) =>
             Vector2.Distance(position, centre) <= Mathf.Max(0f, radius - margin);

@@ -1,0 +1,403 @@
+using System.Collections.Generic;
+using Overpower.Abilities;
+using Overpower.Combat;
+using Overpower.Data;
+using Overpower.Match;
+using Photon.Pun;
+using UnityEngine;
+
+namespace Overpower.Bots
+{
+    /// <summary>
+    /// The kit version's half of the brain: the kit the director claimed for this bot (its range from BotConfig's kit line, its shield
+    /// upgrades from the build of that range), its role and lane, each kit ability by its own rule (BotKitAbilityRules, and the old
+    /// builds' rules for the abilities they share), and the guns that charge or turn on a second click (BotKitRules).
+    /// </summary>
+    public sealed partial class BotBrain
+    {
+        private const float KitReadSeconds = 0.5f;
+        // How far past the first Link marker the second one is aimed when no second enemy is in sight, in metres.
+        private const float LinkPastMetres = 6f;
+        // The picker needs a moment to open before the key that places the totem.
+        private const float PickerFollowUpSeconds = 0.15f;
+        // A Portal pair's second pad follows the first this soon.
+        private const float PadFollowUpSeconds = 0.2f;
+        private const float BlinkAwayMetres = 9f;
+
+        private int kitId = BotKitRules.NoKit;
+        private BotConfig.KitBot kitBot;
+        private float nextKitReadAt;
+
+        private BotRole role = BotRole.None;
+        private int laneZone = -1;
+        private int ownTierTwo = -1;
+        private readonly List<int> lanes = new List<int>();
+        private readonly int[] downByTeam = new int[ZoneThreat.MaxTeams];
+
+        private PendingPress queued;
+        private float queuedAt;
+        private bool hasQueued;
+        private Vector3? dronePick;
+        private float lastSteerAt = -99f;
+        private float lastEnemyNearAt = -99f;
+        private float chargeSince = -1f;
+        private float rocketFiredAt = -99f;
+
+        /// <summary>The kit version with a kit held: the kit rules play this bot.</summary>
+        public bool KitMode => kitId != BotKitRules.NoKit;
+        public int KitId => kitId;
+        public BotRole Role => role;
+        /// <summary>The laner's lane zone; -1 for none.</summary>
+        public int LaneZone => laneZone;
+
+        private float FightMin => kitBot != null ? kitBot.FightRangeMin : build != null ? build.FightRangeMin : 6f;
+        private float FightMax => kitBot != null ? kitBot.FightRangeMax : build != null ? build.FightRangeMax : 12f;
+
+        /// <summary>The kit the room says this bot holds, read twice a second. A new kit brings its range build and an armour-only shop plan
+        /// (the kit is the weapon and the abilities).</summary>
+        private void ReadKit()
+        {
+            if (Time.time < nextKitReadAt) return;
+            nextKitReadAt = Time.time + KitReadSeconds;
+            int now = director != null && director.Gameplay != null && director.Gameplay.Kits != null ? KitClaims.KitOf(bot) : BotKitRules.NoKit;
+            if (now == kitId) return;
+            kitId = now;
+            if (!KitMode)
+            {
+                kitBot = null;
+                build = cfg.BuildAt(bot.Build);
+                plan = PlanOf(build);
+                return;
+            }
+            kitBot = cfg.KitBotFor(kitId);
+            build = cfg.BuildAt(kitBot != null ? kitBot.Range : BotConfig.Burst);
+            plan = new BuildPlan { Absorb = build != null ? build.AbsorbUpgrades : 0, Recharge = build != null ? build.RechargeUpgrades : 0 };
+        }
+
+        /// <summary>Its role and lane (the director's BotKitRules), its team's Tier II, and how many of each team are down right now.</summary>
+        private void UpdateRole()
+        {
+            role = BotRole.None;
+            laneZone = ownTierTwo = -1;
+            if (!KitMode || director == null) return;
+            int team = Team;
+            if (team < 0) return;
+            director.LanesOf(team, lanes, out ownTierTwo);
+            role = director.RoleOf(view.OwnerActorNr, team, lanes.Count, out int lane);
+            laneZone = lane >= 0 && lane < lanes.Count ? lanes[lane] : -1;
+        }
+
+        /// <summary>Counts the players of each team whose body is down now (See's walk over the room fills it).</summary>
+        private void NoteDown(int team, bool alive)
+        {
+            if (!alive && team >= 0 && team < downByTeam.Length) downByTeam[team]++;
+        }
+
+        private bool TeamDown(int team) => team >= 0 && team < downByTeam.Length && downByTeam[team] > 0;
+
+        /// <summary>The lane of a teammate laner who is dead now (a roamer covers it while standing in it).</summary>
+        private bool DeadMatesLane(int zone)
+        {
+            if (director == null || zone < 0) return false;
+            int team = Team;
+            IReadOnlyList<BotBrain> brains = director.Brains;
+            for (int i = 0; i < brains.Count; i++)
+            {
+                BotBrain other = brains[i];
+                if (other != null && other != this && !other.Alive && other.Team == team && other.Role == BotRole.Laner && other.LaneZone == zone) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Whether zone is adjacent to the laner's lane.</summary>
+        private bool NextToLane(int zone, BuildingManager zones)
+        {
+            if (laneZone < 0 || zones.Map == null) return false;
+            IReadOnlyList<int> next = zones.Map.AdjacentTo(laneZone);
+            for (int i = 0; i < next.Count; i++)
+                if (next[i] == zone) return true;
+            return false;
+        }
+
+        /// <summary>For an enemy capital: its team holds that capital's Tier II, and that Tier II is next to the laner's lane.</summary>
+        private bool OpenedFromLane(int capital, int team, BuildingManager zones)
+        {
+            if (laneZone < 0 || zones.Map == null) return false;
+            IReadOnlyList<int> next = zones.Map.AdjacentTo(capital);
+            for (int i = 0; i < next.Count; i++)
+                if (zones.BaseTierOf(next[i]) == 2 && zones.Current.OwnerOf(next[i]) == team && NextToLane(next[i], zones)) return true;
+            return false;
+        }
+
+        /// <summary>The team a Tier II guards (the capital next to it), or -1.</summary>
+        private static int GuardedTeam(int zone, BuildingManager zones)
+        {
+            if (zones.Map == null) return -1;
+            IReadOnlyList<int> next = zones.Map.AdjacentTo(zone);
+            for (int i = 0; i < next.Count; i++)
+            {
+                int capitalTeam = zones.Map.CapitalTeamOf(next[i]);
+                if (capitalTeam >= 0) return capitalTeam;
+            }
+            return -1;
+        }
+
+        private string RolePrefix() => role == BotRole.None ? "" : role == BotRole.Laner ? "laner (lane " + laneZone + "): " : "roamer: ";
+
+        /// <summary>Larry stands still to shoot a target in his range, so his laser goes through walls; never when too close.</summary>
+        private bool HoldsStillToShoot(float distance, float min) =>
+            kitBot != null && kitBot.HoldStillToShoot && target >= 0 && Sees(target) && distance >= min && distance <= WeaponRange();
+
+        // ---- the gun ----
+
+        /// <summary>The trigger for the kit's gun: a charging gun held then let go (BotKitRules.HoldCharge), a guided rocket clicked and turned
+        /// (BotKitRules.ClickRocket); every other gun as the fire rule says.</summary>
+        private bool KitTrigger(bool want, bool wasDown, bool canAct)
+        {
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            if (!KitMode || def == null) return want;
+            if (def.CanCharge)
+            {
+                if (wasDown && chargeSince < 0f) chargeSince = Time.time;
+                bool hold = BotKitRules.HoldCharge(want, wasDown, wasDown ? Time.time - chargeSince : 0f, cfg.ChargeReleaseSeconds);
+                if (hold && !wasDown) chargeSince = Time.time;
+                if (!hold) chargeSince = -1f;
+                return hold;
+            }
+            if (def.IsGuided)
+            {
+                bool waiting = weapon.GuidedRocketWaiting;
+                bool click = BotKitRules.ClickRocket(want && canAct, wasDown, waiting, Time.time - rocketFiredAt, cfg.RocketTurnSeconds);
+                if (click && !waiting) rocketFiredAt = Time.time;
+                return click;
+            }
+            return want;
+        }
+
+        // ---- the abilities ----
+
+        private AbilityModule Module(AbilitySlot slot) => abilities.StatusFor(slot) as AbilityModule;
+
+        private bool ReadyKit(AbilitySlot slot) =>
+            abilities.BlockFor(slot) == CastBlock.None && !abilities.CasterLocked && pending.Slot == PressSlot.None && !hasQueued
+            && BotPressRules.MayPressAgain(Time.time - lastPressAt[(int)ToPress(slot)], cfg.PressRetrySeconds);
+
+        private bool MeterFull => ultimate != null && ultimate.IsFull;
+
+        /// <summary>Each slot's ability by its own rule; one press per think (the first that wants it). Nothing else while Tommy's picker is open.</summary>
+        private void ChooseKitAbilities()
+        {
+            if (Module(AbilitySlot.Mobility) is ElementTotemAbility picker && picker.PickerOpen) return;
+            bool hasTarget = TryTargetPosition(out Vector3 targetAt);
+            bool seen = hasTarget && Sees(target);
+            float distance = hasTarget ? Flat(targetAt, Position) : float.MaxValue;
+            float nearest = NearestVisibleEnemyMetres();
+            Vector3 nearestAt = NearestVisibleEnemyPosition();
+            if (nearest <= cfg.MotionSightMetres) lastEnemyNearAt = Time.time;
+            var v = new KitView
+            {
+                HasTarget = hasTarget, Seen = seen, TargetAt = targetAt, Distance = distance, Nearest = nearest, NearestAt = nearestAt,
+                Retreating = stance == BotStance.Retreat,
+                Quiet = Time.time - lastEnemySeenAt >= cfg.SprintQuietSeconds,
+                GoalMetres = goal.HasValue ? Flat(goal.Value, Position) : 0f,
+            };
+            Use(AbilitySlot.Mobility, PressSlot.Mobility, v);
+            Use(AbilitySlot.Ultimate, PressSlot.Ultimate, v);
+            Use(AbilitySlot.Attachment, PressSlot.Attachment, v);
+        }
+
+        private struct KitView
+        {
+            public bool HasTarget, Seen, Retreating, Quiet;
+            public Vector3 TargetAt, NearestAt;
+            public float Distance, Nearest, GoalMetres;
+        }
+
+        private void Use(AbilitySlot slot, PressSlot key, KitView v)
+        {
+            AbilityModule module = Module(slot);
+            if (module == null) return;
+            bool ready = ReadyKit(slot);
+            bool ultimateReady = ready && MeterFull;
+            switch (module)
+            {
+                // The three old builds' abilities keep their rules.
+                case ScopeAbility _:
+                    bool scope = BotAbilityRules.Scope(v.HasTarget, v.Distance, cfg.ScopeMinMetres) || Time.time < scoutUntil;
+                    if (slot == AbilitySlot.Attachment) attachmentHold = scope;
+                    else if (slot == AbilitySlot.Mobility) mobilityHold = scope;
+                    break;
+                case SprintAbility _:
+                    bool sprint = BotAbilityRules.Sprint(goal.HasValue && !v.HasTarget && !StandingStill(), Time.time - lastEnemySeenAt, cfg.SprintQuietSeconds,
+                        overheat != null ? overheat.Normalised : 0f, cfg.SprintMaxHeat);
+                    if (slot == AbilitySlot.Mobility) mobilityHold = sprint;
+                    else if (slot == AbilitySlot.Attachment) attachmentHold = sprint;
+                    break;
+                case ZipGunAbility _:
+                    if (!ready) break;
+                    if (v.Nearest < float.MaxValue
+                        && BotAbilityRules.ZipEscape(Health01, cfg.ZipEscapeHealth, v.Nearest, cfg.ZipEscapeEnemyMetres, WallBehind(v.NearestAt)))
+                        Press(key, BotAbilityRules.AwayFrom(Position, v.NearestAt, cfg.ZipMaxMetres));
+                    else if (BotAbilityRules.Zip(v.Seen, v.Distance, cfg.ZipMinMetres, cfg.ZipMaxMetres, Health01, cfg.ZipMinHealth, v.Seen && ClearShot(v.TargetAt)))
+                        Press(key, v.TargetAt);
+                    break;
+                case DeployableCoverAbility _:
+                    if (ready && BotAbilityRules.Cover(v.Seen, Health01, cfg.CoverHealth, v.Distance, cfg.CoverMinMetres)) Press(key, v.TargetAt);
+                    break;
+                case AoeZoneAbility _:
+                    if (ultimateReady && BotAbilityRules.HealZone(v.HasTarget || v.Retreating, Health01, LowestTeammateHealthNear(cfg.HealZoneTeammateMetres), cfg.HealZoneHealth))
+                        Press(key, null);
+                    break;
+                case ElectricFenceAbility _:
+                    if (ultimateReady && BotAbilityRules.Fence(EnemiesWithin(cfg.FenceMetres), EnemiesWithin(cfg.FenceTwoEnemiesMetres))) Press(key, null);
+                    break;
+                case BlinkAbility _:
+                    if (ready && v.Nearest < float.MaxValue && BotAbilityRules.Blink(Health01, cfg.BlinkHealth, v.Nearest, cfg.BlinkEnemyMetres))
+                        Press(key, BotAbilityRules.AwayFrom(Position, v.NearestAt, BlinkAwayMetres));
+                    break;
+
+                // The kits' own.
+                case HookAbility _:
+                    if (ready && BotKitAbilityRules.Hook(v.Seen, v.Distance, cfg.HookMinMetres, cfg.HookMaxMetres, v.Seen && ClearShot(v.TargetAt), Health01, cfg.HookMinHealth))
+                        Press(key, v.TargetAt);
+                    break;
+                case DomeAbility _:
+                    if (ready && BotKitAbilityRules.Dome(v.HasTarget, Health01, cfg.DomeHealth, v.Nearest, cfg.DomeEnemyMetres))
+                        Press(key, Position + aimDirection * 0.5f);
+                    break;
+                case MineAbility _:
+                    if (ready && BotKitAbilityRules.Trap(v.Nearest, cfg.TrapEnemyMetres)) Press(key, v.NearestAt);
+                    break;
+                case LazerLanceAbility _:
+                    if (ultimateReady && BotKitAbilityRules.Lance(v.Seen, v.Distance, cfg.LanceMetres, Time.time - targetSeenSince, cfg.LanceSeenSeconds))
+                        Press(key, v.TargetAt);
+                    break;
+                case FlameWallAbility _:
+                    if (ready && BotKitAbilityRules.FlameWall(v.Seen, v.Distance, cfg.FlameWallMetres)) Press(key, v.TargetAt);
+                    break;
+                case FireTrailAbility _:
+                    if (ready && BotKitAbilityRules.FireTrail(v.HasTarget, v.Distance, FightMax, cfg.FireTrailMetres, v.Retreating, v.Nearest, v.Quiet, v.GoalMetres))
+                        Press(key, null);
+                    break;
+                case FuseAbility _:
+                    if (ultimateReady && BotKitAbilityRules.Fuse(EnemiesWithin(cfg.FuseMetres), cfg.FuseEnemies)) Press(key, null);
+                    break;
+                case PortalPadsAbility _:
+                    if (ready && BotKitAbilityRules.PortalHop(v.Retreating, v.Nearest, cfg.PortalEnemyMetres, v.Quiet, v.HasTarget, v.GoalMetres, cfg.PortalTravelMetres))
+                        HopByPortal(key);
+                    break;
+                case MotionSightAbility _:
+                    if (ultimateReady && BotKitAbilityRules.MotionSight(Time.time - lastEnemyNearAt, cfg.ZoneIntelSeconds)) Press(key, null);
+                    break;
+                case ScoutDroneAbility _:
+                    bool quietThere = objectiveZone >= 0 && EnemiesKnownNear(objectiveCentre, cfg.ObjectiveGuardMetres, cfg.DroneQuietSeconds) == 0;
+                    if (ready && BotKitAbilityRules.ScoutDrone(objectiveZone >= 0, v.HasTarget, objectiveZone >= 0 ? Flat(objectiveCentre, Position) : 0f,
+                            cfg.DroneMinMetres, quietThere ? float.MaxValue : 0f, cfg.DroneQuietSeconds))
+                    {
+                        dronePick = objectiveCentre;
+                        Press(key, null);
+                    }
+                    break;
+                case SonicPulseAbility _:
+                    if (ready && BotKitAbilityRules.Pulse(v.Nearest, cfg.PulseMetres)) Press(key, v.NearestAt);
+                    break;
+                case SkyBeamAbility sky:
+                    // A burning beam is steered without the meter (the ability's own readiness allows it).
+                    if (ready && BotKitAbilityRules.SkyBeam(v.Seen, v.Distance, cfg.SkyBeamMetres, MeterFull, sky.IsActive, Time.time - lastSteerAt, cfg.SkyBeamSteerSeconds))
+                    {
+                        lastSteerAt = Time.time;
+                        Press(key, v.TargetAt);
+                    }
+                    break;
+                case LinkAbility _:
+                    if (ready && BotKitAbilityRules.Link(v.Seen, v.Distance, cfg.LinkMetres))
+                    {
+                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out Vector3 second);
+                        Press(key, v.TargetAt);
+                        Queue(key, BotKitAbilityRules.SecondLinkPoint(Position, v.TargetAt, hasSecond, second, LinkPastMetres), cfg.LinkSecondSeconds);
+                    }
+                    break;
+                case InvulnerabilityAbility _:
+                    if (ultimateReady && BotKitAbilityRules.Shield(v.HasTarget, Health01, cfg.ShieldHealth)) Press(key, null);
+                    break;
+                case AirTotemAbility _:
+                    if (ready && BotKitAbilityRules.AirTotem(v.Seen, v.Distance, cfg.AirTotemMetres)) Press(key, v.TargetAt);
+                    break;
+                case ElementTotemAbility _:
+                    if (ready) PlaceTotem(key, v);
+                    break;
+                case TotemBurstAbility _:
+                    if (ultimateReady && BotKitAbilityRules.TotemBurst(v.Seen, v.Distance, cfg.TotemBurstMetres)) Press(key, null);
+                    break;
+            }
+        }
+
+        /// <summary>Tommy opens his picker and places the element BotKitAbilityRules.Totem chooses with the key that picks it (Shift Fire,
+        /// right click Earth, Space Water), in one go.</summary>
+        private void PlaceTotem(PressSlot key, KitView v)
+        {
+            BotTotemChoice choice = BotKitAbilityRules.Totem(objectiveUrgent && objectiveStanding, v.Seen, v.Distance, cfg.ElementTotemMetres,
+                TeammatesNear(Position, cfg.WaterTeammateMetres) - 1);
+            if (choice == BotTotemChoice.None) return;
+            PressSlot pick = choice == BotTotemChoice.Earth ? PressSlot.Attachment : choice == BotTotemChoice.Water ? PressSlot.Ultimate : PressSlot.Mobility;
+            Vector3 spot = choice == BotTotemChoice.Earth ? objectiveCentre : choice == BotTotemChoice.Water ? Position + aimDirection * 0.5f : v.TargetAt;
+            Press(key, spot);
+            Queue(pick, spot, PickerFollowUpSeconds);
+        }
+
+        /// <summary>Bruno's hop: the first pad a step ahead on his way, the second further along; walking on he steps through the first.</summary>
+        private void HopByPortal(PressSlot key)
+        {
+            Vector3 way = goal.HasValue ? goal.Value - Position : aimDirection;
+            if (hasPath && corners.Length > 1)
+            {
+                int next = BotPathRules.NextCorner(corners, Position, cfg.CornerReachMetres);
+                if (next >= 0) way = corners[next] - Position;
+            }
+            way.y = 0f;
+            if (way.sqrMagnitude < 0.01f) return;
+            way.Normalize();
+            Vector3 first = Position + way * cfg.PortalFirstPadMetres;
+            Press(key, first);
+            Queue(key, first + way * cfg.PortalHopMetres, PadFollowUpSeconds);
+        }
+
+        /// <summary>The nearest other seen enemy within metres of the target, for Marcel's second Link marker.</summary>
+        private bool SecondEnemy(Vector3 first, float metres, out Vector3 at)
+        {
+            at = default;
+            float best = float.MaxValue;
+            foreach (var (actor, distance) in visible)
+            {
+                if (actor == target || distance > metres || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null) continue;
+                float d = Flat(body.transform.position, first);
+                if (d < best) { best = d; at = body.transform.position; }
+            }
+            return best < float.MaxValue;
+        }
+
+        /// <summary>A follow-up press (the second marker, the second pad, the picked element) after seconds.</summary>
+        private void Queue(PressSlot slot, Vector3? aimAt, float seconds)
+        {
+            queued = new PendingPress { Slot = slot, Stage = 0, AimAt = aimAt };
+            queuedAt = Time.time + seconds;
+            hasQueued = true;
+        }
+
+        private void StartQueuedPress()
+        {
+            if (!hasQueued || Time.time < queuedAt) return;
+            hasQueued = false;
+            if (!Alive) return;
+            pending = queued;
+        }
+
+        /// <summary>Once a press is released: Charlie's drone, whose right click starts the minimap aim, gets its spot as the minimap's click would.</summary>
+        private void AfterKitPress()
+        {
+            if (!dronePick.HasValue || pending.Slot != PressSlot.Attachment) return;
+            if (Module(AbilitySlot.Attachment) is ScoutDroneAbility drone && drone.IsActive) drone.Pick(dronePick.Value);
+            dronePick = null;
+        }
+    }
+}
