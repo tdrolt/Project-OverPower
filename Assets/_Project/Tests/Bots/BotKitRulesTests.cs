@@ -34,6 +34,13 @@ namespace Overpower.Tests
 
         // ---- the kit a role takes ----
 
+        [Test]
+        public void BotsClaimKitsOneTeamAtATimeWithTheFirstTeamRotating()
+        {
+            var bots = new[] { (1001, 0), (1002, 0), (1003, 0), (1004, 1), (1005, 1), (1006, 1) };
+            CollectionAssert.AreEqual(new[] { 1001, 1004, 1005, 1002, 1003, 1006 }, BotKitRules.ClaimOrder(bots));
+        }
+
         private static readonly int[] Catalogue = { 1, 2, 3, 4, 5, 6, 7, 8 };
         private static readonly bool[] AllPlayable = { true, true, true, true, true, true, true, true };
 
@@ -173,13 +180,13 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TommyPicksEarthToDefendWaterWithATeammateElseFire()
+        public void TommyPicksFireUpCloseEarthWhenPushedAndWaterFromTheBackLine()
         {
-            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(true, false, 99f, 10f, 2));
-            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(false, true, 15f, 10f, 0), "the fight is too far");
-            Assert.AreEqual(BotTotemChoice.Earth, BotKitAbilityRules.Totem(true, true, 6f, 10f, 2));
-            Assert.AreEqual(BotTotemChoice.Water, BotKitAbilityRules.Totem(false, true, 6f, 10f, 1));
-            Assert.AreEqual(BotTotemChoice.Fire, BotKitAbilityRules.Totem(false, true, 6f, 10f, 0));
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(true, false, 99f, 6f, 14f));
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(false, true, 20f, 6f, 14f), "the fight is too far");
+            Assert.AreEqual(BotTotemChoice.Earth, BotKitAbilityRules.Totem(true, true, 4f, 6f, 14f), "pushed or defending a zone: Earth, even up close");
+            Assert.AreEqual(BotTotemChoice.Fire, BotKitAbilityRules.Totem(false, true, 5f, 6f, 14f), "close quarters: Fire");
+            Assert.AreEqual(BotTotemChoice.Water, BotKitAbilityRules.Totem(false, true, 10f, 6f, 14f), "a ranged trade from the back line: Water");
         }
 
         // ---- the roles' steps ----
@@ -259,6 +266,17 @@ namespace Overpower.Tests
             DominionZone down = dom[0]; down.OwnerTeamDown = true; down.TeammateFightsThere = true; dom[0] = down;
             Assert.AreEqual(0, DominionGoalRules.Choose(dom, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true, false));
             Assert.AreEqual(1, DominionGoalRules.Choose(dom, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true, true), "Dominion too");
+        }
+
+        [Test]
+        public void ABankShotConnectsWhenTheBounceRunsPastTheTarget()
+        {
+            Vector3 wall = new Vector3(5, 0, 0);
+            Vector3 bounce = new Vector3(0, 0, 1);
+            Assert.IsTrue(BotKitRules.BankHits(wall, bounce, new Vector3(5.5f, 0, 6), 0.8f, 12f));
+            Assert.IsFalse(BotKitRules.BankHits(wall, bounce, new Vector3(7f, 0, 6), 0.8f, 12f), "2 m to the side");
+            Assert.IsFalse(BotKitRules.BankHits(wall, bounce, new Vector3(5f, 0, -6), 0.8f, 12f), "behind the wall's bounce");
+            Assert.IsFalse(BotKitRules.BankHits(wall, bounce, new Vector3(5f, 0, 20), 0.8f, 12f), "out of reach after the bounce");
         }
 
         [Test]

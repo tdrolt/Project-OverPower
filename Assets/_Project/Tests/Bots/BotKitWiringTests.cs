@@ -25,6 +25,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "ClaimKits", M(typeof(KitClaims), nameof(KitClaims.TryClaimForBot))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(KitClaims), nameof(KitClaims.TryClaimForBot), M(typeof(KitRules), nameof(KitRules.CanClaim))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "Update", M(typeof(BotDirector), "ClaimKits")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), "ClaimKits", M(typeof(BotKitRules), nameof(BotKitRules.ClaimOrder))), "teams claim in turn");
         }
 
         [Test]
@@ -61,6 +62,8 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.HoldCharge))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.ClickRocket))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "KitTrigger")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "TryBankShot")), "Bruno banks his rounds off walls");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TryBankShot", M(typeof(BotKitRules), nameof(BotKitRules.BankHits))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.LeadSeconds))), "the lead covers a wind-up");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
         }

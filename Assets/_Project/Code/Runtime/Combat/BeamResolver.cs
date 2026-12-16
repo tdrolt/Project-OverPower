@@ -84,8 +84,9 @@ namespace Overpower.Combat
         /// <param name="shooterActorNumber">Who fired, so the beam passes through its own shooter.</param>
         /// <param name="shooterTeamId">The shooter's team, so it passes through teammates. -1 means
         /// unknown, and then nobody counts as a teammate.</param>
+        /// <param name="wallsToPass">How many walls the beam goes through before one stops it (Larry's through-walls shot: 1).</param>
         public static BeamResult Resolve(IReadOnlyList<BeamContact> contacts, float maxRange,
-                                         int maxTargets, int shooterActorNumber, int shooterTeamId)
+                                         int maxTargets, int shooterActorNumber, int shooterTeamId, int wallsToPass = 0)
         {
             var ordered = new List<BeamContact>(contacts);
             ordered.Sort((a, b) => a.Distance.CompareTo(b.Distance));
@@ -101,7 +102,14 @@ namespace Overpower.Combat
                     break; // Sorted, so everything after this is out of range too.
 
                 if (contact.Target == null)
+                {
+                    if (wallsToPass > 0)
+                    {
+                        wallsToPass--;
+                        continue;
+                    }
                     return new BeamResult(struck, contact.Distance, true);
+                }
 
                 if (PassesThrough(contact.Target, shooterActorNumber, shooterTeamId))
                     continue;

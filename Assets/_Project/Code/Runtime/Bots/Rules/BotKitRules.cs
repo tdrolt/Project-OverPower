@@ -63,6 +63,31 @@ namespace Overpower.Bots
         public static bool MayClaim(bool kitVersion, bool live, bool hasKit, float secondsLive, float delaySeconds, bool everyHumanOfTeamHasKit) =>
             kitVersion && live && !hasKit && (secondsLive >= delaySeconds || everyHumanOfTeamHasKit);
 
+        /// <summary>The order bots claim kits in: one bot of each team in turn (team order rotating by round), each team's bots by actor
+        /// number, so no team slot always claims first.</summary>
+        public static List<int> ClaimOrder(IReadOnlyList<(int Actor, int Team)> bots)
+        {
+            var byTeam = new SortedDictionary<int, List<int>>();
+            foreach (var (actor, team) in bots)
+            {
+                if (!byTeam.TryGetValue(team, out List<int> list)) byTeam[team] = list = new List<int>();
+                list.Add(actor);
+            }
+            foreach (List<int> list in byTeam.Values) list.Sort();
+            var teams = new List<int>(byTeam.Keys);
+            var order = new List<int>();
+            for (int round = 0; ; round++)
+            {
+                bool any = false;
+                for (int k = 0; k < teams.Count; k++)
+                {
+                    List<int> list = byTeam[teams[(k + round) % teams.Count]];
+                    if (round < list.Count) { order.Add(list[round]); any = true; }
+                }
+                if (!any) return order;
+            }
+        }
+
         /// <summary>In the kit version a bot shops only once it plays its kit: its old build's plan would buy the kit's weapon and abilities away.</summary>
         public static bool Shops(bool kitVersion, bool hasKit) => !kitVersion || hasKit;
 
@@ -83,6 +108,20 @@ namespace Overpower.Bots
                 return id;
             }
             return -1;
+        }
+
+        /// <summary>A bank shot connects: a round leaving the wall at wallPoint along reflected passes within tolerance of the target, ahead of
+        /// the wall and within maxMetres of it (flat).</summary>
+        public static bool BankHits(UnityEngine.Vector3 wallPoint, UnityEngine.Vector3 reflected, UnityEngine.Vector3 target, float tolerance, float maxMetres)
+        {
+            reflected.y = 0f;
+            if (reflected.sqrMagnitude < 1e-6f) return false;
+            reflected.Normalize();
+            UnityEngine.Vector3 toTarget = target - wallPoint;
+            toTarget.y = 0f;
+            float along = UnityEngine.Vector3.Dot(toTarget, reflected);
+            if (along <= 0f || along > maxMetres) return false;
+            return (toTarget - reflected * along).magnitude <= tolerance;
         }
 
         /// <summary>A fight point kept within metres of the zone it anchors to (0 = not anchored).</summary>

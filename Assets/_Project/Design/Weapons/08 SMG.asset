@@ -30,12 +30,12 @@ MonoBehaviour:
   projectileSpeed: 60
   projectileRadius: 0.08
   maxRange: 13
-  minConeAngle: 5
-  maxConeAngle: 20
+  minConeAngle: 3.5
+  maxConeAngle: 14
   bloomPerShot: 6
   recoveryPerSecond: 3
   standingStillMultiplier: 1.2
-  movingSpreadDegrees: 15
+  movingSpreadDegrees: 10.5
   movingBloomPerSecond: 4
   overheatPerShot: 2.27
   overheatRefundOnHit: 0

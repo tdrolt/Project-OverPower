@@ -305,6 +305,22 @@ namespace Overpower.EditorTools.Telemetry
                 ["winnerName"] = winner >= 0 ? new JValue(ArenaNames.TeamName(winner)) : JValue.CreateNull(),
                 ["stalemate"] = f.Stalemate,
             };
+            // Each team's kits (sorted kit ids) and, in Dominion, every round's winners and points: the comeback and composition checks.
+            var kitsByTeam = new JObject();
+            foreach (IGrouping<int, RosterEntry> team in report.Roster.Where(r => r.Team >= 0).GroupBy(r => r.Team).OrderBy(g => g.Key))
+                kitsByTeam[team.Key.ToString(CultureInfo.InvariantCulture)] = new JArray(team.Select(r => r.Kit).OrderBy(k => k));
+            summary["kitsByTeam"] = kitsByTeam;
+            if (report.DominionReport != null)
+            {
+                var rounds = new JArray();
+                foreach (RoundRow round in report.DominionReport.Rounds)
+                {
+                    var points = new JObject();
+                    foreach (var pair in round.Points.OrderBy(p => p.Key)) points[pair.Key.ToString(CultureInfo.InvariantCulture)] = pair.Value;
+                    rounds.Add(new JObject { ["round"] = round.Number, ["winners"] = new JArray(round.Winners), ["points"] = points });
+                }
+                summary["rounds"] = rounds;
+            }
             BuildTiming.Result build = report.BuildTiming;
             if (build != null)
             {

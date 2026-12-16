@@ -333,6 +333,26 @@ namespace Overpower.Tests
             Assert.AreEqual(JTokenType.Null, summary["lastUpgradesAfterTwoTeamsSeconds"][2].Type);
         }
 
+        [Test] public void TheSummaryCarriesEachTeamsKitsAndEveryRoundsWinnersAndPoints()
+        {
+            var report = new ModeReport
+            {
+                LengthSeconds = 600, FightReport = Build(Match()),
+                Roster = new List<RosterEntry> { new RosterEntry { Actor = 1, Team = 0, Kit = 4 }, new RosterEntry { Actor = 2, Team = 0, Kit = 1 },
+                                                 new RosterEntry { Actor = 3, Team = 1, Kit = 3 } },
+                DominionReport = new DominionData { Winner = 0 },
+            };
+            var round = new RoundRow { Number = 1, Winners = new[] { 1 } };
+            round.Points[0] = 120; round.Points[1] = 300;
+            report.DominionReport.Rounds.Add(round);
+            JObject summary = JObject.Parse(FightReportBuilder.SummaryJson(report));
+            CollectionAssert.AreEqual(new[] { 1, 4 }, summary["kitsByTeam"]["0"].ToObject<int[]>(), "sorted kit ids");
+            CollectionAssert.AreEqual(new[] { 3 }, summary["kitsByTeam"]["1"].ToObject<int[]>());
+            Assert.AreEqual(1, summary["rounds"][0].Value<int>("round"));
+            CollectionAssert.AreEqual(new[] { 1 }, summary["rounds"][0]["winners"].ToObject<int[]>());
+            Assert.AreEqual(300, summary["rounds"][0]["points"].Value<int>("1"));
+        }
+
         [Test] public void NoReportWithoutALogGivesNoSummary()
         {
             Assert.IsNull(FightReportBuilder.SummaryJson(new ModeReport()));

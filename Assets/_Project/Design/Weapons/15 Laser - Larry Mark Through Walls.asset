@@ -26,8 +26,8 @@ MonoBehaviour:
   simultaneous: 0
   sequentialDelay: 0.07
   spreadDegrees: 0
-  windupSeconds: 0.25
-  projectilePrefab: {fileID: 5083140462017187481, guid: 9a13196bbbc39c445b7dacb0c175931a, type: 3}
+  windupSeconds: 0.15
+  projectilePrefab: {fileID: 5083140462017187481, guid: 88e546762394acd4aaaefe0ba20fd808, type: 3}
   projectileSpeed: 55
   projectileRadius: 0.1
   maxRange: 28
@@ -70,8 +70,10 @@ MonoBehaviour:
   level2Sfx: {fileID: 0}
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
+  guidedMaxDamageBonus: -1
   guidedRedirectBonus: 0
   guidedRedirectRange: 0
+  guidedBeyondReachMetres: 0
   redirectSfx: {fileID: 0}
   elementShotRange: 0
   fireElementShot: {fileID: 0}

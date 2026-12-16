@@ -132,10 +132,10 @@ namespace Overpower.Data
         [SerializeField, Range(0f, 1f)] private float shieldHealth = 0.5f;
         [Tooltip("Totem Tommy places his Air totem when his target is within this many metres.")]
         [SerializeField, Min(0f)] private float airTotemMetres = 12f;
-        [Tooltip("Totem Tommy opens his picker and places an element totem in a fight within this many metres: Earth on the zone he defends, Water by himself with a teammate near, else Fire at his target.")]
-        [SerializeField, Min(0f)] private float elementTotemMetres = 10f;
-        [Tooltip("How near a teammate must be for Tommy's Water totem, in metres.")]
-        [SerializeField, Min(0f)] private float waterTeammateMetres = 8f;
+        [Tooltip("Totem Tommy opens his picker and places an element totem in a fight within this many metres: Earth when he is pushed or defends the zone he holds, Fire at a target in close quarters (next line), else Water from the back line.")]
+        [SerializeField, Min(0f)] private float elementTotemMetres = 14f;
+        [Tooltip("Close quarters for Tommy's Fire totem: a target within this many metres.")]
+        [SerializeField, Min(0f)] private float totemCloseMetres = 6f;
         [Tooltip("Totem Tommy bursts his totem in a fight with his target within this many metres.")]
         [SerializeField, Min(0f)] private float totemBurstMetres = 10f;
 
@@ -180,7 +180,7 @@ namespace Overpower.Data
         public float ShieldHealth => shieldHealth;
         public float AirTotemMetres => airTotemMetres;
         public float ElementTotemMetres => elementTotemMetres;
-        public float WaterTeammateMetres => waterTeammateMetres;
+        public float TotemCloseMetres => totemCloseMetres;
         public float TotemBurstMetres => totemBurstMetres;
 
         /// <summary>The line for a kit, or null.</summary>

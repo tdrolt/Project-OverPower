@@ -209,6 +209,55 @@ namespace Overpower.Bots
             return beamCached;
         }
 
+        // ---- bank shots ----
+
+        private const int BankRays = 24;
+        // How near a bounced round must pass the target to count, in metres.
+        private const float BankTolerance = 0.8f;
+        private const float BankLookSeconds = 0.25f;
+        private float bankLookedAt = -99f;
+        private bool bankFound;
+        private Vector3 bankPoint;
+        private WeaponDefinition bounceCheckedFor;
+        private bool bounceCached;
+
+        /// <summary>A gun whose rounds bounce off walls (Bruno): with its target out of sight, the wall spot whose bounce reaches it (BotKitRules.BankHits),
+        /// nearest first, looked for a few times a second.</summary>
+        private bool TryBankShot(Vector3 target, out Vector3 at)
+        {
+            at = bankPoint;
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            if (!KitMode || def == null) return false;
+            if (def != bounceCheckedFor)
+            {
+                bounceCheckedFor = def;
+                bounceCached = def.ProjectilePrefab != null && def.ProjectilePrefab.GetComponent<Overpower.Weapons.BounceOffWalls>() != null;
+            }
+            if (!bounceCached) return false;
+            if (Time.time - bankLookedAt < BankLookSeconds) { at = bankPoint; return bankFound; }
+            bankLookedAt = Time.time;
+            bankFound = false;
+            int walls = LayerMask.GetMask("Building", "Barrier");
+            Vector3 from = weapon.SafeMuzzlePosition;
+            float range = WeaponRange();
+            float best = float.MaxValue;
+            for (int i = 0; i < BankRays; i++)
+            {
+                float angle = i * (360f / BankRays) * Mathf.Deg2Rad;
+                Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                if (!Physics.Raycast(from, dir, out RaycastHit hit, range * 0.6f, walls, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 bounce = Vector3.Reflect(dir, hit.normal);
+                if (!BotKitRules.BankHits(hit.point, bounce, target, BankTolerance, range - hit.distance)) continue;
+                Vector3 off = hit.point + hit.normal * 0.2f;
+                Vector3 end = new Vector3(target.x, off.y, target.z);
+                if (Physics.Linecast(off, end, walls, QueryTriggerInteraction.Ignore)) continue;
+                float length = hit.distance + Flat(hit.point, target);
+                if (length < best) { best = length; bankPoint = hit.point; bankFound = true; }
+            }
+            at = bankPoint;
+            return bankFound;
+        }
+
         // ---- items ----
 
         /// <summary>The next item of its role's list it can buy (BotKitRules.NextItem) and that level's price.</summary>
@@ -450,8 +499,8 @@ namespace Overpower.Bots
         private void PlaceTotem(PressSlot key, KitView v)
         {
             bool onZone = (objectiveUrgent || (kitBot != null && kitBot.TotemOnZone)) && objectiveStanding;
-            BotTotemChoice choice = BotKitAbilityRules.Totem(onZone, v.Seen, v.Distance, cfg.ElementTotemMetres,
-                TeammatesNear(Position, cfg.WaterTeammateMetres) - 1);
+            bool pushed = onZone || stance != BotStance.Fight;
+            BotTotemChoice choice = BotKitAbilityRules.Totem(pushed, v.Seen, v.Distance, cfg.TotemCloseMetres, cfg.ElementTotemMetres);
             if (choice == BotTotemChoice.None) return;
             PressSlot pick = choice == BotTotemChoice.Earth ? PressSlot.Attachment : choice == BotTotemChoice.Water ? PressSlot.Ultimate : PressSlot.Mobility;
             Vector3 spot = choice == BotTotemChoice.Earth ? objectiveCentre : choice == BotTotemChoice.Water ? Position + aimDirection * 0.5f : v.TargetAt;

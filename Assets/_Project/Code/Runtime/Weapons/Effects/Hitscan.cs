@@ -111,8 +111,9 @@ namespace Overpower.Weapons
             Pierce pierce = GetComponent<Pierce>();
             int maxTargets = pierce != null ? pierce.MaxTargets : 1;
 
+            IgnoreWalls walls = GetComponent<IgnoreWalls>();
             return BeamResolver.Resolve(ContactBuffer, range, maxTargets,
-                                        shot.ShooterActorNumber, shot.ShooterTeamId);
+                                        shot.ShooterActorNumber, shot.ShooterTeamId, walls != null && walls.MaxWalls > 0 ? walls.MaxWalls : 0);
         }
 
         /// <summary>
@@ -218,7 +219,7 @@ namespace Overpower.Weapons
             int mask = HitMasks.StripNonNegotiableLayers(hitMask);
 
             IgnoreWalls ignoreWalls = GetComponent<IgnoreWalls>();
-            return ignoreWalls != null ? ignoreWalls.RemoveWallsFrom(mask) : mask;
+            return ignoreWalls != null && ignoreWalls.MaxWalls < 0 ? ignoreWalls.RemoveWallsFrom(mask) : mask;
         }
 
         // Fallbacks for a Hitscan whose Theme slot was left empty (ResolveBeamColor below logs once, and the beam still fires and draws with these).

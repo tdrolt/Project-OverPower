@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cooldownSeconds: 14
   charges: 1
-  range: 10
+  range: 18
   throwSpeed: 30
   hookRadius: 0.3
   projectilePrefab: {fileID: 6878105816844376405, guid: 0d6d1514694e682448c8bcc8f90cdfed, type: 3}

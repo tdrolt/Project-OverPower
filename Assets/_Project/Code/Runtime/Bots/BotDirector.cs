@@ -49,6 +49,7 @@ namespace Overpower.Bots
         private readonly List<bool> kitPlayable = new List<bool>();
         private readonly List<int> preference = new List<int>();
         private readonly HashSet<int> takenScratch = new HashSet<int>();
+        private readonly List<(int Actor, int Team)> claimers = new List<(int, int)>();
 
         public BotNavMesh NavMesh => navMesh;
         public BotConfig Config => config;
@@ -202,9 +203,12 @@ namespace Overpower.Bots
             kitOrder.AddRange(ids);
             kitPlayable.Clear();
             kitPlayable.AddRange(playable);
+            claimers.Clear();
             foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
+                if (player is BotPlayer && Teams.TryGetPlayingTeam(player, out int t)) claimers.Add((player.ActorNumber, t));
+            foreach (int actor in BotKitRules.ClaimOrder(claimers))
             {
-                if (!(player is BotPlayer bot) || !Teams.TryGetPlayingTeam(bot, out int team)) continue;
+                if (!(PhotonNetwork.CurrentRoom.GetPlayer(actor) is BotPlayer bot) || !Teams.TryGetPlayingTeam(bot, out int team)) continue;
                 bool hasKit = KitClaims.KitOf(bot) != KitRules.NoKit;
                 if (!BotKitRules.MayClaim(true, live, hasKit, Time.unscaledTime - liveSince, config.KitClaimDelaySeconds, EveryHumanHasKit(team))) continue;
                 if (claimSentAt.TryGetValue(bot.ActorNumber, out float sent) && Time.unscaledTime - sent < ClaimEchoSeconds) continue;

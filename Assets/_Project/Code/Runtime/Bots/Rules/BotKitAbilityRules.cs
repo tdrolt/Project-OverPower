@@ -78,14 +78,13 @@ namespace Overpower.Bots
         /// <summary>Tommy's Air totem: a target near enough to shoot with him.</summary>
         public static bool AirTotem(bool hasTarget, float distance, float maxMetres) => hasTarget && distance <= maxMetres;
 
-        /// <summary>Tommy's element: Earth on a zone of his being taken with an enemy near, Water with a teammate beside him in a fight, else
-        /// Fire at a target in reach; None out of a fight.</summary>
-        public static BotTotemChoice Totem(bool defendingZone, bool hasTarget, float targetDistance, float maxMetres, int teammatesNear)
+        /// <summary>Tommy's element (Tudor): Earth when he is pushed or defends a zone, Fire for close quarters, Water when he helps from the
+        /// back line or trades with a ranged kit; None out of a fight.</summary>
+        public static BotTotemChoice Totem(bool pushedOrDefending, bool hasTarget, float targetDistance, float closeMetres, float maxMetres)
         {
             if (!hasTarget || targetDistance > maxMetres) return BotTotemChoice.None;
-            if (defendingZone) return BotTotemChoice.Earth;
-            if (teammatesNear >= 1) return BotTotemChoice.Water;
-            return BotTotemChoice.Fire;
+            if (pushedOrDefending) return BotTotemChoice.Earth;
+            return targetDistance <= closeMetres ? BotTotemChoice.Fire : BotTotemChoice.Water;
         }
 
         /// <summary>Tommy's burst: in a fight near his totem's reach.</summary>

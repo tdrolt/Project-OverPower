@@ -318,5 +318,19 @@ namespace Overpower.Tests
             Assert.AreSame(pointBlank, result.Struck[0].Target);
             Assert.AreEqual(0f, result.Length, 0.0001f);
         }
-    }
+    
+        [Test]
+        public void ABeamThatPassesOneWallGoesThroughTheFirstAndStopsAtTheSecond()
+        {
+            var behind = Enemy(7);
+            var further = Enemy(8);
+            BeamResult result = BeamResolver.Resolve(new List<BeamContact> { Wall(5f), Hit(behind, 8f), Wall(10f), Hit(further, 12f) }, Range, -1,
+                                                     ShooterActor, ShooterTeam, wallsToPass: 1);
+            Assert.AreEqual(1, result.Struck.Count);
+            Assert.AreSame(behind, result.Struck[0].Target);
+            Assert.AreEqual(10f, result.Length, 0.0001f, "the second wall stops it");
+            Assert.AreEqual(0, BeamResolver.Resolve(new List<BeamContact> { Wall(5f), Hit(behind, 8f) }, Range, -1, ShooterActor, ShooterTeam).Struck.Count,
+                "no walls to pass: the first wall stops it");
+        }
+}
 }

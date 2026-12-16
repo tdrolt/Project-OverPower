@@ -19,25 +19,25 @@ MonoBehaviour:
     fightRangeMax: 6
     holdStillToShoot: 0
     itemsAsLaner:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
-    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
-    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
-    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
     itemsAsRoamer:
-    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
-    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
-    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
     - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
-    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
     holdsLane: 0
     anchorMetres: 0
     peeksFromCover: 0
@@ -297,7 +297,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
   - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
   hookMinMetres: 5
-  hookMaxMetres: 14
+  hookMaxMetres: 18
   hookMinHealth: 0.4
   domeHealth: 0.5
   domeEnemyMetres: 5
@@ -324,8 +324,8 @@ MonoBehaviour:
   linkSecondSeconds: 0.6
   shieldHealth: 0.5
   airTotemMetres: 12
-  elementTotemMetres: 10
-  waterTeammateMetres: 8
+  elementTotemMetres: 14
+  totemCloseMetres: 6
   totemBurstMetres: 10
   names:
   - Albert

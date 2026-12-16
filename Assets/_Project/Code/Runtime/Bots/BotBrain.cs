@@ -1695,9 +1695,15 @@ namespace Overpower.Bots
             Vector3 desired;
             float targetHealth01 = 1f;
             bool pointing = pending.Slot != PressSlot.None && pending.AimAt.HasValue;
+            Vector3 bankAt = default;
+            bool banking = !pointing && onTarget && !seen && TryBankShot(targetPosition, out bankAt);
             if (pointing)
             {
                 desired = pending.AimAt.Value - Position;
+            }
+            else if (banking)
+            {
+                desired = bankAt - Position;
             }
             else if (onTarget)
             {
@@ -1740,6 +1746,14 @@ namespace Overpower.Bots
                 aimDirection = BotAimRules.TurnToward(aimDirection, desired, cfg.TurnDegreesPerSecond * Time.deltaTime);
             aim.SetAimOverride(new Vector3(Position.x, Position.y, Position.z) + aimDirection * reach);
 
+            if (banking)
+            {
+                bool bankAimed = BotAimRules.OnTarget(aimDirection, bankAt - Position, AimToleranceFloorDegrees);
+                bool cool = (overheat == null || !overheat.IsSilenced) && (overheat == null || overheat.Normalised < cfg.StopFiringHeat);
+                primaryHeld = KitTrigger(bankAimed && cool, wasPulling, cool);
+                if (primaryHeld && !wasPulling) tally.Pulls++;
+                return;
+            }
             if (!onTarget || !seen || pointing)
             {
                 primaryHeld = KitTrigger(false, wasPulling, false);
