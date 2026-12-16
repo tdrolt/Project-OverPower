@@ -168,7 +168,7 @@ MonoBehaviour:
   loadoutArmorPathHeight: 64
   loadoutArmorPathTextWidth: 340
   loadoutArmorPathIconSize: 48
-  loadoutArmorHeadingText: "Armor \u2014 two upgrade paths"
+  loadoutArmorHeadingText: "Shield \u2014 two upgrade paths"
   loadoutArmorStepSize: 20
   loadoutArmorStepSpacing: 90
   loadoutArmorStepLineWidth: 4
@@ -202,7 +202,7 @@ MonoBehaviour:
   loadoutSwapFormat: Swap {0} (sell back +{1})
   loadoutSwapLineSizePercent: 55
   loadoutSoldWeaponFormat: 'Sold {0}: +{1} credits'
-  loadoutSoldArmorFormat: 'Sold armour upgrades: +{0} credits'
+  loadoutSoldArmorFormat: 'Sold shield upgrades: +{0} credits'
   loadoutSoldMessageDurationSeconds: 3
   loadoutTooltipDelaySeconds: 0.5
   loadoutTooltipMaxWidth: 400
@@ -219,7 +219,7 @@ MonoBehaviour:
   loadoutLockedUntilBreakText: Locked until the break
   loadoutDominionRoundText: 'Round on: only empty slots can be filled'
   loadoutArmorTopLevelText: top level
-  loadoutArmorAbsorbRowFormat: 'Absorb lv {0}
+  loadoutArmorAbsorbRowFormat: 'Shield lv {0}
 
     {1}'
   loadoutArmorRechargeRowFormat: 'Recharge lv {0}
@@ -231,7 +231,7 @@ MonoBehaviour:
   loadoutTreeRowGap: 90
   loadoutTreeColumnGap: 50
   loadoutTabWeaponsText: Weapons
-  loadoutTabAbilitiesArmorText: Abilities & Armor
+  loadoutTabAbilitiesArmorText: Abilities & Shield
   loadoutTabItemsText: Items
   loadoutItemsHeadingText: "Items \u2014 they work while X is on; level 3 keeps a
     little all the time"
@@ -257,17 +257,17 @@ MonoBehaviour:
   loadoutItemTabUtilityText: Utility
   overPowerKeySlotScale: 1
   overPowerKeyOnText: ON
-  overPowerKeyNoItemsText: No items
+  overPowerKeyNoItemsText: 
   loadoutTabWidth: 300
   loadoutTabHeight: 46
   loadoutTabActiveColor: {r: 0.3, g: 0.3, b: 0.36, a: 1}
   loadoutTabInactiveColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
-  loadoutArmorAbsorbTipName: Absorb armor
-  loadoutArmorAbsorbTipText: Armor that soaks damage before your health takes any.
+  loadoutArmorAbsorbTipName: Shield capacity
+  loadoutArmorAbsorbTipText: A shield that takes damage before your health does.
   loadoutArmorAbsorbNowFormat: 'Now: level {0}, soaks {1} damage'
   loadoutArmorAbsorbNextFormat: 'Next: level {0}, soaks {1} damage ({2})'
-  loadoutArmorRechargeTipName: Recharge armor
-  loadoutArmorRechargeTipText: Your armor starts refilling sooner after a fight.
+  loadoutArmorRechargeTipName: Shield recharge
+  loadoutArmorRechargeTipText: Your shield starts refilling sooner after a fight.
   loadoutArmorRechargeNowFormat: 'Now: level {0}, refills after {1}s out of combat'
   loadoutArmorRechargeNextFormat: 'Next: level {0}, refills after {1}s out of combat
     ({2})'
@@ -564,8 +564,8 @@ MonoBehaviour:
     and an <b>ultimate</b>'
   dominionOpensWeaponFamily: a weapon family
   dominionOpensWeaponUpgrade: a weapon upgrade
-  dominionOpensArmorOne: one armor upgrade
-  dominionOpensArmorMore: '{0} armor upgrades'
+  dominionOpensArmorOne: one shield upgrade
+  dominionOpensArmorMore: '{0} shield upgrades'
   dominionOpensAnd: ' and '
   dominionOpensNothing: nothing new
   minimapLinesGap: 6

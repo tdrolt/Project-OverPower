@@ -613,8 +613,8 @@ namespace Overpower.UI
         [Range(0.3f, 1f)] public float overPowerKeySlotScale = 0.7f;
         [Tooltip("The X slot's text while the window is open.")]
         public string overPowerKeyOnText = "ON";
-        [Tooltip("The X slot's text while no item is carried (X does nothing yet).")]
-        public string overPowerKeyNoItemsText = "No items";
+        [Tooltip("The X slot's text while no item is carried (X does nothing yet). Empty: the greyed slot and its empty item pips say it, so no words cover the key's picture.")]
+        public string overPowerKeyNoItemsText = "";
         [Tooltip("Width of one shop tab, in canvas units.")]
         public float loadoutTabWidth = 300f;
         [Tooltip("Height of one shop tab, in canvas units.")]
