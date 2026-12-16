@@ -37,13 +37,12 @@ namespace Overpower.Bots
         public static float ErrorMetres(float secondsOnTarget, float start, float min, float settleSeconds) =>
             Mathf.Lerp(start, min, Mathf.Clamp01(secondsOnTarget / Mathf.Max(0.0001f, settleSeconds)));
 
-        /// <summary>The point to aim at: the target plus fraction of how far it moves while the shot flies (no lead for an instant beam).</summary>
-        public static Vector3 Lead(Vector3 target, Vector3 velocity, float distance, float projectileSpeed, float fraction)
-        {
-            if (projectileSpeed <= 0f) return target;
-            float flight = distance / projectileSpeed;
-            return target + velocity * (flight * fraction);
-        }
+        /// <summary>How far ahead a shot lands: its wind-up, plus the flight for a projectile (an instant beam has none).</summary>
+        public static float LeadSeconds(float distance, float projectileSpeed, bool instantBeam, float windupSeconds) =>
+            System.Math.Max(0f, windupSeconds) + (instantBeam || projectileSpeed <= 0f ? 0f : distance / projectileSpeed);
+
+        /// <summary>The point to aim at: the target plus fraction of how far it moves in that time.</summary>
+        public static Vector3 LeadBy(Vector3 target, Vector3 velocity, float seconds, float fraction) => target + velocity * (seconds * fraction);
 
         /// <summary>The flat aim direction after turning at most maxDegrees toward desired.</summary>
         public static Vector3 TurnToward(Vector3 current, Vector3 desired, float maxDegrees)

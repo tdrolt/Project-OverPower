@@ -317,6 +317,22 @@ namespace Overpower.Tests
             Assert.AreEqual(228.67, summary["averageLifeSecondsByTeam"].Value<double>("1"), 1e-9);
         }
 
+        [Test] public void TheSummaryCarriesWhenBuildsWereFinished()
+        {
+            var report = new ModeReport
+            {
+                LengthSeconds = 1000, FightReport = Build(Match()),
+                BuildTiming = BuildTiming.From(new[] { (1, 300.0), (1, 700.0), (2, 500.0) }, 0.0, 600.0),
+            };
+            JObject summary = JObject.Parse(FightReportBuilder.SummaryJson(report));
+            Assert.AreEqual(600.0, summary.Value<double>("averageFullBuildSeconds"), 1e-9);
+            Assert.AreEqual(2, summary.Value<int>("fullBuildPlayers"));
+            Assert.AreEqual(600.0, summary.Value<double>("twoTeamsAtSeconds"), 1e-9);
+            Assert.AreEqual(0.0, summary["lastUpgradesAfterTwoTeamsSeconds"][0].Value<double>(), 1e-9, "(100 + -100) / 2");
+            Assert.AreEqual(-300.0, summary["lastUpgradesAfterTwoTeamsSeconds"][1].Value<double>(), 1e-9);
+            Assert.AreEqual(JTokenType.Null, summary["lastUpgradesAfterTwoTeamsSeconds"][2].Type);
+        }
+
         [Test] public void NoReportWithoutALogGivesNoSummary()
         {
             Assert.IsNull(FightReportBuilder.SummaryJson(new ModeReport()));

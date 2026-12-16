@@ -20,13 +20,13 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: a60669549f5c7d140b275d0f5c651a7c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 31.5
-  fireInterval: 1
+  damage: 35
+  fireInterval: 1.5
   projectilesPerShot: 1
   simultaneous: 0
   sequentialDelay: 0.07
   spreadDegrees: 0
-  windupSeconds: 0.05
+  windupSeconds: 0.25
   projectilePrefab: {fileID: 6611911768405770581, guid: 42f3e68e15ceece449e348d8abfc881e, type: 3}
   projectileSpeed: 55
   projectileRadius: 0.1
@@ -38,7 +38,7 @@ MonoBehaviour:
   standingStillMultiplier: 1.5
   movingSpreadDegrees: 2
   movingBloomPerSecond: 2.5
-  overheatPerShot: 36.34
+  overheatPerShot: 52.5
   overheatRefundOnHit: 10
   canCharge: 0
   maxChargeSeconds: 0
@@ -47,7 +47,9 @@ MonoBehaviour:
   chargeRangeMultiplier: 1
   chargeMaxProjectiles: 0
   markWindowSeconds: 2
-  markedDamageMultiplier: 1.35
+  markedDamageMultiplier: 1
+  markedBonusShareOfMax: 0.08
+  markCashRenews: 1
   revealOnHitSeconds: 0
   throughWallsAfterStanding: {fileID: 11400000, guid: 239db62365fce75409ec8d085a10b747, type: 2}
   standSeconds: 1.5

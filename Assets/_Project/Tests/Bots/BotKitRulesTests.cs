@@ -106,6 +106,16 @@ namespace Overpower.Tests
         // ---- guns ----
 
         [Test]
+        public void ABotLeadsByTheWindUpAndTheFlight()
+        {
+            Assert.AreEqual(0.25f, BotAimRules.LeadSeconds(28f, 45f, true, 0.25f), 0.001f, "a beam: the wind-up only");
+            Assert.AreEqual(0.5f, BotAimRules.LeadSeconds(25f, 50f, false, 0f), 0.001f, "a bullet: its flight");
+            Assert.AreEqual(0.75f, BotAimRules.LeadSeconds(25f, 50f, false, 0.25f), 0.001f, "both");
+            Assert.AreEqual(new Vector3(1.5f, 0, 0), BotAimRules.LeadBy(Vector3.zero, new Vector3(6f, 0, 0), 0.5f, 0.5f));
+        }
+
+
+        [Test]
         public void AChargingGunIsHeldThenLetGo()
         {
             Assert.IsTrue(BotKitRules.HoldCharge(true, false, 0f, 1.2f), "starts holding");

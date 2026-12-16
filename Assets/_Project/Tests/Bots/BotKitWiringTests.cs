@@ -61,6 +61,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.HoldCharge))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.ClickRocket))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "KitTrigger")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.LeadSeconds))), "the lead covers a wind-up");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
         }
 

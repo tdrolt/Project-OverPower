@@ -167,6 +167,20 @@ namespace Overpower.Bots
         private bool HoldsStillToShoot(float distance, float min) =>
             kitBot != null && kitBot.HoldStillToShoot && target >= 0 && Sees(target) && distance >= min && distance <= WeaponRange();
 
+        private WeaponDefinition beamCheckedFor;
+        private bool beamCached;
+
+        /// <summary>A beam weapon (a Hitscan on its projectile prefab) lands the instant it fires.</summary>
+        private bool IsBeam(WeaponDefinition def)
+        {
+            if (def != beamCheckedFor)
+            {
+                beamCheckedFor = def;
+                beamCached = def != null && def.ProjectilePrefab != null && def.ProjectilePrefab.GetComponent<Overpower.Weapons.Hitscan>() != null;
+            }
+            return beamCached;
+        }
+
         // ---- items ----
 
         /// <summary>The next item of its role's list it can buy (BotKitRules.NextItem) and that level's price.</summary>

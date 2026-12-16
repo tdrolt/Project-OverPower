@@ -623,9 +623,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         // dead-player hits returned above, so none of them marks or cashes in; a live mark survives a blocked hit and
         // expires on its own. info.MarkWindowSeconds is 0 for every non-marking source, which OnLandedHit treats as
         // "touch nothing".
-        MarkOutcome mark = selfHarm ? MarkOutcome.None : marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds);
+        MarkOutcome mark = selfHarm ? MarkOutcome.None : marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds, info.MarkRenews);
         DamageInfo landed = mark == MarkOutcome.Cashed
-            ? info.WithAmount(MarkLedger.ScaledAmount(info.Amount, mark, info.MarkedDamageMultiplier))
+            ? info.WithAmount(MarkLedger.MarkedAmount(info.Amount, mark, info.MarkedDamageMultiplier, info.MarkBonusShareOfMax, MaxHealth + ArmorCapacity))
             : info;
 
         // Tobias's Ice barrier softens this one hit and is gone; decided here, on the victim's own client, like every hit.

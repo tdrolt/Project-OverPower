@@ -38,6 +38,8 @@ namespace Overpower.EditorTools.Telemetry
         public KitReportData KitReport;
         /// <summary>Time to kill, lives, overheats and the stalemate flag; null when the report was built without a log.</summary>
         public FightReport FightReport;
+        /// <summary>When players finished their builds (BuildTiming); null when the report was built without a log.</summary>
+        public BuildTiming.Result BuildTiming;
     }
 
     public sealed class RosterEntry

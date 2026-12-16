@@ -416,9 +416,10 @@ namespace Overpower.TestRange
 
             // The same rule PlayerHealth.ApplyDamage applies after its verdict, minus the verdict
             // machinery: this funnel has no self/teammate/shield concept, so every hit "lands".
-            MarkOutcome mark = marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds);
+            MarkOutcome mark = marks.OnLandedHit(info.SourceActorNumber, Time.time, info.MarkWindowSeconds, info.MarkRenews);
             DamageInfo landed = mark == MarkOutcome.Cashed
-                ? info.WithAmount(MarkLedger.ScaledAmount(info.Amount, mark, info.MarkedDamageMultiplier))
+                ? info.WithAmount(MarkLedger.MarkedAmount(info.Amount, mark, info.MarkedDamageMultiplier, info.MarkBonusShareOfMax,
+                    (gameplayConfig != null ? gameplayConfig.MaxHealth : 100f) + armor.Capacity))
                 : info;
 
             DamageResult result = DamageResolver.Resolve(landed.Amount, landed.IgnoresArmor, health,

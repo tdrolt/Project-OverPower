@@ -149,8 +149,8 @@ namespace Overpower.Tests
             var bad = new StringBuilder();
             foreach (WeaponDefinition weapon in Catalogue().Weapons)
             {
-                if (weapon.MarkWindowSeconds > 0f && !(weapon.MarkedDamageMultiplier > 1f))
-                    bad.Append($"\n{weapon.name}: Mark Window Seconds > 0 but Marked Damage Multiplier is {weapon.MarkedDamageMultiplier}");
+                if (weapon.MarkWindowSeconds > 0f && !(weapon.MarkedDamageMultiplier > 1f) && !(weapon.MarkedBonusShareOfMax > 0f))
+                    bad.Append($"\n{weapon.name}: Mark Window Seconds > 0 but the cash adds nothing (multiplier {weapon.MarkedDamageMultiplier}, share 0)");
             }
             Assert.IsEmpty(bad.ToString(), bad.ToString());
         }

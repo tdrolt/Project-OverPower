@@ -305,6 +305,16 @@ namespace Overpower.EditorTools.Telemetry
                 ["winnerName"] = winner >= 0 ? new JValue(ArenaNames.TeamName(winner)) : JValue.CreateNull(),
                 ["stalemate"] = f.Stalemate,
             };
+            BuildTiming.Result build = report.BuildTiming;
+            if (build != null)
+            {
+                summary["fullBuildPlayers"] = build.Players;
+                summary["averageFullBuildSeconds"] = Number(build.AverageFullBuild);
+                summary["medianFullBuildSeconds"] = Number(build.MedianFullBuild);
+                summary["twoTeamsAtSeconds"] = Number(build.TwoTeamsAt);
+                summary["lastUpgradesAfterTwoTeamsSeconds"] = new JArray(Number(build.LastAfterTwoTeams[0]), Number(build.LastAfterTwoTeams[1]),
+                    Number(build.LastAfterTwoTeams[2]));
+            }
             return summary.ToString(Formatting.Indented);
         }
     }

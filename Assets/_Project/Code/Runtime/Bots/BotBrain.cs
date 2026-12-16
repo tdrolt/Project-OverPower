@@ -1700,8 +1700,8 @@ namespace Overpower.Bots
             else if (onTarget)
             {
                 WeaponDefinition def = weapon != null ? weapon.Weapon : null;
-                float speed = def != null && def.WindupSeconds <= 0f ? def.ProjectileSpeed : 0f;
-                Vector3 lead = BotAimRules.Lead(targetPosition, seen ? targetVelocity : Vector3.zero, distance, speed, cfg.LeadFraction);
+                float leadSeconds = def != null ? BotAimRules.LeadSeconds(distance, def.ProjectileSpeed, IsBeam(def), def.WindupSeconds) : 0f;
+                Vector3 lead = BotAimRules.LeadBy(targetPosition, seen ? targetVelocity : Vector3.zero, leadSeconds, cfg.LeadFraction);
                 if (Time.time - aimOffsetAt > cfg.AimWobbleSeconds)
                 {
                     aimOffsetAt = Time.time;

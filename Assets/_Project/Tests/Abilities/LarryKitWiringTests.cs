@@ -310,11 +310,14 @@ namespace Overpower.Tests
             foreach (WeaponDefinition w in new[] { kitMark, through })
             {
                 Assert.Greater(w.Damage, 0f, w.name + ": damage from the 6 s kill table (Tudor 16 Dec)");
-                Assert.AreEqual(todaysMark.FireInterval, w.FireInterval, w.name);
                 Assert.AreEqual(todaysMark.MaxRange, w.MaxRange, w.name);
-                Assert.AreEqual(todaysMark.WindupSeconds, w.WindupSeconds, w.name);
             }
-            // Larry's mark and heat are tuned apart from today's Mark; the through-walls form is the same shot.
+            // Larry's trigger, mark and heat are tuned apart from today's Mark; the through-walls form is the same shot.
+            Assert.AreEqual(kitMark.FireInterval, through.FireInterval);
+            Assert.AreEqual(kitMark.WindupSeconds, through.WindupSeconds);
+            Assert.AreEqual(kitMark.Damage, through.Damage);
+            Assert.AreEqual(kitMark.MarkedBonusShareOfMax, through.MarkedBonusShareOfMax);
+            Assert.AreEqual(kitMark.MarkCashRenews, through.MarkCashRenews);
             Assert.AreEqual(kitMark.MarkWindowSeconds, through.MarkWindowSeconds);
             Assert.AreEqual(kitMark.MarkedDamageMultiplier, through.MarkedDamageMultiplier);
             Assert.AreEqual(kitMark.OverheatPerShot, through.OverheatPerShot);

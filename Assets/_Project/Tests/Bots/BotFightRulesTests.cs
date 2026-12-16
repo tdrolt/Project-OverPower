@@ -44,10 +44,11 @@ namespace Overpower.Tests
         [Test]
         public void ASlowShotLeadsAMovingTargetByTheFraction()
         {
-            Vector3 aim = BotAimRules.Lead(new Vector3(10, 0, 0), new Vector3(0, 0, 4), 10f, 50f, 0.5f);
+            Vector3 aim = BotAimRules.LeadBy(new Vector3(10, 0, 0), new Vector3(0, 0, 4), BotAimRules.LeadSeconds(10f, 50f, false, 0f), 0.5f);
             Assert.AreEqual(10f, aim.x, 1e-4f);
             Assert.AreEqual(0.4f, aim.z, 1e-4f, "0.2 s flight, 0.8 m of travel, half of it");
-            Assert.AreEqual(new Vector3(10, 0, 0), BotAimRules.Lead(new Vector3(10, 0, 0), new Vector3(0, 0, 4), 10f, 0f, 0.5f), "an instant beam needs no lead");
+            Assert.AreEqual(new Vector3(10, 0, 0), BotAimRules.LeadBy(new Vector3(10, 0, 0), new Vector3(0, 0, 4), BotAimRules.LeadSeconds(10f, 50f, true, 0f), 0.5f),
+                "an instant beam with no wind-up needs no lead");
         }
 
         [Test]

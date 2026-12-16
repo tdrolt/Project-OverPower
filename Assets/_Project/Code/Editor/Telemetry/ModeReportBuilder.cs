@@ -71,9 +71,17 @@ namespace Overpower.EditorTools.Telemetry
             if (ctx.Kits)
                 AttachKits(ctx, report, timeline, names);
             AttachFights(report, log, timeline, names);
+            report.BuildTiming = Overpower.EditorTools.Telemetry.BuildTiming.From(Purchases(ctx), timeline.LiveSeconds,
+                report.Dominion ? null : timeline.TransitionSeconds);
 
             report.Settings = report.Dominion ? DominionSettings(log, mode, report.TeamSize) : ConquestSettings(log, report.TeamSize);
             return report;
+        }
+
+        private static IEnumerable<(int Actor, double T)> Purchases(Context ctx)
+        {
+            foreach (TelemetryEvent e in ctx.Log.Events)
+                if (e.Name == "purchase" && ctx.FileActor.TryGetValue(e.File, out int actor)) yield return (actor, e.T);
         }
 
         // ==================================================================== shared reading

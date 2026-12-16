@@ -231,6 +231,16 @@ namespace Overpower.Data
         [SerializeField] private float markedDamageMultiplier = 1f;
         public float MarkedDamageMultiplier => markedDamageMultiplier;
 
+        [Tooltip("Added to the hit that uses up a mark: this share of the target's max health plus max shield (0.08 = 8%), so a target " +
+                 "that buys health or shield still takes about the same number of hits. 0 = none. Ignored while Mark Window Seconds is 0.")]
+        [SerializeField, Min(0f)] private float markedBonusShareOfMax = 0f;
+        public float MarkedBonusShareOfMax => markedBonusShareOfMax;
+
+        [Tooltip("On: the hit that uses up a mark marks the target again, so a steady stream inside the window pays the mark on every hit " +
+                 "after the first (Lazer Larry). Off: mark, cash, mark, cash.")]
+        [SerializeField] private bool markCashRenews = false;
+        public bool MarkCashRenews => markCashRenews;
+
         [Header("Reveal")]
         [Min(0f), Tooltip("When this weapon hits an enemy your team can't see, that enemy is shown to your team for this long. 0 = never.")]
         [SerializeField] private float revealOnHitSeconds = 0f;
@@ -455,7 +465,7 @@ namespace Overpower.Data
 
             // The two ways a marking weapon can be misconfigured into doing nothing. Warn, pin no number:
             // WeaponConfigRuleTests pins the SHAPE of these rules, never a tuning value.
-            if (markWindowSeconds > 0f && markedDamageMultiplier <= 1f)
+            if (markWindowSeconds > 0f && markedDamageMultiplier <= 1f && markedBonusShareOfMax <= 0f)
             {
                 Debug.LogWarning(
                     $"{name}: Mark Window Seconds is {markWindowSeconds} but Marked Damage Multiplier " +

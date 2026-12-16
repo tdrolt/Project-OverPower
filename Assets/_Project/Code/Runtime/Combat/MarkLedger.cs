@@ -28,14 +28,15 @@ namespace Overpower.Combat
     {
         private readonly Dictionary<int, float> expiresAtByAttacker = new Dictionary<int, float>();
 
-        public MarkOutcome OnLandedHit(int attackerActor, float now, float windowSeconds)
+        public MarkOutcome OnLandedHit(int attackerActor, float now, float windowSeconds, bool renews = false)
         {
             if (attackerActor <= 0 || !(windowSeconds > 0f))
                 return MarkOutcome.None;
 
             if (expiresAtByAttacker.TryGetValue(attackerActor, out float expiresAt) && now <= expiresAt)
             {
-                expiresAtByAttacker.Remove(attackerActor);
+                if (renews) expiresAtByAttacker[attackerActor] = now + windowSeconds;
+                else expiresAtByAttacker.Remove(attackerActor);
                 return MarkOutcome.Cashed;
             }
 
@@ -70,5 +71,9 @@ namespace Overpower.Combat
 
         public static float ScaledAmount(float amount, MarkOutcome outcome, float markedDamageMultiplier) =>
             outcome == MarkOutcome.Cashed ? amount * System.Math.Max(0f, markedDamageMultiplier) : amount;
+
+        /// <summary>A hit's damage after the mark: a cash multiplies it and adds shareOfMax of the target's max health + max shield.</summary>
+        public static float MarkedAmount(float amount, MarkOutcome outcome, float markedDamageMultiplier, float shareOfMax, float targetMax) =>
+            outcome == MarkOutcome.Cashed ? ScaledAmount(amount, outcome, markedDamageMultiplier) + System.Math.Max(0f, shareOfMax) * System.Math.Max(0f, targetMax) : amount;
     }
 }
