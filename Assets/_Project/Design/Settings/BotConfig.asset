@@ -18,41 +18,241 @@ MonoBehaviour:
     fightRangeMin: 3
     fightRangeMax: 6
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 56b359ea29ae7274783f046619e8600b, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 5b50f8ff4d5e8a2439ead5c46318965d, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: 5a2a78274577ab7438b55a34d4b79ca3, type: 2}
     range: 1
     fightRangeMin: 6
     fightRangeMax: 11
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: c43fd032d8a07ff4c92369b289af5440, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
     range: 2
     fightRangeMin: 15
     fightRangeMax: 24
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 97d0dd6e2be60c84db4891990691621a, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    holdsLane: 1
+    anchorMetres: 6
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
     range: 0
     fightRangeMin: 2
     fightRangeMax: 4.5
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 1d5e9ba9e5e2de14f9ed7b86d2f1cfd6, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: da6ba0b191d3fee46baaaad40221d8c5, type: 2}
     range: 1
     fightRangeMin: 9
     fightRangeMax: 16
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+    - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: 8dc332cb5ffb33c4db6a033e5bd948fe, type: 2}
     range: 1
     fightRangeMin: 10
     fightRangeMax: 15
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
+    - {fileID: 11400000, guid: 0004ba6c4362b5e4ba4a501e7fe4e315, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 1
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
     range: 2
-    fightRangeMin: 12
-    fightRangeMax: 20
+    fightRangeMin: 16
+    fightRangeMax: 22
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 63d29472a289a5f4283e0a4a5dac8907, type: 2}
+    - {fileID: 11400000, guid: 8451e5e4260decc47bb6f325d4da14ce, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 0
   - kit: {fileID: 11400000, guid: b7d943cefb1b0a74f92d9f346da47972, type: 2}
     range: 1
     fightRangeMin: 6
     fightRangeMax: 10
     holdStillToShoot: 0
+    itemsAsLaner:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    itemsAsRoamer:
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}
+    - {fileID: 11400000, guid: 00acb4d8422703f46a959c16f94747ec, type: 2}
+    - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
+    holdsLane: 0
+    anchorMetres: 0
+    peeksFromCover: 0
+    hideSeconds: 1
+    totemOnZone: 1
   lanerKits:
   - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
   - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
@@ -70,12 +270,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cb9ae0b7212bf4b4eb4228070ea387d8, type: 2}
   - {fileID: 11400000, guid: 89528ce6ca2e4ae4e98090753bd60216, type: 2}
   - {fileID: 11400000, guid: a89a763d0606ada49a8603db35700f57, type: 2}
-  - {fileID: 11400000, guid: c58b12ab6d6d6a64597e28cfa7144913, type: 2}
   kitPickAmongFirst: 8
   kitClaimDelaySeconds: 1.5
   roamerPressureMaxDefenders: 1
   lanerPushMaxDefenders: 0
   lanersHelpFights: 1
+  coverMaxMetres: 8
   lanerItems:
   - {fileID: 11400000, guid: a02af53c37cbcde4bad786b64b1499e5, type: 2}
   - {fileID: 11400000, guid: 668a32511a909ae4faf12c14a65653c9, type: 2}

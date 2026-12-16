@@ -333,6 +333,7 @@ namespace Overpower.Bots
             ChooseObjective();
             int before = target;
             PickTarget();
+            NoteCover();
             bool cornered = NearestVisibleEnemyMetres() <= cfg.CorneredMetres;
             healthStance = BotHealthRules.Stance(healthStance, Health01, cfg.RetreatHealth, cfg.ReturnHealth, cornered);
             bool outnumbered = BotTeamRules.Outnumbered(EnemiesKnownNear(Position, cfg.OutnumberedRadiusMetres, cfg.TargetLostSeconds),
@@ -669,6 +670,7 @@ namespace Overpower.Bots
                 Role = role,
                 RoamerPressureMaxDefenders = cfg.RoamerPressureMaxDefenders,
                 LanerPushMaxDefenders = cfg.LanerPushMaxDefenders,
+                HoldsLane = HoldsLane,
             };
             int zone = ConquestGoalRules.Choose(conquestZones, from, centreUrgent, settings);
             settings.SpreadMetres = 0f;
@@ -819,7 +821,7 @@ namespace Overpower.Bots
             bool centreSoon = director != null && centreZone >= 0 && director.SecondsToCentrePayout > 0f
                 && director.SecondsToCentrePayout <= cfg.CentreBeforePayoutSeconds;
             int zone = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres, spreading ? cfg.SpreadMetres : 0f,
-                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders, cfg.LanersHelpFights);
+                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders, cfg.LanersHelpFights, HoldsLane);
             int plain = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres);
             bool free = false;
             foreach (DominionZone z in dominionZones)
@@ -1132,7 +1134,7 @@ namespace Overpower.Bots
                 }
                 else
                 {
-                    Vector3 fight = FightPoint(targetAt);
+                    Vector3 fight = KitFightPoint(FightPoint(targetAt));
                     point = OffLimits(fight) ? (Vector3?)null : fight;
                 }
             }

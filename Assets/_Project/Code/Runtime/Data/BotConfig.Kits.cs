@@ -21,12 +21,33 @@ namespace Overpower.Data
             [SerializeField, Min(0f)] private float fightRangeMax = 12f;
             [Tooltip("On: it stands still while it shoots a target in range (Lazer Larry, whose laser goes through walls after standing still). Off: it strafes.")]
             [SerializeField] private bool holdStillToShoot;
+            [Tooltip("The items a bot buys with this kit as a laner, in order, one level per line (an item listed twice = level 2). Empty = the laners' list below.")]
+            [SerializeField] private ItemDefinition[] itemsAsLaner = new ItemDefinition[0];
+            [Tooltip("The items it buys with this kit as a roamer. Empty = the roamers' list below.")]
+            [SerializeField] private ItemDefinition[] itemsAsRoamer = new ItemDefinition[0];
+            [Tooltip("On: with this kit a laner holds its lane and defends it; it never leaves it to push a capital or an enemy Tier II, nor to help elsewhere (Lazer Larry).")]
+            [SerializeField] private bool holdsLane;
+            [Tooltip("In a fight it stays within this many metres of the zone it holds or goes for, strafing there instead of chasing (Lazer Larry). 0 = it follows the fight.")]
+            [SerializeField, Min(0f)] private float anchorMetres;
+            [Tooltip("On: it fights around corners: after each charged shot it ducks back to the last spot where the target had no line to it, for Hide Seconds, then peeks again (Charge Charlie).")]
+            [SerializeField] private bool peeksFromCover;
+            [Tooltip("How long it stays in cover after a shot, in seconds.")]
+            [SerializeField, Min(0f)] private float hideSeconds = 1f;
+            [Tooltip("On: standing on the zone it holds, with an enemy in reach, it places its Earth totem on the zone, not only when the zone is being taken (Totem Tommy).")]
+            [SerializeField] private bool totemOnZone;
 
             public KitDefinition Kit => kit;
             public int Range => range;
             public float FightRangeMin => fightRangeMin;
             public float FightRangeMax => fightRangeMax;
             public bool HoldStillToShoot => holdStillToShoot;
+            public ItemDefinition[] ItemsAsLaner => itemsAsLaner;
+            public ItemDefinition[] ItemsAsRoamer => itemsAsRoamer;
+            public bool HoldsLane => holdsLane;
+            public float AnchorMetres => anchorMetres;
+            public bool PeeksFromCover => peeksFromCover;
+            public float HideSeconds => hideSeconds;
+            public bool TotemOnZone => totemOnZone;
         }
 
         [Header("Kit bots: kits and roles")]
@@ -47,6 +68,8 @@ namespace Overpower.Data
 
         [Tooltip("Dominion: a laner holding its lane with no enemy near it walks over to a teammate's fight on another zone, so a 2v2 is not always two 1v1s.")]
         [SerializeField] private bool lanersHelpFights = true;
+        [Tooltip("Charge Charlie ducks back only to a cover spot within this many metres, seen in the last few seconds (Zone intel seconds); else he fights in the open.")]
+        [SerializeField, Min(0f)] private float coverMaxMetres = 8f;
         [Tooltip("The items a laner buys, in order; each line is one level, so an item listed twice is bought up to level 2. Bought with gold in Conquest and with item points in Dominion, like a player.")]
         [SerializeField] private ItemDefinition[] lanerItems = new ItemDefinition[0];
         [Tooltip("The items a roamer buys, in order (see the laners' list).")]
@@ -124,6 +147,7 @@ namespace Overpower.Data
         public int RoamerPressureMaxDefenders => roamerPressureMaxDefenders;
         public int LanerPushMaxDefenders => lanerPushMaxDefenders;
         public bool LanersHelpFights => lanersHelpFights;
+        public float CoverMaxMetres => coverMaxMetres;
         public ItemDefinition[] LanerItems => lanerItems;
         public ItemDefinition[] RoamerItems => roamerItems;
 

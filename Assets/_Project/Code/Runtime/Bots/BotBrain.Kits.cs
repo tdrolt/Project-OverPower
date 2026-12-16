@@ -42,6 +42,9 @@ namespace Overpower.Bots
         private float lastSteerAt = -99f;
         private float lastEnemyNearAt = -99f;
         private float chargeSince = -1f;
+        private Vector3 coverSpot;
+        private float coverSeenAt = -99f;
+        private float hideUntil;
         private float rocketFiredAt = -99f;
 
         /// <summary>The kit version (GameplayConfig has a kit catalogue), with or without a kit held yet.</summary>
@@ -161,6 +164,31 @@ namespace Overpower.Bots
             return -1;
         }
 
+        /// <summary>A laner whose kit holds its lane (BotConfig kit line Holds Lane).</summary>
+        private bool HoldsLane => role == BotRole.Laner && kitBot != null && kitBot.HoldsLane;
+
+        /// <summary>The kit's fight point: back to cover after a shot for a peeking kit (BotKitRules.DuckBack), else kept near its zone for an
+        /// anchored kit (BotKitRules.Anchor).</summary>
+        private Vector3 KitFightPoint(Vector3 fight)
+        {
+            if (kitBot == null) return fight;
+            bool hasCover = Time.time - coverSeenAt <= cfg.ZoneIntelSeconds;
+            if (BotKitRules.DuckBack(kitBot.PeeksFromCover, Time.time < hideUntil, hasCover, Flat(coverSpot, Position), cfg.CoverMaxMetres))
+                return coverSpot;
+            return objectiveZone >= 0 ? BotKitRules.Anchor(fight, objectiveCentre, kitBot.AnchorMetres) : fight;
+        }
+
+        /// <summary>For a peeking kit: the last spot where its target had no clear line to it.</summary>
+        private void NoteCover()
+        {
+            if (kitBot == null || !kitBot.PeeksFromCover || !TryTargetPosition(out Vector3 at)) return;
+            if (!ClearShot(at))
+            {
+                coverSpot = Position;
+                coverSeenAt = Time.time;
+            }
+        }
+
         private string RolePrefix() => role == BotRole.None ? "" : role == BotRole.Laner ? "laner (lane " + laneZone + "): " : "roamer: ";
 
         /// <summary>Larry stands still to shoot a target in his range, so his laser goes through walls; never when too close.</summary>
@@ -190,7 +218,8 @@ namespace Overpower.Bots
             price = 0;
             if (items == null) items = GetComponent<PlayerItems>();
             ItemCatalogue catalogue = items != null ? items.Catalogue : null;
-            ItemDefinition[] list = role == BotRole.Roamer ? cfg.RoamerItems : cfg.LanerItems;
+            ItemDefinition[] kitList = kitBot == null ? null : role == BotRole.Roamer ? kitBot.ItemsAsRoamer : kitBot.ItemsAsLaner;
+            ItemDefinition[] list = kitList != null && kitList.Length > 0 ? kitList : role == BotRole.Roamer ? cfg.RoamerItems : cfg.LanerItems;
             if (catalogue == null || list == null) return false;
             itemIds.Clear();
             foreach (ItemDefinition item in list)
@@ -244,6 +273,8 @@ namespace Overpower.Bots
                 bool hold = BotKitRules.HoldCharge(want, wasDown, wasDown ? Time.time - chargeSince : 0f, cfg.ChargeReleaseSeconds);
                 if (hold && !wasDown) chargeSince = Time.time;
                 if (!hold) chargeSince = -1f;
+                // The release fired the shot: a peeking kit hops back into cover.
+                if (!hold && wasDown && kitBot != null && kitBot.PeeksFromCover) hideUntil = Time.time + kitBot.HideSeconds;
                 return hold;
             }
             if (def.IsGuided)
@@ -418,7 +449,8 @@ namespace Overpower.Bots
         /// right click Earth, Space Water), in one go.</summary>
         private void PlaceTotem(PressSlot key, KitView v)
         {
-            BotTotemChoice choice = BotKitAbilityRules.Totem(objectiveUrgent && objectiveStanding, v.Seen, v.Distance, cfg.ElementTotemMetres,
+            bool onZone = (objectiveUrgent || (kitBot != null && kitBot.TotemOnZone)) && objectiveStanding;
+            BotTotemChoice choice = BotKitAbilityRules.Totem(onZone, v.Seen, v.Distance, cfg.ElementTotemMetres,
                 TeammatesNear(Position, cfg.WaterTeammateMetres) - 1);
             if (choice == BotTotemChoice.None) return;
             PressSlot pick = choice == BotTotemChoice.Earth ? PressSlot.Attachment : choice == BotTotemChoice.Water ? PressSlot.Ultimate : PressSlot.Mobility;

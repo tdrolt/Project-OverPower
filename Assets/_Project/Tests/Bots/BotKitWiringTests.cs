@@ -78,6 +78,18 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void EachKitsPlaystyleComesFromItsLineThroughTheRules()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ChooseGoal", M(typeof(BotBrain), "KitFightPoint")));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotBrain), "KitFightPoint", M(typeof(BotKitRules), nameof(BotKitRules.DuckBack))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitFightPoint", M(typeof(BotKitRules), nameof(BotKitRules.Anchor))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Think", M(typeof(BotBrain), "NoteCover")));
+            MethodInfo holds = typeof(BotBrain).GetProperty("HoldsLane", Any).GetMethod;
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ConquestGoal", holds));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "DominionGoal", holds));
+        }
+
+        [Test]
         public void BotConfigHasALineAndALikingForEveryKit()
         {
             var bots = AssetDatabase.LoadAssetAtPath<BotConfig>("Assets/_Project/Design/Settings/BotConfig.asset");
@@ -87,7 +99,9 @@ namespace Overpower.Tests
             {
                 if (bots.KitBotFor(kit.Id) == null) problems.Add($"{kit.name}: no kit bot line");
                 if (System.Array.IndexOf(bots.LanerKits, kit) < 0) problems.Add($"{kit.name}: not in the laners' list");
-                if (System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
+                bool laneOnly = bots.KitBotFor(kit.Id) != null && bots.KitBotFor(kit.Id).HoldsLane;
+                if (!laneOnly && System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
+                if (laneOnly && System.Array.IndexOf(bots.RoamerKits, kit) >= 0) problems.Add($"{kit.name}: holds a lane but is in the roamers' list");
             }
             if (bots.LanerItems.Length == 0 || System.Array.IndexOf(bots.LanerItems, null) >= 0) problems.Add("the laners' item list is empty or has a hole");
             if (bots.RoamerItems.Length == 0 || System.Array.IndexOf(bots.RoamerItems, null) >= 0) problems.Add("the roamers' item list is empty or has a hole");

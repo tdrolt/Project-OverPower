@@ -85,6 +85,19 @@ namespace Overpower.Bots
             return -1;
         }
 
+        /// <summary>A fight point kept within metres of the zone it anchors to (0 = not anchored).</summary>
+        public static UnityEngine.Vector3 Anchor(UnityEngine.Vector3 point, UnityEngine.Vector3 zoneCentre, float metres)
+        {
+            if (metres <= 0f) return point;
+            UnityEngine.Vector3 off = point - zoneCentre;
+            off.y = 0f;
+            return off.magnitude <= metres ? point : zoneCentre + off.normalized * metres + UnityEngine.Vector3.up * (point.y - zoneCentre.y);
+        }
+
+        /// <summary>A peeking kit ducks back to cover while hiding after a shot, when it knows a cover spot near enough.</summary>
+        public static bool DuckBack(bool peeks, bool hiding, bool hasCover, float coverMetres, float maxMetres) =>
+            peeks && hiding && hasCover && coverMetres <= maxMetres;
+
         /// <summary>The OverPower key (X): pressed in a fight when it carries an item and the key is ready.</summary>
         public static bool PressOverPower(bool carriesItems, bool keyReady, bool fighting) => carriesItems && keyReady && fighting;
 

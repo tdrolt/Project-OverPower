@@ -30,6 +30,8 @@ namespace Overpower.Bots
             public int RoamerPressureMaxDefenders;
             /// <summary>A laner holding its lane takes the enemy Tier II next to it with at most this many enemies known near it.</summary>
             public int LanerPushMaxDefenders;
+            /// <summary>A laner whose kit holds its lane (Larry): it takes and holds its lane and never leaves it to push.</summary>
+            public bool HoldsLane;
         }
 
         public static int Choose(IReadOnlyList<ConquestZone> zones, Vector3 from, bool centreUrgent, Settings settings)
@@ -88,15 +90,20 @@ namespace Overpower.Bots
             if (care >= 0) return care;
 
             bool laner = settings.Role == BotRole.Laner;
-            int push = Closest(zones, from, z => z.IsEnemyCapital && z.MayCapture
-                && ((laner && z.LanePush) || z.OwnerTeamDown || z.TeammatesHeading >= 1 || z.TeammatesNear >= settings.PushCapitalTeammates));
-            if (push >= 0) return push;
+            bool holds = laner && settings.HoldsLane;
+            if (!holds)
+            {
+                int push = Closest(zones, from, z => z.IsEnemyCapital && z.MayCapture
+                    && ((laner && z.LanePush) || z.OwnerTeamDown || z.TeammatesHeading >= 1 || z.TeammatesNear >= settings.PushCapitalTeammates));
+                if (push >= 0) return push;
+            }
 
             if (laner)
             {
                 int lane = IndexOf(zones, z => z.IsMyLane);
                 if (lane < 0) return -1;
                 if (!zones[lane].Ours) return zones[lane].MayCapture ? zones[lane].Id : -1;
+                if (holds) return zones[lane].Id;
                 int opening = Closest(zones, from, z => z.EnemyTierTwo && z.MayCapture && z.NextToMyLane
                     && (z.OwnerTeamDown || z.EnemiesNear <= settings.LanerPushMaxDefenders));
                 return opening >= 0 ? opening : zones[lane].Id;
@@ -190,7 +197,7 @@ namespace Overpower.Bots
     public static class DominionGoalRules
     {
         public static int Choose(IReadOnlyList<DominionZone> zones, Vector3 from, bool centreSoon, float enemyNearPenaltyMetres, float spreadMetres = 0f,
-            float freeZoneSpreadMetres = 0f, BotRole role = BotRole.None, int pushMaxDefenders = 0, bool helpFights = false)
+            float freeZoneSpreadMetres = 0f, BotRole role = BotRole.None, int pushMaxDefenders = 0, bool helpFights = false, bool holdsLane = false)
         {
             if (centreSoon)
                 for (int i = 0; i < zones.Count; i++)
@@ -202,7 +209,7 @@ namespace Overpower.Bots
             int defend = Closest(zones, from, z => z.Ours && z.BeingTakenFromUs);
             if (defend >= 0) return defend;
 
-            int forRole = ForRole(zones, from, role, pushMaxDefenders, helpFights);
+            int forRole = ForRole(zones, from, role, pushMaxDefenders, helpFights, holdsLane);
             if (forRole >= 0) return forRole;
 
             int free = BestPaying(zones, from, enemyNearPenaltyMetres, Mathf.Max(spreadMetres, freeZoneSpreadMetres), Free);
@@ -219,7 +226,7 @@ namespace Overpower.Bots
         /// <summary>The role's step, Conquest's idea on Dominion's lanes and centre: a laner takes its lane, and once it holds it with no enemy
         /// near goes to a teammate's fight on another zone (helpFights), else helps take another zone whose team is down a player or leaves it
         /// bare, else holds its lane; a roamer takes the centre, then a zone whose team is down a player. -1 hands over to the plain rules.</summary>
-        private static int ForRole(IReadOnlyList<DominionZone> zones, Vector3 from, BotRole role, int pushMaxDefenders, bool helpFights)
+        private static int ForRole(IReadOnlyList<DominionZone> zones, Vector3 from, BotRole role, int pushMaxDefenders, bool helpFights, bool holdsLane)
         {
             if (role == BotRole.Laner)
             {
@@ -228,6 +235,7 @@ namespace Overpower.Bots
                     if (zones[i].IsMyLane) { lane = i; break; }
                 if (lane < 0) return -1;
                 if (!zones[lane].Ours) return zones[lane].Capturable ? zones[lane].Id : -1;
+                if (holdsLane) return zones[lane].Id;
                 if (helpFights && zones[lane].EnemiesNear == 0)
                 {
                     int fight = Closest(zones, from, z => z.TeammateFightsThere && !z.IsMyLane);

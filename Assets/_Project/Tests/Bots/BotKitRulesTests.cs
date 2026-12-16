@@ -245,6 +245,35 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void ALaneHoldingKitNeverLeavesItsLaneToPush()
+        {
+            ConquestZone lane = Z(3, 60f, ours: true, may: false, tier: 3); lane.IsMyLane = true;
+            ConquestZone theirs = Z(1, 90f); theirs.EnemyTierTwo = true; theirs.NextToMyLane = true; theirs.OwnerTeamDown = true;
+            var capital = new ConquestZone { Id = 7, Centre = new Vector3(120, 0, 0), IsEnemyCapital = true, MayCapture = true, TeammatesHeading = 2 };
+            var zones = new List<ConquestZone> { lane, theirs, capital };
+            var settings = Role(BotRole.Laner);
+            Assert.AreEqual(7, ConquestGoalRules.Choose(zones, Vector3.zero, false, settings), "a plain laner joins the push");
+            settings.HoldsLane = true;
+            Assert.AreEqual(3, ConquestGoalRules.Choose(zones, Vector3.zero, false, settings), "a lane holder stays");
+            var dom = new List<DominionZone> { D(0, 30f), D(1, 5f, ours: true, lane: true) };
+            DominionZone down = dom[0]; down.OwnerTeamDown = true; down.TeammateFightsThere = true; dom[0] = down;
+            Assert.AreEqual(0, DominionGoalRules.Choose(dom, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true, false));
+            Assert.AreEqual(1, DominionGoalRules.Choose(dom, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true, true), "Dominion too");
+        }
+
+        [Test]
+        public void AnAnchoredKitFightsNearItsZoneAndAPeekerDucksBack()
+        {
+            Assert.AreEqual(new Vector3(5, 0, 0), BotKitRules.Anchor(new Vector3(20, 0, 0), Vector3.zero, 5f));
+            Assert.AreEqual(new Vector3(3, 0, 0), BotKitRules.Anchor(new Vector3(3, 0, 0), Vector3.zero, 5f), "inside: unchanged");
+            Assert.AreEqual(new Vector3(20, 0, 0), BotKitRules.Anchor(new Vector3(20, 0, 0), Vector3.zero, 0f), "not anchored");
+            Assert.IsTrue(BotKitRules.DuckBack(true, true, true, 4f, 8f));
+            Assert.IsFalse(BotKitRules.DuckBack(true, false, true, 4f, 8f), "not hiding: it peeks");
+            Assert.IsFalse(BotKitRules.DuckBack(true, true, true, 12f, 8f), "cover too far");
+            Assert.IsFalse(BotKitRules.DuckBack(false, true, true, 4f, 8f), "not a peeking kit");
+        }
+
+        [Test]
         public void EveryRoleDefendsTheZonesInItsCareAtAnyDistance()
         {
             ConquestZone lane = Z(3, 60f, ours: true, may: false, tier: 3); lane.IsMyLane = true;
