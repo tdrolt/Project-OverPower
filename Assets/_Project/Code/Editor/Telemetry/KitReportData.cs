@@ -148,7 +148,7 @@ namespace Overpower.EditorTools.Telemetry
     public sealed class ItemInfo
     {
         public string Name = "";
-        /// <summary>The shop page the item is sold on (Damage, Durability, Mobility), read from the item asset.</summary>
+        /// <summary>The shop page the item is sold on (Damage, Durability, Utility), read from the item asset.</summary>
         public string Page = "";
         public int PageOrder;
     }

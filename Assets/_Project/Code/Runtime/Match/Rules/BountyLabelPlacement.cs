@@ -10,8 +10,8 @@ namespace Overpower.Match
         public static float LabelHeight(float fontSize) => fontSize * HeightPerFontSize;
 
         /// <summary>The corner minimap's rectangle in canvas coordinates, from its rectangle measured from the canvas's top right corner.</summary>
-        public static Rect CornerRectInCanvas(Rect canvas, Rect fromCorner, bool left = false) =>
-            new Rect((left ? canvas.xMin : canvas.xMax) + fromCorner.x, canvas.yMax + fromCorner.y, fromCorner.width, fromCorner.height);
+        public static Rect CornerRectInCanvas(Rect canvas, Rect fromCorner, bool left = false, bool bottom = false) =>
+            new Rect((left ? canvas.xMin : canvas.xMax) + fromCorner.x, (bottom ? canvas.yMin : canvas.yMax) + fromCorner.y, fromCorner.width, fromCorner.height);
 
         /// <summary>The label's centre after keeping it inside the canvas by <paramref name="margin"/>; a label over the minimap rectangle is first pushed
         /// to just below it, one over the HUD panel just above it (then kept inside again). A label wider or taller than the room left is centred on that axis.</summary>
@@ -20,7 +20,8 @@ namespace Overpower.Match
             Vector2 centre = Clamp(desired, size, canvas, margin);
             if (hasAvoid && new Rect(centre - size / 2f, size).Overlaps(avoid))
             {
-                centre.y = avoid.yMin - size.y / 2f;
+                // A map in the lower half of the screen (the bottom-right column) is cleared upward, one in the upper half downward.
+                centre.y = avoid.center.y < canvas.center.y ? avoid.yMax + size.y / 2f : avoid.yMin - size.y / 2f;
                 centre = Clamp(centre, size, canvas, margin);
             }
             if (hasPanel && new Rect(centre - size / 2f, size).Overlaps(panel))

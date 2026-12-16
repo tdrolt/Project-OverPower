@@ -84,7 +84,7 @@ namespace Overpower.UI
             box.Fill.raycastTarget = false; // only the button takes the mouse: the box must not turn a shot into a click on nothing
             barRect = box.Outer;
             barRect.anchorMin = barRect.anchorMax = barRect.pivot = new Vector2(1f, 0f);
-            barRect.sizeDelta = new Vector2(theme.ShopCornerWidth(), 0f);
+            barRect.sizeDelta = new Vector2(theme.StackWidth(), 0f);
             ContentSizeFitter fit = bar.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -118,8 +118,8 @@ namespace Overpower.UI
         private void Place()
         {
             bool kitButtonShown = kitButtonBelow != null && kitButtonBelow.ChipShowing;
-            float bottom = ShopCornerRules.StackBottom(theme.ShopCornerTop(), theme.cornerColumnGap, theme.kitScreenChipHeight, kitButtonShown);
-            Vector2 at = new Vector2(-theme.ShopCornerRightInset(), bottom);
+            float bottom = ShopCornerRules.StackBottom(theme.StackBase(), theme.cornerColumnGap, theme.kitScreenChipHeight, kitButtonShown);
+            Vector2 at = new Vector2(-theme.StackRightInset(), bottom);
             if (barRect.anchoredPosition != at)
                 barRect.anchoredPosition = at;
         }

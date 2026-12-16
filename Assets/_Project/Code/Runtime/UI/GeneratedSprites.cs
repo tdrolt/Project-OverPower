@@ -24,6 +24,30 @@ namespace Overpower.UI
         public static Sprite Disc => disc != null ? disc : (disc = Build("Generated Disc", Size, (x, y) => DiscAlpha(x, y, Size)));
         public static Sprite Triangle => triangle != null ? triangle : (triangle = Build("Generated Triangle", Size, (x, y) => TriangleAlpha(x, y, Size)));
 
+        private static readonly System.Collections.Generic.Dictionary<int, Sprite> rings = new System.Collections.Generic.Dictionary<int, Sprite>();
+
+        /// <summary>A ring, white, as thick as widthFraction of the whole width (0.075 = a ring a thirteenth of the picture across). Cached per width,
+        /// to 1/1000: the ultimate circle's charge fills it round the rim.</summary>
+        public static Sprite Ring(float widthFraction)
+        {
+            int key = Mathf.Clamp(Mathf.RoundToInt(widthFraction * 1000f), 5, 400);
+            if (rings.TryGetValue(key, out Sprite found) && found != null)
+                return found;
+            float band = Size * key / 1000f;
+            Sprite sprite = Build("Generated Ring " + key, Size, (x, y) => RingAlpha(x, y, Size, band));
+            rings[key] = sprite;
+            return sprite;
+        }
+
+        public static float RingAlpha(float x, float y, int size, float band)
+        {
+            float half = size / 2f;
+            float distance = Mathf.Sqrt((x - half) * (x - half) + (y - half) * (y - half));
+            float outer = (half - 1f) - distance + 0.5f;
+            float inner = distance - (half - 1f - band) + 0.5f;
+            return Mathf.Clamp01(Mathf.Min(outer, inner));
+        }
+
         private static Sprite arrowhead;
 
         /// <summary>The player's own minimap marker: an arrowhead pointing up, two back corners with a notch between them.</summary>

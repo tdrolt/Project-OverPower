@@ -2,79 +2,60 @@ using UnityEngine;
 
 namespace Overpower.Combat
 {
-    /// <summary>Totem Tobias's three elements in shuffle order. The number crosses the network in a cast: append only.</summary>
+    /// <summary>Totem Tommy's three elements. The number crosses the network in a cast: append only. Ice is the Water totem to the player.</summary>
     public enum TotemElement { None = -1, Fire = 0, Earth = 1, Ice = 2 }
 
-    public enum ShufflePhase { Idle, Shuffling, Chosen }
-
-    /// <summary>What his right click does to the shuffle: stops it while it runs, starts it again once it has stopped on one.</summary>
-    public enum ShuffleClick { None, Stop, Restart }
+    /// <summary>The four keys that pick while the element picker is open.</summary>
+    public enum PickerKey { Shoot, RightClick, Shift, Space }
 
     /// <summary>
-    /// Tobias's shuffle (card B8): Shift starts it on one element and it steps Fire, Earth, Ice, Fire... every Step Seconds; right
-    /// click (or the shuffle running out after Max Seconds) stops it on the element showing, which waits to be placed. Every client
-    /// runs its own copy from the cast's start; the stop travels with the element, so all agree on it.
+    /// Tommy's element picker: Shift opens it for Seconds; while it is open left click cancels it, right click places Earth, Shift Fire
+    /// and Space Water. Past Seconds it closes by itself. Only the caster's machine runs it.
     /// </summary>
-    public sealed class ElementShuffle
+    public sealed class ElementPicker
     {
-        public const int ElementCount = 3;
+        private bool opened;
+        private float openedAt;
 
-        private int startIndex;
-        private float startedAt;
-        private TotemElement chosen = TotemElement.None;
-
-        public ShufflePhase Phase { get; private set; } = ShufflePhase.Idle;
-
-        public static int StartIndexFromSeed(int seed) => ((seed % ElementCount) + ElementCount) % ElementCount;
-
-        public void Start(int fromIndex, float now)
+        public void Open(float now)
         {
-            startIndex = ((fromIndex % ElementCount) + ElementCount) % ElementCount;
-            startedAt = now;
-            chosen = TotemElement.None;
-            Phase = ShufflePhase.Shuffling;
+            opened = true;
+            openedAt = now;
         }
 
-        public TotemElement Showing(float now, float stepSeconds, float maxSeconds)
+        public bool IsOpen(float now, float seconds) => opened && now - openedAt < seconds;
+
+        public bool TimedOut(float now, float seconds) => opened && now - openedAt >= seconds;
+
+        /// <summary>1 as it opens, 0 as it runs out; 0 while closed.</summary>
+        public float TimeLeft01(float now, float seconds) =>
+            IsOpen(now, seconds) && seconds > 0f ? Mathf.Clamp01(1f - (now - openedAt) / seconds) : 0f;
+
+        public void Close() => opened = false;
+
+        /// <summary>The element a key places; None for left click (it cancels).</summary>
+        public static TotemElement ElementOf(PickerKey key)
         {
-            if (Phase == ShufflePhase.Chosen)
-                return chosen;
-            if (Phase == ShufflePhase.Idle)
-                return TotemElement.None;
-            int step = stepSeconds > 0f ? Mathf.FloorToInt(Mathf.Max(0f, now - startedAt) / stepSeconds) : 0;
-            // The last step is the one that began before the end: the shuffle never shows an element past its time.
-            int lastStep = stepSeconds > 0f ? Mathf.Max(0, Mathf.CeilToInt(maxSeconds / stepSeconds - 1e-4f) - 1) : 0;
-            return (TotemElement)((startIndex + Mathf.Min(step, lastStep)) % ElementCount);
+            switch (key)
+            {
+                case PickerKey.RightClick: return TotemElement.Earth;
+                case PickerKey.Shift: return TotemElement.Fire;
+                case PickerKey.Space: return TotemElement.Ice;
+                default: return TotemElement.None;
+            }
         }
 
-        /// <summary>Right click while the shuffle runs stops it; on a chosen element it starts the cycling again from that element.</summary>
-        public static ShuffleClick OnRightClick(ShufflePhase phase) =>
-            phase == ShufflePhase.Shuffling ? ShuffleClick.Stop : phase == ShufflePhase.Chosen ? ShuffleClick.Restart : ShuffleClick.None;
-
-        public bool RunsOut(float now, float maxSeconds) => Phase == ShufflePhase.Shuffling && now - startedAt >= maxSeconds;
-
-        /// <summary>Stops on the element showing and keeps it; None when no shuffle runs.</summary>
-        public TotemElement Stop(float now, float stepSeconds, float maxSeconds)
+        /// <summary>A key pressed while the picker is open: closes it and returns the element placed, or None for a cancel or a picker already
+        /// closed or run out.</summary>
+        public TotemElement Press(PickerKey key, float now, float seconds)
         {
-            if (Phase == ShufflePhase.Idle)
-                return TotemElement.None;
-            Choose(Showing(now, stepSeconds, maxSeconds));
-            return chosen;
+            bool wasOpen = IsOpen(now, seconds);
+            Close();
+            return wasOpen ? ElementOf(key) : TotemElement.None;
         }
 
-        /// <summary>The element the caster stopped on, as his stop message says.</summary>
-        public void Choose(TotemElement element)
-        {
-            chosen = element;
-            Phase = element == TotemElement.None ? ShufflePhase.Idle : ShufflePhase.Chosen;
-        }
-
-        /// <summary>Placed, or he died: nothing shuffles and nothing waits.</summary>
-        public void Clear()
-        {
-            chosen = TotemElement.None;
-            Phase = ShufflePhase.Idle;
-        }
+        /// <summary>Only a placed totem costs the cooldown: a cancel and a time-out cost nothing.</summary>
+        public static bool SpendsCooldown(TotemElement placed) => placed != TotemElement.None;
     }
 
     /// <summary>Where Tobias's totems go (card B8).</summary>

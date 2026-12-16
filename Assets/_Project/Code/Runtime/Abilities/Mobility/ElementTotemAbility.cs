@@ -1,5 +1,6 @@
 using Photon.Pun;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Overpower.Arena;
 using Overpower.Combat;
 using Overpower.Match;
@@ -7,18 +8,17 @@ using Overpower.Match;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// Totem Tommy's Shift: the first press starts a shuffle through Fire, Earth and Ice; right click (TakesPressOf, instead of the air
-    /// totem) or the shuffle running out stops it on the element showing, and right click again starts it cycling again from there; the
-    /// next press places that element's totem at the cursor (tossed beyond Toss Beyond), which costs the cooldown. A press during the
-    /// shuffle places the element showing at once.
-    /// WHO DECIDES: the caster's client starts, stops, restarts and places; the start and restart carry the first element, the stop and the
-    /// place carry the element, so every client shows the same. Every client runs the placed totem itself (ElementTotem). Moves nobody.
+    /// Totem Tommy's Shift: opens the element picker for Picker Seconds while he keeps walking. While it is open his four keys pick instead
+    /// of their usual work: left click (his weapon fires as normal) cancels it, right click places Earth, Shift Fire and Space Water, each
+    /// at the cursor (tossed beyond Toss Beyond). A placement costs the cooldown; a cancel or the time running out costs nothing. His air
+    /// totem and his ultimate cannot be cast while it is open (TakesPressOf takes their presses).
+    /// WHO DECIDES: only the caster's client runs and shows the picker (the open message reaches the others, which ignore it); a placement
+    /// carries the element, so every client puts the same totem. Every client runs the placed totem itself (ElementTotem). Moves nobody.
     /// </summary>
-    public sealed class ElementTotemAbility : AbilityModule, ISlotIcon
+    public sealed class ElementTotemAbility : AbilityModule, ISlotPicker
     {
-        private const byte PhaseStopped = 1;
-        private const byte PhaseRestarted = 2;
-        private const int ActionStart = 0;
+        private const byte PhasePlaced = 1;
+        private const int ActionOpen = 0;
         private const int ActionPlace = 1;
 
         // Not a design number: how far back toward Tobias a spot outside the arena is tried again.
@@ -27,12 +27,9 @@ namespace Overpower.Abilities
         // Not a design number: the floor probe looks this far above the chosen spot.
         private const float FloorProbeUp = 1.5f;
 
-        [Header("Shuffle")]
-        [SerializeField, Min(0.05f), Tooltip("How long each element shows during the shuffle, in seconds: shorter is harder to stop on the one you want.")]
-        private float shuffleStepSeconds = 0.6f;
-
-        [SerializeField, Min(0.1f), Tooltip("How long the shuffle runs before it stops by itself on the element showing, in seconds.")]
-        private float shuffleMaxSeconds = 6f;
+        [Header("Picker")]
+        [SerializeField, Min(0.1f), Tooltip("How long the element picker stays open after Shift, in seconds, before it closes by itself with nothing placed and no cooldown spent.")]
+        private float pickerSeconds = 5f;
 
         [Header("Placing")]
         [SerializeField, Min(0f), Tooltip("How far from Tommy the totem can be put, in metres; the cursor further away puts it this far.")]
@@ -58,18 +55,18 @@ namespace Overpower.Abilities
         [SerializeField, Min(0.1f), Tooltip("How far the Earth totem slows, in metres (radius).")]
         private float earthRadius = 4f;
 
-        [Header("Ice")]
-        [SerializeField, Min(0.1f), Tooltip("How often the Ice totem gives the allies near it (Tommy too) one more barrier charge, in seconds; the first at once.")]
+        [Header("Water")]
+        [SerializeField, Min(0.1f), Tooltip("How often the Water totem gives the allies near it (Tommy too) one more barrier charge, in seconds; the first at once.")]
         private float icePulseSeconds = 2.5f;
 
-        [SerializeField, Min(0.1f), Tooltip("How far the Ice totem reaches, in metres (radius).")]
+        [SerializeField, Min(0.1f), Tooltip("How far the Water totem reaches, in metres (radius).")]
         private float iceRadius = 4f;
 
         [SerializeField, Range(0f, 1f), Tooltip("How much less a hit on a barrier's wearer deals, for each charge: 0.35 is 35% less. Each hit uses up " +
                  "one charge; a burn or a zone's tick does not use one.")]
         private float iceBarrierShare = 0.35f;
 
-        [SerializeField, Min(1), Tooltip("How many barrier charges one Ice totem gives each ally over its whole life, one per pulse while they stand near it. " +
+        [SerializeField, Min(1), Tooltip("How many barrier charges one Water totem gives each ally over its whole life, one per pulse while they stand near it. " +
                  "Used charges do not come back from the same totem.")]
         private int iceBarrierCharges = 3;
 
@@ -77,31 +74,26 @@ namespace Overpower.Abilities
                  "all of them. A little longer than the pulse, so an ally who stays near the totem keeps them.")]
         private float iceBarrierSeconds = 3f;
 
-        [SerializeField, Min(0f), Tooltip("How long the charges last after the Ice totem is gone, in seconds: the totem's last pulse keeps an " +
+        [SerializeField, Min(0f), Tooltip("How long the charges last after the Water totem is gone, in seconds: the totem's last pulse keeps an " +
                  "ally's charges until this long past its end.")]
         private float iceAfterSeconds = 3f;
 
         [Header("HUD")]
-        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Fire (or Fire waits to be placed).")]
+        [SerializeField, Tooltip("The Shift square's icon in the picker: Fire.")]
         private Sprite fireIcon;
 
-        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Earth.")]
+        [SerializeField, Tooltip("The right-click square's icon in the picker: Earth.")]
         private Sprite earthIcon;
 
-        [SerializeField, Tooltip("The Shift slot's icon while the shuffle shows Ice.")]
-        private Sprite iceIcon;
+        [SerializeField, FormerlySerializedAs("iceIcon"), Tooltip("The Space square's icon in the picker: Water.")]
+        private Sprite waterIcon;
 
-        // Every client: the shuffle as the caster's messages describe it.
-        private readonly ElementShuffle shuffle = new ElementShuffle();
+        // Owner only.
+        private readonly ElementPicker picker = new ElementPicker();
+        private PlayerInputRouter input;
         private ElementGlyphView glyph;
 
-        public ShufflePhase Phase => shuffle.Phase;
-
-        /// <summary>The element the shuffle shows now (or the one waiting to be placed); None while idle.</summary>
-        public TotemElement ShowingElement => shuffle.Showing(Time.time, shuffleStepSeconds, shuffleMaxSeconds);
-
-        public float ShuffleStepSeconds => shuffleStepSeconds;
-        public float ShuffleMaxSeconds => shuffleMaxSeconds;
+        public float PickerSeconds => pickerSeconds;
         public float MaxToss => maxToss;
         public float LastsSeconds => lastsSeconds;
 
@@ -113,33 +105,42 @@ namespace Overpower.Abilities
             IceCharges = iceBarrierCharges, IceAfterSeconds = iceAfterSeconds,
         };
 
-        /// <summary>The slot glows while the shuffle runs and while a chosen element waits to be placed.</summary>
-        public override bool IsActive => shuffle.Phase != ShufflePhase.Idle;
+        public bool PickerOpen => picker.IsOpen(Time.time, pickerSeconds);
+        public float PickerTimeLeft01 => picker.TimeLeft01(Time.time, pickerSeconds);
 
-        public Sprite SlotIcon
+        /// <summary>The slot glows while the picker is open.</summary>
+        public override bool IsActive => PickerOpen;
+
+        public PickerSquare SquareFor(PickerKey key)
         {
-            get
+            ArenaLook look = Owner != null && Owner.Health != null && Owner.Health.Theme != null ? Owner.Health.Theme.arenaLook : null;
+            switch (key)
             {
-                switch (ShowingElement)
-                {
-                    case TotemElement.Fire: return fireIcon;
-                    case TotemElement.Earth: return earthIcon;
-                    case TotemElement.Ice: return iceIcon;
-                    default: return null;
-                }
+                case PickerKey.RightClick: return new PickerSquare("Earth", earthIcon, TotemLook.ColourOf(look, TotemElement.Earth));
+                case PickerKey.Shift: return new PickerSquare("Fire", fireIcon, TotemLook.ColourOf(look, TotemElement.Fire));
+                case PickerKey.Space: return new PickerSquare("Water", waterIcon, TotemLook.ColourOf(look, TotemElement.Ice));
+                default: return new PickerSquare("Shoot", null, Color.white);
             }
         }
 
-        // The cooldown starts when the totem is placed, not when the shuffle starts.
+        // The cooldown starts when the totem is placed, not when the picker opens.
         protected override bool SpendsChargeOnCast => false;
 
         public override void OnEquip()
         {
-            glyph = ElementGlyphView.Create(this, Owner.Weapon, Owner.PhotonView, Owner.Health != null ? Owner.Health.Theme : null);
+            glyph = ElementGlyphView.Create(Owner.Weapon, Owner.PhotonView, Owner.Health != null ? Owner.Health.Theme : null);
+            if (Owner.IsMine)
+            {
+                input = Owner.Root.GetComponent<PlayerInputRouter>();
+                if (input != null)
+                    input.PrimaryPressed += HandleShootPressed;
+            }
         }
 
         private void OnDestroy()
         {
+            if (input != null)
+                input.PrimaryPressed -= HandleShootPressed;
             if (glyph != null)
                 Destroy(glyph.gameObject);
         }
@@ -148,14 +149,45 @@ namespace Overpower.Abilities
 
         public override bool TryBuildCast(in CastContext ctx, out CastPayload payload)
         {
-            if (shuffle.Phase == ShufflePhase.Idle)
+            if (!PickerOpen)
             {
-                payload = new CastPayload { Origin = ctx.Origin, IntArg = ActionStart, Seed = ElementShuffle.StartIndexFromSeed(Random.Range(0, 3)) };
+                payload = new CastPayload { Origin = ctx.Origin, IntArg = ActionOpen };
                 return true;
             }
+            return TryBuildPlacement(PickerKey.Shift, ctx, out payload);
+        }
 
-            TotemElement element = ShowingElement;
-            if (element == TotemElement.None || !SpendCharge())
+        /// <summary>His weapon fires as normal on the same click; the picker closes with nothing placed.</summary>
+        private void HandleShootPressed() => picker.Press(PickerKey.Shoot, Time.time, pickerSeconds);
+
+        /// <summary>While the picker is open, right click and Space pick instead of casting the air totem and the ultimate.</summary>
+        public override bool TakesPressOf(Data.AbilitySlot slot)
+        {
+            PickerKey key;
+            if (slot == Data.AbilitySlot.Attachment)
+                key = PickerKey.RightClick;
+            else if (slot == Data.AbilitySlot.Ultimate)
+                key = PickerKey.Space;
+            else
+                return false;
+            if (!PickerOpen)
+                return false;
+
+            if (TryBuildPlacement(key, CurrentContext(), out CastPayload payload))
+                SendPhase(PhasePlaced, payload);
+            return true;
+        }
+
+        public override void OwnerTick(float deltaTime, bool held, bool canAct)
+        {
+            if (picker.TimedOut(Time.time, pickerSeconds))
+                picker.Close();
+        }
+
+        private bool TryBuildPlacement(PickerKey key, in CastContext ctx, out CastPayload payload)
+        {
+            TotemElement element = picker.Press(key, Time.time, pickerSeconds);
+            if (!ElementPicker.SpendsCooldown(element) || !SpendCharge())
             {
                 payload = default;
                 return false;
@@ -169,33 +201,6 @@ namespace Overpower.Abilities
             };
             return true;
         }
-
-        public override bool TakesPressOf(Data.AbilitySlot slot)
-        {
-            if (slot != Data.AbilitySlot.Attachment)
-                return false;
-            switch (ElementShuffle.OnRightClick(shuffle.Phase))
-            {
-                case ShuffleClick.Stop:
-                    SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
-                    return true;
-                case ShuffleClick.Restart:
-                    int from = (int)ShowingElement;
-                    shuffle.Start(from, Time.time);
-                    SendPhase(PhaseRestarted, new CastPayload { Seed = from });
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
-        public override void OwnerTick(float deltaTime, bool held, bool canAct)
-        {
-            if (shuffle.RunsOut(Time.time, shuffleMaxSeconds))
-                SendStop(shuffle.Stop(Time.time, shuffleStepSeconds, shuffleMaxSeconds));
-        }
-
-        private void SendStop(TotemElement element) => SendPhase(PhaseStopped, new CastPayload { IntArg = (int)element });
 
         internal override bool IsFollowUpCast(in CastPayload payload) => payload.IntArg == ActionPlace;
 
@@ -225,27 +230,19 @@ namespace Overpower.Abilities
 
         public override void ExecuteCast(in CastEvent cast)
         {
-            if (cast.Phase == PhaseStopped)
+            if (cast.Phase == 0 && cast.Payload.IntArg == ActionOpen)
             {
-                shuffle.Choose((TotemElement)cast.Payload.IntArg);
+                if (cast.IsCasterClient)
+                {
+                    picker.Open(Time.time - cast.SecondsLate);
+                    PlayOpenSound();
+                }
                 return;
             }
-            if (cast.Phase == PhaseRestarted)
-            {
-                if (!cast.IsCasterClient)
-                    shuffle.Start(cast.Payload.Seed, Time.time - cast.SecondsLate);
-                return;
-            }
-            if (cast.Phase != 0)
+            if (cast.Phase != 0 && cast.Phase != PhasePlaced)
                 return;
 
-            if (cast.Payload.IntArg == ActionStart)
-            {
-                shuffle.Start(cast.Payload.Seed, Time.time - cast.SecondsLate);
-                return;
-            }
-
-            shuffle.Clear();
+            picker.Close();
             var element = (TotemElement)cast.Payload.Seed;
             Vector3 hand = cast.Payload.Origin + Vector3.up;
             bool tossed = TotemPlacementRule.Tossed(cast.Payload.Origin, cast.Payload.Point, tossBeyond);
@@ -254,23 +251,29 @@ namespace Overpower.Abilities
                                cast.Payload.Point, hand, tossed, lastsSeconds - cast.SecondsLate, Aura, placedMs);
         }
 
-        /// <summary>A death ends the shuffle and drops a chosen element on every client; a placed totem stands on. Swapped out (a new
-        /// kit), his totem goes too.</summary>
+        private void PlayOpenSound()
+        {
+            ArenaLook look = Owner.Health != null && Owner.Health.Theme != null ? Owner.Health.Theme.arenaLook : null;
+            if (look != null && look.pickerOpenSound != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(look.pickerOpenSound, transform.position);
+        }
+
+        /// <summary>A death closes the picker; a placed totem stands on. Swapped out (a new kit), his totem goes too.</summary>
         public override void Interrupt(InterruptReason reason)
         {
             if (reason != InterruptReason.Died && reason != InterruptReason.Unequipped)
                 return;
-            shuffle.Clear();
+            picker.Close();
             if (reason == InterruptReason.Unequipped && Owner != null)
                 ElementTotem.LiveFor(Owner.ActorNumber)?.Remove();
         }
 
         public override string ShopStatsText() =>
-            ShopNumberFormat.Lines($"Shuffle: a new element every {ShopNumberFormat.Compact(shuffleStepSeconds)}s, up to {ShopNumberFormat.Compact(shuffleMaxSeconds)}s",
+            ShopNumberFormat.Lines($"Shift opens a picker for {ShopNumberFormat.Compact(pickerSeconds)}s: right click Earth, Shift Fire, Space Water, left click cancels",
                                    $"Totem up to {ShopNumberFormat.Compact(maxToss)}m away · stands {ShopNumberFormat.Compact(lastsSeconds)}s",
                                    $"Fire: {ShopNumberFormat.Compact(fireDamagePerSecond)} a second within {ShopNumberFormat.Compact(fireRadius)}m",
                                    $"Earth: enemies within {ShopNumberFormat.Compact(earthRadius)}m {ShopNumberFormat.Compact(earthSlow * 100f)}% slower",
-                                   $"Ice: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m gain a charge ({iceBarrierCharges} per totem): a hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less",
+                                   $"Water: every {ShopNumberFormat.Compact(icePulseSeconds)}s allies within {ShopNumberFormat.Compact(iceRadius)}m gain a charge ({iceBarrierCharges} per totem): a hit {ShopNumberFormat.Compact(iceBarrierShare * 100f)}% less",
                                    $"Charges last {ShopNumberFormat.Compact(iceAfterSeconds)}s after the totem goes");
     }
 }

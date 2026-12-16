@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 44
   displayName: Element Totem
-  description: Shift starts a shuffle through Fire, Earth and Ice; right click stops
-    it on the one showing; Shift again places that totem at the cursor. Fire burns
-    enemies near it, Earth slows them, Ice gives your team a barrier against the
-    next hit. Near it your shot takes its element.
+  description: Shift opens a picker for 5 seconds while you keep walking. Right click
+    places Earth, Shift places Fire, Space places Water, at the cursor; left click
+    shoots and closes it. Fire burns enemies near it, Earth slows them, Water gives
+    your team a barrier against the next hit. Near it your shot takes its element.
   slot: 3
   icon: {fileID: 21300000, guid: 3f00b57ba1d4a314e854a5f90322a94b, type: 3}
   goldCost: 832

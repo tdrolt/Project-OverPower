@@ -487,6 +487,14 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 </details>
 </section>
 
+<section id='section-pace-%SCOPE%'>
+<details class='section-details' open>
+<summary><h2>Time to kill, lives and overheats</h2></summary>
+<p class='card-desc'>How long a fight lasts before someone dies, how long a life lasts, and how often a weapon overheated and locked. Bots count; the Humans and Bots switch above splits them (by the player the death, life or lock-out happened to).</p>
+<div id='pace-%SCOPE%'></div>
+</details>
+</section>
+
 <section id='section-map-%SCOPE%'>
 <details class='section-details' open>
 <summary><h2>Map</h2></summary>
@@ -546,6 +554,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
   (R.roster || []).forEach(function (p) { ROSTER[p.actor] = p; });
   var D = R.dominionReport || null;
   var K = R.kitReport || null;
+  var F = R.fightReport || null;
   var who = 'all';
 
   function id(base, suffix) { return document.getElementById(base + '-' + suffix); }
@@ -847,6 +856,10 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
     if (R.showsGold && h.freeLoadoutUsed) warn('Free Loadout was on for at least part of this match: purchases and gold are not those of a real match.');
     if (R.showsGold && h.debugGoldUsed) warn('The F1 debug gold was used during this match.');
     if (h.otherMatch) warn('This folder also holds ' + h.otherMatchFileCount + ' file(s) from a different match; they are not in this report.');
+    if (F && F.stalemate) {
+      warn('STALEMATE: no zone changed owner for ' + len(F.stalemateSeconds) + ' or more while the match was live.');
+      (F.stalemates || []).forEach(function (st) { warn(st.label + ': from ' + clock(st.startT) + ', for ' + len(st.seconds) + ' with no zone changing owner.'); });
+    }
 
     if (R.settings && R.settings.length) {
       var body = fold(top, 'Settings that matter for this mode', false);
@@ -883,7 +896,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 
   var SECTION_TITLES = {
     'result': 'Result', 'points': 'Points race', 'zones': 'Zones', 'fights': 'Fights', 'builds': 'Builds per round', 'sudden-death': 'Sudden death',
-    'kits': 'Kits', 'items': 'Items by character', 'header': 'Match', 'economy': 'Economy', 'territory': 'Territory', 'combat': 'Combat', 'map': 'Map', 'players': 'Players', 'markers': 'Markers', 'bugs': 'Bug reports',
+    'pace': 'Time to kill, lives and overheats', 'kits': 'Kits', 'items': 'Items by character', 'header': 'Match', 'economy': 'Economy', 'territory': 'Territory', 'combat': 'Combat', 'map': 'Map', 'players': 'Players', 'markers': 'Markers', 'bugs': 'Bug reports',
   };
 
   function arrangeSections(tab) {
@@ -1413,6 +1426,61 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
     });
   }
 
+  // ---------------------------------------------------------------- time to kill, lives and overheats
+
+  function secs(v) { return (typeof v === 'number' && isFinite(v)) ? (v < 60 ? v.toFixed(1) + ' s' : len(v)) : ''; }
+  function rate(v) { return (typeof v === 'number' && isFinite(v)) ? v.toFixed(2) : ''; }
+
+  function renderPace(scope, suffix) {
+    var host = id('pace', suffix);
+    var entry = null;
+    if (F) (F.scopes || []).forEach(function (s) { if (s.scope === scope) entry = s; });
+    var g = entry ? entry[who] : null;
+    if (!g) { host.appendChild(el('div', { class: 'note' }, 'No pace numbers on this tab.')); return; }
+
+    var ttk = el('div', { class: 'card' });
+    ttk.appendChild(el('h3', null, 'Time to kill'));
+    ttk.appendChild(el('div', null, g.ttkCount
+      ? 'Average ' + secs(g.averageTtk) + ', median ' + secs(g.medianTtk) + ', over ' + g.ttkCount + (g.ttkCount === 1 ? ' kill' : ' kills')
+      : 'No kill with a measurable fight on this tab.'));
+    ttk.appendChild(el('div', { class: 'note' }, 'From the first damage after ' + len(F.fightGapSeconds) + ' without any (or after the respawn) to the death. '
+      + g.skippedDeaths + (g.skippedDeaths === 1 ? ' death was' : ' deaths were') + ' left out: no damage in the ' + len(F.fightGapSeconds)
+      + ' before them (a fall, or the sudden-death circle).'));
+    if ((g.ttkByKit || []).length)
+      buildTable(ttk, [
+        { label: 'Killer\'s kit', value: function (r) { return r.name; }, text: function (r) { return r.name; } },
+        { label: 'Kills', value: function (r) { return r.count; } },
+        { label: 'Average', value: function (r) { return r.average; }, text: function (r) { return secs(r.average); } },
+        { label: 'Median', value: function (r) { return r.median; }, text: function (r) { return secs(r.median); } },
+      ], g.ttkByKit);
+    host.appendChild(ttk);
+
+    var alive = el('div', { class: 'card' });
+    alive.appendChild(el('h3', null, 'Time alive per team'));
+    alive.appendChild(el('div', { class: 'note' }, 'The average length of a life: from going live or a respawn to the death, or to the end of the player\'s log.'));
+    if ((g.lives || []).length)
+      buildTable(alive, [
+        { label: 'Team', value: function (r) { return teamName(r.team); }, text: function (r) { return teamName(r.team); } },
+        { label: 'Lives', value: function (r) { return r.lives; } },
+        { label: 'Average life', value: function (r) { return r.averageSeconds; }, text: function (r) { return secs(r.averageSeconds); } },
+      ], g.lives);
+    else alive.appendChild(el('div', { class: 'note' }, 'No life was logged on this tab.'));
+    host.appendChild(alive);
+
+    var heat = el('div', { class: 'card' });
+    heat.appendChild(el('h3', null, 'Times overheated'));
+    heat.appendChild(el('div', null, g.overheats + (g.overheats === 1 ? ' lock-out' : ' lock-outs') + ', ' + rate(g.overheatsPerMinute) + ' a minute of the match, '
+      + rate(g.overheatsPerPlayerMinute) + ' a minute a player was alive.'));
+    if ((g.overheatByKit || []).length)
+      buildTable(heat, [
+        { label: 'Kit', value: function (r) { return r.name; }, text: function (r) { return r.name; } },
+        { label: 'Lock-outs', value: function (r) { return r.overheats; } },
+        { label: 'Per match minute', value: function (r) { return r.perMinute; }, text: function (r) { return rate(r.perMinute); } },
+        { label: 'Per player minute', value: function (r) { return r.perPlayerMinute; }, text: function (r) { return rate(r.perPlayerMinute); } },
+      ], g.overheatByKit);
+    host.appendChild(heat);
+  }
+
   // ---------------------------------------------------------------- markers and bug reports
 
   function nearbyEvents(scope) {
@@ -1731,7 +1799,7 @@ details.section-details[open] > summary::before { transform: rotate(90deg); }
 
   var RENDERERS = {
     'header': renderMatchHeader, 'economy': renderEconomy, 'territory': renderTerritory, 'combat': renderCombat, 'map': renderMap,
-    'players': renderPlayers, 'markers': renderMarkers, 'bugs': renderBugReports, 'kits': renderKits, 'items': renderItems,
+    'players': renderPlayers, 'markers': renderMarkers, 'bugs': renderBugReports, 'kits': renderKits, 'items': renderItems, 'pace': renderPace,
     'result': renderResult, 'points': renderPoints, 'zones': renderZones, 'fights': renderFights, 'builds': renderBuilds, 'sudden-death': renderSuddenDeath,
   };
 

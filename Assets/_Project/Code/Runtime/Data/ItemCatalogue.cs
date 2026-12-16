@@ -28,9 +28,9 @@ namespace Overpower.Data
         [SerializeField] private int[] heavyPrices = { 900, 1100, 1400 };
         public IReadOnlyList<int> PricesFor(ItemBand band) => band == ItemBand.Heavy ? heavyPrices : lightPrices;
 
-        [Tooltip("Level 3 also keeps this share of the level-1 number working all the time, outside the window: 0.5 = half " +
-                 "(Shield Breaker: +15% damage to armour all match). In the window level 3 gives level 2's number. 0 = items only ever work in the window.")]
-        [SerializeField, Range(0f, 1f)] private float permanentShare = 0.5f;
+        [Tooltip("Level 3 also keeps this share of the level-1 number working all the time, outside the window: 1 = all of it " +
+                 "(Shield Breaker: +30% damage to armour all match). In the window level 3 gives level 2's number. 0 = items only ever work in the window.")]
+        [SerializeField, Range(0f, 1f)] private float permanentShare = 1f;
         public float PermanentShare => permanentShare;
 
         [Tooltip("The shield upgrades the kit version sells on the Durability page (Shield Capacity and Shield Recharge, three levels each, " +

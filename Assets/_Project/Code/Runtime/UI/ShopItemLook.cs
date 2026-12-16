@@ -23,7 +23,7 @@ namespace Overpower.UI
         /// <summary>An item page's colour: damage, durability or mobility.</summary>
         public static Color CategoryColour(Overpower.Combat.ItemCategory category, UiTheme theme) =>
             category == Overpower.Combat.ItemCategory.Durability ? theme.loadoutItemDurabilityColor
-            : category == Overpower.Combat.ItemCategory.Mobility ? theme.loadoutItemMobilityColor
+            : category == Overpower.Combat.ItemCategory.Utility ? theme.loadoutItemUtilityColor
             : theme.loadoutItemDamageColor;
 
         /// <summary>An item card's rim: its page colour, full while carried, faint (Loadout Item Rim Idle Alpha) otherwise.</summary>

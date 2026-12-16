@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - 'weapon hits heal you 8% of their damage'
   - 'weapon hits heal you 12% of their damage'
-  - 'weapon hits heal you 12% of their damage in the window; 4% outside it'
+  - 'weapon hits heal you 12% of their damage in the window; weapon hits heal you 8% of their damage outside it'

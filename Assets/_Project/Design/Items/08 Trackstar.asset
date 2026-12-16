@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+15% move speed'
   - '+22% move speed'
-  - '+22% move speed in the window; +7.5% outside it'
+  - '+22% move speed in the window; +15% move speed outside it'

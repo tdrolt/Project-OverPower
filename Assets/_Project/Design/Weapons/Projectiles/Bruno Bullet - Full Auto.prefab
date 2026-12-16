@@ -274,7 +274,6 @@ MonoBehaviour:
   damagePerBounce: 0.1
   rangeKeptAfterBounce:
   - 0.75
-  - 0.5
 --- !u!114 &694183307610266887
 MonoBehaviour:
   m_ObjectHideFlags: 0

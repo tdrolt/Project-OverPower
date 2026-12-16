@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: 24 Ice Shard - Tommy
   m_EditorClassIdentifier: 
   id: 24
-  displayName: Ice Shard
-  description: 'Near an Ice totem: a fast shard of ice with a long reach.'
+  displayName: Water Shard
+  description: 'Near a Water totem: a fast shard of ice with a long reach.'
   parent: {fileID: 0}
   icon: {fileID: 21300000, guid: 1c3ad3540c29ed644bb2ca4b7b08193c, type: 3}
   goldCost: 0
   soldInShop: 0
-  damage: 22.44
+  damage: 24.2
   fireInterval: 0.6
   projectilesPerShot: 1
   simultaneous: 0

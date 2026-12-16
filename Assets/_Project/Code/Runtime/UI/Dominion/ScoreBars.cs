@@ -136,14 +136,23 @@ namespace Overpower.UI
             go.transform.SetParent(parent, false);
             root = (RectTransform)go.transform;
             bool left = theme.minimapOnLeft;
+            bool bottom = theme.minimapAtBottom;
             // Pivoted on the minimap's side, so it scales away from the map and the gap to it holds at any HUD scale.
-            root.anchorMin = root.anchorMax = HudScreenLayout.CornerAnchor(left);
-            root.pivot = left ? new Vector2(0f, 1f) : Vector2.one;
+            root.anchorMin = root.anchorMax = HudScreenLayout.CornerAnchor(left, bottom);
+            root.pivot = new Vector2(left ? 0f : 1f, bottom ? 0f : 1f);
             root.sizeDelta = new Vector2(width, height);
             root.localScale = Vector3.one * theme.hudScale; // the HUD's size, like the Gold Corner
-            Rect minimap = HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left);
-            Rect block = ScoreBarLayout.Block(minimap, theme.dominionScoreBarsMinimapGap, theme.dominionScoreBarsTop, width * theme.hudScale, height * theme.hudScale, left);
-            root.anchoredPosition = new Vector2(left ? block.xMin : block.xMax, block.yMax);
+            Rect minimap = HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left, bottom, bottom ? theme.MinimapBottomInset() : 0f);
+            if (bottom)
+            {
+                // The right column's top: over the map and the lines that hang over it.
+                root.anchoredPosition = new Vector2(left ? minimap.xMin : minimap.xMax, minimap.yMax + theme.HudNumbers().scoreGap);
+            }
+            else
+            {
+                Rect block = ScoreBarLayout.Block(minimap, theme.dominionScoreBarsMinimapGap, theme.dominionScoreBarsTop, width * theme.hudScale, height * theme.hudScale, left);
+                root.anchoredPosition = new Vector2(left ? block.xMin : block.xMax, block.yMax);
+            }
 
             for (int i = 0; i < teams.Length; i++)
                 rows.Add(BuildRow(teams[i], i * (rowHeight + theme.dominionScoreBarGap), rowHeight, dotCount));

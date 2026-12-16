@@ -342,6 +342,12 @@ namespace Overpower.Arena
         [Min(0.01f)] public float domeRingWidth = 0.14f;
         [Tooltip("How opaque the floor ring along the Dome wall is: 1 is solid colour, lower lets the floor show through it.")]
         [Range(0f, 1f)] public float domeRingAlpha = 0.9f;
+        [Tooltip("The Dome blinks to warn everyone it is about to go: for this last share of its life (0.25 = the last quarter).")]
+        [Range(0f, 1f)] public float domeBlinkShare = 0.25f;
+        [Tooltip("How many times a second the ending Dome blinks.")]
+        [Min(0.1f)] public float domeBlinkPerSecond = 3f;
+        [Tooltip("How dim the blinking Dome gets at the bottom of each blink: 1 = never dims, 0 = vanishes.")]
+        [Range(0f, 1f)] public float domeBlinkLow = 0.3f;
         [Tooltip("How wide the shockwave ring is that snaps out when the Dome lands and shoves everyone out, in metres.")]
         [Min(0.01f)] public float domeLandRingWidth = 0.3f;
         [Tooltip("How long the Dome takes to pop at the end of its life, in seconds: it swells a little and fades.")]
@@ -629,7 +635,7 @@ namespace Overpower.Arena
         public Color totemFireColor = new Color(1f, 0.36f, 0.1f, 1f);
         [Tooltip("Earth's colour: the Earth totem, the glyph on his gun. Earth is a square.")]
         public Color totemEarthColor = new Color(0.78f, 0.56f, 0.24f, 1f);
-        [Tooltip("Ice's colour: the Ice totem, the glyph on his gun, the barrier shell on an ally. Ice is a diamond.")]
+        [Tooltip("Water's colour (the Ice totem in code): the Water totem, the glyph on his gun, the barrier shell on an ally. Ice is a diamond.")]
         public Color totemIceColor = new Color(0.45f, 0.88f, 1f, 1f);
         [Tooltip("The air totem's colour (a ring floating beside him); his team's colour edges it.")]
         public Color airTotemColor = new Color(0.9f, 0.96f, 1f, 1f);
@@ -645,7 +651,7 @@ namespace Overpower.Arena
         [Min(0.01f)] public float totemRingWidth = 0.09f;
         [Tooltip("How see-through the aura ring is: 1 solid, lower fainter, so it marks the area without covering the floor.")]
         [Range(0f, 1f)] public float totemRingAlpha = 0.55f;
-        [Tooltip("How many element shapes circle the aura ring (flames for Fire, stones for Earth, shards for Ice).")]
+        [Tooltip("How many element shapes circle the aura ring (flames for Fire, stones for Earth, shards for Water).")]
         [Range(0, 12)] public int totemRingShapes = 6;
         [Tooltip("How fast those shapes circle the ring, in degrees a second.")]
         public float totemRingSpin = 40f;
@@ -655,13 +661,13 @@ namespace Overpower.Arena
         [Min(0f)] public float totemTossSeconds = 0.3f;
         [Tooltip("How high the thrown totem arcs on its way to the cursor, in metres.")]
         [Min(0f)] public float totemTossArc = 1.6f;
-        [Tooltip("How long the Ice totem's pulse ring takes to race out to the aura's edge, in seconds.")]
+        [Tooltip("How long the Water totem's pulse ring takes to race out to the aura's edge, in seconds.")]
         [Min(0.05f)] public float totemPulseSeconds = 0.45f;
-        [Tooltip("How far the shell of the Ice barrier sits from the middle of a body, in metres (radius).")]
+        [Tooltip("How far the shell of the Water barrier sits from the middle of a body, in metres (radius).")]
         [Min(0.2f)] public float barrierShellRadius = 0.8f;
         [Tooltip("How thick the barrier shell's lines are drawn, in metres.")]
         [Min(0.01f)] public float barrierShellWidth = 0.06f;
-        [Tooltip("How big the element glyph over his gun is, in metres across: the element his shot has or the shuffle is showing.")]
+        [Tooltip("How big the element glyph over his gun is, in metres across: the element his shot has.")]
         [Min(0.05f)] public float elementGlyphSize = 0.7f;
         [Tooltip("How high above the floor the glyph lies, in metres: it lies flat just ahead of his gun, so the nameplate never covers it.")]
         [Min(0f)] public float elementGlyphHeight = 0.12f;
@@ -673,15 +679,14 @@ namespace Overpower.Arena
         public float airTotemSpin = 220f;
         [Tooltip("How far the air totem bobs up and down as it floats, in metres.")]
         [Min(0f)] public float airTotemBob = 0.1f;
-        [Tooltip("Heard by everyone near Tommy each time his shuffle steps to the next element.")]
-        public AudioClip shuffleTickSound;
-        [Tooltip("Heard when the shuffle stops on an element (right click, or it runs out).")]
-        public AudioClip shuffleStopSound;
+        [Tooltip("Heard by Tommy when Shift opens his element picker.")]
+        [UnityEngine.Serialization.FormerlySerializedAs("shuffleTickSound")]
+        public AudioClip pickerOpenSound;
         [Tooltip("Heard by everyone near where the element totem lands, set down or thrown.")]
         public AudioClip totemPlaceSound;
-        [Tooltip("Heard at the Ice totem each time it gives the allies near it a barrier.")]
+        [Tooltip("Heard at the Water totem each time it gives the allies near it a barrier.")]
         public AudioClip barrierPulseSound;
-        [Tooltip("Heard on a player whose Ice barrier takes a hit.")]
+        [Tooltip("Heard on a player whose Water barrier takes a hit.")]
         public AudioClip barrierBreakSound;
         [Tooltip("Heard where the air totem appears beside him.")]
         public AudioClip airTotemSound;
@@ -701,15 +706,15 @@ namespace Overpower.Arena
         [Min(0f)] public float earthThrowHeight = 1.3f;
         [Tooltip("How long the Earth ultimate's shock ring takes to race out to its edge, in seconds.")]
         [Min(0.05f)] public float earthShockSeconds = 0.35f;
-        [Tooltip("How many ice shapes stand round the edge of the Ice ultimate's ward.")]
+        [Tooltip("How many water shapes stand round the edge of the Water ultimate's ward.")]
         [Range(0, 16)] public int iceWardShapes = 8;
-        [Tooltip("How tall the ice shapes round the ward stand, in metres.")]
+        [Tooltip("How tall the water shapes round the ward stand, in metres.")]
         [Min(0.1f)] public float iceWardShapeSize = 1.1f;
         [Tooltip("Heard at the totem when the Fire ultimate lights its pillars.")]
         public AudioClip totemPillarsSound;
         [Tooltip("Heard at the totem when the Earth ultimate throws enemies up.")]
         public AudioClip totemEarthThrowSound;
-        [Tooltip("Heard at the totem when the Ice ultimate raises its ward.")]
+        [Tooltip("Heard at the totem when the Water ultimate raises its ward.")]
         public AudioClip totemIceWardSound;
 
         [Header("Sprint")]

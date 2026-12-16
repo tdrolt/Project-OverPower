@@ -46,8 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cooldownSeconds: 9
   charges: 1
-  shuffleStepSeconds: 0.6
-  shuffleMaxSeconds: 6
+  pickerSeconds: 5
   maxToss: 10
   tossBeyond: 2
   lastsSeconds: 6
@@ -61,4 +60,4 @@ MonoBehaviour:
   iceBarrierSeconds: 3
   fireIcon: {fileID: 21300000, guid: 719741890c35c0c4b9e1325eb1bcaf16, type: 3}
   earthIcon: {fileID: 21300000, guid: ce16d4e19708139458056f92ef817909, type: 3}
-  iceIcon: {fileID: 21300000, guid: e1cdd4854a6a73745b86592878b38827, type: 3}
+  waterIcon: {fileID: 21300000, guid: e1cdd4854a6a73745b86592878b38827, type: 3}

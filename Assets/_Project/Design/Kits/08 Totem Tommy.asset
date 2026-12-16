@@ -21,8 +21,7 @@ MonoBehaviour:
   secondary: {fileID: 11400000, guid: 546400096cf310245a5ab1d7e7737ee6, type: 2}
   secondaryLine: 'Air totem: copies your shots'
   shift: {fileID: 11400000, guid: 22ca63c45deb11d4a9fbfd90ef1f5b3f, type: 2}
-  shiftLine: 'Element totem: Fire, Earth or Ice aura'
+  shiftLine: 'Element totem: Fire, Earth or Water aura, you pick'
   ultimate: {fileID: 11400000, guid: 521485c19d7e5544bb27d459309d8839, type: 2}
   ultimateLine: 'Totem burst: by the element out'
-  cooling: -1
   playable: 1

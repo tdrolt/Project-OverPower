@@ -1,4 +1,5 @@
 using Overpower.Arena;
+using Overpower.Combat;
 using Overpower.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -103,7 +104,8 @@ namespace Overpower.Abilities
         {
             float grow = growSeconds > 0f ? Mathf.Clamp01(age / growSeconds) : 1f;
             float scale = 1f - (1f - grow) * (1f - grow); // eases out: fast at first, settling on the wall
-            float brightness = 1f;
+            float brightness = DomeRule.BlinkBrightness(popAt + look.domePopSeconds, dome.LifetimeSeconds, look.domeBlinkShare, age,
+                                                        look.domeBlinkPerSecond, look.domeBlinkLow);
             if (popped || popAt <= 0f)
             {
                 float t = Mathf.Clamp01(-popAt / Mathf.Max(0.01f, look.domePopSeconds));

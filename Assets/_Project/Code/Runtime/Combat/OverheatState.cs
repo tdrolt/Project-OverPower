@@ -44,11 +44,11 @@ namespace Overpower.Combat
     /// </summary>
     public sealed class OverheatState
     {
-        private readonly float max;
+        private float max;
         private readonly float decayDelay;
-        private float decayPerSecond;
+        private readonly float decayPerSecond;
         private readonly float lockoutDecayPerSecond;
-        private readonly float warningThreshold;
+        private float warningThreshold;
         private readonly float ventDelay;
         private readonly float ventWindow;
         private readonly bool ventRandomTiming;
@@ -223,11 +223,19 @@ namespace Overpower.Combat
             return Mathf.Lerp(lo, hi, t);
         }
 
-        /// <summary>Cooling: the heat lost each second once the short wait after a shot is over (not while locked out).</summary>
-        public float Cooling => decayPerSecond;
+        /// <summary>The heat that locks out (Extra Exhaust raises it). The warning keeps its share of the bar; heat above a lowered bar is
+        /// cut to it without locking out.</summary>
+        public float Max => max;
 
-        /// <summary>A kit's own Cooling; the lockout's drain is not changed.</summary>
-        public void SetCooling(float perSecond) => decayPerSecond = Mathf.Max(0f, perSecond);
+        public void SetMax(float newMax)
+        {
+            if (newMax <= 0f || Mathf.Approximately(newMax, max))
+                return;
+            warningThreshold *= newMax / max;
+            max = newMax;
+            if (Heat > max)
+                Heat = max - 0.001f;
+        }
 
         /// <summary>Spend heat: a shot, or a second of sprinting.</summary>
         public void Add(float amount)

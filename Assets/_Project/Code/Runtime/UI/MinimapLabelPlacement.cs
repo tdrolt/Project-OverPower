@@ -42,10 +42,16 @@ namespace Overpower.UI
         public static void PlaceUnder(RectTransform rect, UiTheme theme, float width, float height)
         {
             bool left = theme.minimapOnLeft;
-            Rect box = HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left);
+            bool bottom = theme.minimapAtBottom;
+            Rect box = HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left, bottom, bottom ? theme.MinimapBottomInset() : 0f);
             Vector2 top = LabelTop(box, MinimapView.CornerFrameSize(theme), MinimapView.CornerShapeBottomBelowCentre(theme), theme.minimapLinesGap, left);
-            rect.anchorMin = rect.anchorMax = HudScreenLayout.CornerAnchor(left);
+            if (bottom)
+            {
+                // The column under the map holds the teammates' cards, so the lines stand over the map instead: bottom edge a gap above the box's top.
+                top = new Vector2(top.x, box.yMax + theme.minimapLinesGap + height);
+            }
             rect.pivot = new Vector2(0.5f, 1f);
+            rect.anchorMin = rect.anchorMax = HudScreenLayout.CornerAnchor(left, bottom);
             var size = new Vector2(width, height);
             if (rect.sizeDelta != size) rect.sizeDelta = size;
             if (rect.anchoredPosition != top) rect.anchoredPosition = top;

@@ -21,11 +21,11 @@ MonoBehaviour:
   - 0.15
   - 0.25
   - 0.25
-  permanentValue: 0.1
+  permanentValue: -1
   seconds: 2.5
   everyHits: 3
   description: 'Every third weapon hit on the same enemy makes them vulnerable to you: your hits land harder on them for a moment.'
   levelLines:
   - 'every third hit: your hits deal +15% to them for 2.5 s'
   - 'every third hit: your hits deal +25% to them for 2.5 s'
-  - 'every third hit: your hits deal +25% to them for 2.5 s in the window; +10% outside it'
+  - 'every third hit: your hits deal +25% to them for 2.5 s in the window; every third hit: your hits deal +15% to them for 2.5 s outside it'

@@ -4,92 +4,97 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>Totem Tobias, part one (card B8): the shuffle steps and stops, the totems go where the card says, his shot takes the
-    /// element only near the totem, the aura's edge and pulse, and the Ice barrier takes one real hit.</summary>
+    /// <summary>Totem Tommy, part one (card B8): the element picker opens, picks, cancels and runs out, the totems go where the card says,
+    /// his shot takes the element only near the totem, the aura's edge and pulse, and the Water barrier takes one real hit.</summary>
     public class TobiasRuleTests
     {
-        private const float Step = 0.6f;
-        private const float Max = 6f;
+        private const float Seconds = 5f;
 
-        // ---- the shuffle --------------------------------------------------------------------------------
+        // ---- the element picker -------------------------------------------------------------------------
 
         [Test]
-        public void TheShuffleStepsThroughTheThreeElementsInOrderFromItsStart()
+        public void ThePickerIsClosedUntilOpenedAndRunsOutAfterItsSeconds()
         {
-            var shuffle = new ElementShuffle();
-            Assert.AreEqual(TotemElement.None, shuffle.Showing(0f, Step, Max), "nothing shows before Shift");
-            shuffle.Start(1, 10f);
-            Assert.AreEqual(ShufflePhase.Shuffling, shuffle.Phase);
-            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(10f, Step, Max));
-            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(10.59f, Step, Max));
-            Assert.AreEqual(TotemElement.Ice, shuffle.Showing(10.61f, Step, Max));
-            Assert.AreEqual(TotemElement.Fire, shuffle.Showing(11.21f, Step, Max), "wraps round");
-            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(11.81f, Step, Max));
+            var picker = new ElementPicker();
+            Assert.IsFalse(picker.IsOpen(0f, Seconds), "closed before Shift");
+            picker.Open(10f);
+            Assert.IsTrue(picker.IsOpen(10f, Seconds));
+            Assert.IsTrue(picker.IsOpen(14.99f, Seconds));
+            Assert.IsFalse(picker.IsOpen(15f, Seconds), "5 s and it closes");
+            Assert.IsTrue(picker.TimedOut(15f, Seconds));
+            Assert.IsFalse(picker.TimedOut(14.99f, Seconds));
+            picker.Close();
+            Assert.IsFalse(picker.TimedOut(20f, Seconds), "a closed picker does not run out");
         }
 
         [Test]
-        public void StoppingKeepsTheElementShowingUntilItIsPlaced()
+        public void TheTimerShrinksFromFullToEmpty()
         {
-            var shuffle = new ElementShuffle();
-            shuffle.Start(0, 0f);
-            Assert.AreEqual(TotemElement.Earth, shuffle.Stop(0.7f, Step, Max));
-            Assert.AreEqual(ShufflePhase.Chosen, shuffle.Phase);
-            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(5f, Step, Max), "the clock no longer moves it");
-            shuffle.Clear();
-            Assert.AreEqual(ShufflePhase.Idle, shuffle.Phase);
-            Assert.AreEqual(TotemElement.None, shuffle.Showing(5f, Step, Max));
-            Assert.AreEqual(TotemElement.None, shuffle.Stop(5f, Step, Max), "nothing to stop");
+            var picker = new ElementPicker();
+            Assert.AreEqual(0f, picker.TimeLeft01(0f, Seconds), 1e-5f);
+            picker.Open(2f);
+            Assert.AreEqual(1f, picker.TimeLeft01(2f, Seconds), 1e-5f);
+            Assert.AreEqual(0.5f, picker.TimeLeft01(4.5f, Seconds), 1e-5f);
+            Assert.AreEqual(0f, picker.TimeLeft01(7f, Seconds), 1e-5f);
         }
 
         [Test]
-        public void RunningOutKeepsTheElementShowingAtTheEnd()
+        public void EachKeyPlacesItsElementAndLeftClickPlacesNothing()
         {
-            var shuffle = new ElementShuffle();
-            shuffle.Start(0, 0f);
-            Assert.IsFalse(shuffle.RunsOut(5.9f, Max));
-            Assert.IsTrue(shuffle.RunsOut(6f, Max));
-            // 6 s / 0.6 s = step 10 would be the 11th element; the shuffle never shows past its end, so the last one (step 9: Fire) stays.
-            Assert.AreEqual(TotemElement.Fire, shuffle.Showing(9f, Step, Max));
-            Assert.AreEqual(TotemElement.Fire, shuffle.Stop(9f, Step, Max));
-        }
+            Assert.AreEqual(TotemElement.Earth, ElementPicker.ElementOf(PickerKey.RightClick));
+            Assert.AreEqual(TotemElement.Fire, ElementPicker.ElementOf(PickerKey.Shift));
+            Assert.AreEqual(TotemElement.Ice, ElementPicker.ElementOf(PickerKey.Space), "Water");
+            Assert.AreEqual(TotemElement.None, ElementPicker.ElementOf(PickerKey.Shoot));
 
-        [Test]
-        public void TheCastersStopMessageDecidesTheElementOnEveryClient()
-        {
-            var shuffle = new ElementShuffle();
-            shuffle.Start(0, 0f);
-            shuffle.Choose(TotemElement.Ice);
-            Assert.AreEqual(ShufflePhase.Chosen, shuffle.Phase);
-            Assert.AreEqual(TotemElement.Ice, shuffle.Showing(0.1f, Step, Max));
-        }
-
-        [Test]
-        public void RightClickStopsARunningShuffleAndStartsAStoppedOneAgain()
-        {
-            Assert.AreEqual(ShuffleClick.Stop, ElementShuffle.OnRightClick(ShufflePhase.Shuffling));
-            Assert.AreEqual(ShuffleClick.Restart, ElementShuffle.OnRightClick(ShufflePhase.Chosen));
-            Assert.AreEqual(ShuffleClick.None, ElementShuffle.OnRightClick(ShufflePhase.Idle), "the air totem gets it");
-
-            var shuffle = new ElementShuffle();
-            shuffle.Start(0, 0f);
-            TotemElement stopped = shuffle.Stop(0.7f, Step, Max);
-            shuffle.Start((int)stopped, 3f);
-            Assert.AreEqual(ShufflePhase.Shuffling, shuffle.Phase);
-            Assert.AreEqual(TotemElement.Earth, shuffle.Showing(3f, Step, Max), "it carries on from the element it stopped on");
-            Assert.AreEqual(TotemElement.Ice, shuffle.Showing(3.61f, Step, Max));
-            Assert.IsFalse(shuffle.RunsOut(8.9f, Max), "a fresh run of Max seconds");
-        }
-
-        [Test]
-        public void TheStartIsOneOfTheThreeForAnySeed()
-        {
-            foreach (int seed in new[] { int.MinValue, -7, -1, 0, 1, 2, 3, 1234567, int.MaxValue })
+            foreach (PickerKey key in new[] { PickerKey.RightClick, PickerKey.Shift, PickerKey.Space })
             {
-                int start = ElementShuffle.StartIndexFromSeed(seed);
-                Assert.That(start, Is.InRange(0, 2), seed.ToString());
+                var picker = new ElementPicker();
+                picker.Open(0f);
+                Assert.AreEqual(ElementPicker.ElementOf(key), picker.Press(key, 1f, Seconds), key.ToString());
+                Assert.IsFalse(picker.IsOpen(1f, Seconds), key + " closes it");
             }
-            Assert.AreNotEqual(ElementShuffle.StartIndexFromSeed(0), ElementShuffle.StartIndexFromSeed(1));
         }
+
+        [Test]
+        public void AnyPickPlacesOnlyOnce()
+        {
+            var picker = new ElementPicker();
+            picker.Open(0f);
+            Assert.AreEqual(TotemElement.Fire, picker.Press(PickerKey.Shift, 1f, Seconds));
+            Assert.AreEqual(TotemElement.None, picker.Press(PickerKey.Shift, 1.1f, Seconds), "closed: nothing more to place");
+        }
+
+        [Test]
+        public void CancelAndTimeOutPlaceNothingAndSpendNothing()
+        {
+            var picker = new ElementPicker();
+            picker.Open(0f);
+            TotemElement cancelled = picker.Press(PickerKey.Shoot, 1f, Seconds);
+            Assert.AreEqual(TotemElement.None, cancelled);
+            Assert.IsFalse(picker.IsOpen(1f, Seconds), "left click closes it");
+            Assert.IsFalse(ElementPicker.SpendsCooldown(cancelled));
+
+            picker.Open(0f);
+            TotemElement late = picker.Press(PickerKey.Space, 5.5f, Seconds);
+            Assert.AreEqual(TotemElement.None, late, "a pick after the time ran out places nothing");
+            Assert.IsFalse(ElementPicker.SpendsCooldown(late));
+
+            Assert.IsTrue(ElementPicker.SpendsCooldown(TotemElement.Fire));
+            Assert.IsTrue(ElementPicker.SpendsCooldown(TotemElement.Earth));
+            Assert.IsTrue(ElementPicker.SpendsCooldown(TotemElement.Ice));
+        }
+
+        [Test]
+        public void ReopeningStartsTheFiveSecondsAgain()
+        {
+            var picker = new ElementPicker();
+            picker.Open(0f);
+            picker.Press(PickerKey.Shoot, 1f, Seconds);
+            picker.Open(10f);
+            Assert.IsTrue(picker.IsOpen(14f, Seconds));
+            Assert.AreEqual(TotemElement.Earth, picker.Press(PickerKey.RightClick, 14f, Seconds));
+        }
+
 
         // ---- placing ------------------------------------------------------------------------------------
 

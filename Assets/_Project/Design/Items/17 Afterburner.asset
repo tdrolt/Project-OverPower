@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+20% fire rate for 2 s after Shift'
   - '+30% fire rate for 2 s after Shift'
-  - '+30% fire rate for 2 s after Shift in the window; +10% outside it'
+  - '+30% fire rate for 2 s after Shift in the window; +20% fire rate for 2 s after Shift outside it'

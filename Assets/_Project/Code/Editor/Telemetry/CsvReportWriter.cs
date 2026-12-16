@@ -76,6 +76,7 @@ namespace Overpower.EditorTools.Telemetry
                     new[] { "actor", "name", "team", "teamName", "bot", "build", "kit", "kitName" },
                     report.Roster.Select(r => new[] { N(r.Actor), r.Nick, N(r.Team), ArenaNames.TeamName(r.Team), N(r.Bot), r.Build, N(r.Kit), r.KitName }));
             WriteKitReport(kitReport, wholeMatchFolder);
+            WriteFightReport(report, csvRoot, wholeMatchFolder);
 
             foreach (KeyValuePair<string, ReportTables> scope in report.Scopes)
                 WriteTables(scope.Value, Path.Combine(csvRoot, ScopeFolderName(scope.Key)), zoneName);
@@ -111,6 +112,39 @@ namespace Overpower.EditorTools.Telemetry
                 WriteCsv(Path.Combine(wholeMatchFolder, "scan.csv"),
                     new[] { "startT", "holder", "holderName", "caught" },
                     c.ScanWaves.Select(w => new[] { N(w.StartT), N(w.Holder), w.Holder >= 0 ? ArenaNames.TeamName(w.Holder) : "", N(w.Caught) }));
+        }
+
+        /// <summary>The pace files, whole_match only: time_to_kill.csv, lives.csv and overheats.csv (per tab, for everyone, the humans and the bots),
+        /// stalemates.csv (one row per stretch of live play with no zone changing owner for 3 minutes or more), and csv/summary.json for a script to read.</summary>
+        private static void WriteFightReport(ModeReport report, string csvRoot, string folder)
+        {
+            FightReport f = report.FightReport;
+            if (f == null) return;
+            var groups = new List<(string Scope, string Who, FightGroup Group)>();
+            foreach (FightScope s in f.Scopes)
+            {
+                groups.Add((s.Scope, "all", s.All));
+                groups.Add((s.Scope, "humans", s.Humans));
+                groups.Add((s.Scope, "bots", s.Bots));
+            }
+            WriteCsv(Path.Combine(folder, "time_to_kill.csv"),
+                new[] { "scope", "who", "kit", "kitName", "kills", "averageSeconds", "medianSeconds", "skippedDeaths" },
+                groups.SelectMany(g => new[] { new[] { g.Scope, g.Who, "", "All kits", N(g.Group.TtkCount), g.Group.AverageTtk.HasValue ? N(g.Group.AverageTtk.Value) : "",
+                                                       g.Group.MedianTtk.HasValue ? N(g.Group.MedianTtk.Value) : "", N(g.Group.SkippedDeaths) } }
+                    .Concat(g.Group.TtkByKit.Select(k => new[] { g.Scope, g.Who, N(k.Kit), k.Name, N(k.Count), N(k.Average), N(k.Median), "" }))));
+            WriteCsv(Path.Combine(folder, "lives.csv"),
+                new[] { "scope", "who", "team", "teamName", "lives", "averageSeconds" },
+                groups.SelectMany(g => g.Group.Lives.Select(l => new[] { g.Scope, g.Who, N(l.Team), ArenaNames.TeamName(l.Team), N(l.Lives), N(l.AverageSeconds) })));
+            WriteCsv(Path.Combine(folder, "overheats.csv"),
+                new[] { "scope", "who", "kit", "kitName", "overheats", "perMinute", "perPlayerMinute" },
+                groups.SelectMany(g => new[] { new[] { g.Scope, g.Who, "", "All kits", N(g.Group.Overheats), N(g.Group.OverheatsPerMinute), N(g.Group.OverheatsPerPlayerMinute) } }
+                    .Concat(g.Group.OverheatByKit.Select(k => new[] { g.Scope, g.Who, N(k.Kit), k.Name, N(k.Overheats), N(k.PerMinute), N(k.PerPlayerMinute) }))));
+            WriteCsv(Path.Combine(folder, "stalemates.csv"),
+                new[] { "label", "startT", "startClock", "seconds" },
+                f.Stalemates.Select(x => new[] { x.Label, N(x.StartT), ReportFormat.Clock(x.StartT, report.LiveSeconds), N(x.Seconds) }));
+
+            string json = FightReportBuilder.SummaryJson(report);
+            if (json != null) File.WriteAllText(Path.Combine(csvRoot, "summary.json"), json, new UTF8Encoding(false));
         }
 
         /// <summary>The kit version's files, whole_match only: kits.csv (players and X window uses per kit), kit_performance.csv (per tab),

@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - 'heat builds 30% slower'
   - 'heat builds 45% slower'
-  - 'heat builds 45% slower in the window; 15% slower outside it'
+  - 'heat builds 45% slower in the window; heat builds 30% slower outside it'

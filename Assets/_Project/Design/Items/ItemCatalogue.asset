@@ -30,10 +30,11 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a0bcc03618272a049a1f0309bd4e45f6, type: 2}
   - {fileID: 11400000, guid: a3663a6fde530c24eb7b5a30a1aaa0f8, type: 2}
   - {fileID: 11400000, guid: 4beb890497a5b2e40ab9ae753468d0dd, type: 2}
+  - {fileID: 11400000, guid: 117e3651048b4cc0a46c1ff6f21a4e73, type: 2}
   maxCarried: 3
   lightPrices: bc020000840300004c040000
   heavyPrices: 840300004c04000078050000
-  permanentShare: 0.5
+  permanentShare: 1
   kitArmor: {fileID: 11400000, guid: 8c6b60d4eb134856a19d6d951dff5fe3, type: 2}
   firstPicks: 1
   picksPerBreak: 2

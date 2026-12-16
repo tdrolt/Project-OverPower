@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 'stuns, holds, grounding, slows 30% shorter'
   - 'stuns, holds, grounding, slows 40% shorter'
-  - 'stuns, holds, grounding, slows 40% shorter in the window; 15% shorter outside it'
+  - 'stuns, holds, grounding, slows 40% shorter in the window; stuns, holds, grounding, slows 30% shorter outside it'

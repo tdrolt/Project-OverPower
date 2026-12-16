@@ -7,7 +7,7 @@ namespace Overpower.Abilities
 {
     /// <summary>
     /// Totem Tobias's ultimate (card B8), cast by the element totem that is out: Fire spins flame pillars round it, Earth throws the
-    /// enemies near it up (a stun they can still be hit through), Ice wards the allies near it with less damage taken. With no element
+    /// enemies near it up (a stun they can still be hit through), Water wards the allies near it with less damage taken. With no element
     /// totem out it cannot be cast and the meter stays. The caster's client decides the element and sends it with the totem's spot, so
     /// every client runs the same one round its own copy of the totem (TotemBurst), which stays for the ultimate's length.
     /// </summary>
@@ -43,8 +43,8 @@ namespace Overpower.Abilities
                  "The totem stands at least this long.")]
         private float throwSeconds = 1.25f;
 
-        [Header("Ice: ward")]
-        [SerializeField, Min(0.1f), Tooltip("How far from the Ice totem allies (Tommy too) are warded, in metres (radius). Stepping out ends it for them.")]
+        [Header("Water: ward")]
+        [SerializeField, Min(0.1f), Tooltip("How far from the Water totem allies (Tommy too) are warded, in metres (radius). Stepping out ends it for them.")]
         private float iceRadius = 5f;
 
         [SerializeField, Range(0f, 1f), Tooltip("How much less damage warded allies take: 0.5 is half.")]
@@ -60,7 +60,7 @@ namespace Overpower.Abilities
         [SerializeField, Tooltip("The ultimate slot's icon while an Earth totem is out.")]
         private Sprite earthIcon;
 
-        [SerializeField, Tooltip("The ultimate slot's icon while an Ice totem is out.")]
+        [SerializeField, Tooltip("The ultimate slot's icon while a Water totem is out.")]
         private Sprite iceIcon;
 
         [SerializeField, Tooltip("The ultimate slot's icon with no element totem out: nothing to cast.")]
@@ -142,6 +142,6 @@ namespace Overpower.Abilities
             ShopNumberFormat.Lines("Cast by the element totem that is out; none out, none cast",
                                    $"Fire: {pillarCount} pillars {ShopNumberFormat.Compact(pillarLength)}m long spin {ShopNumberFormat.Compact(fireSeconds)}s, {ShopNumberFormat.Compact(damagePerTouch)} a touch",
                                    $"Earth: enemies within {ShopNumberFormat.Compact(earthRadius)}m thrown up {ShopNumberFormat.Compact(throwSeconds)}s",
-                                   $"Ice: allies within {ShopNumberFormat.Compact(iceRadius)}m take {ShopNumberFormat.Compact(iceReduction * 100f)}% less for {ShopNumberFormat.Compact(iceSeconds)}s");
+                                   $"Water: allies within {ShopNumberFormat.Compact(iceRadius)}m take {ShopNumberFormat.Compact(iceReduction * 100f)}% less for {ShopNumberFormat.Compact(iceSeconds)}s");
     }
 }

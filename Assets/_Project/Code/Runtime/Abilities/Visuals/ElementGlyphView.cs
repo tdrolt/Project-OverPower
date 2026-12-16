@@ -10,16 +10,14 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// The element over Tobias's gun, on every screen: while he shuffles it steps through the shapes with a tick (everyone near hears
-    /// it), stops with a click on the element he keeps, and while his element totem is out and he stands within its range it shows the
-    /// element his shot has. Nothing shows otherwise. Shown while he is shown (VisibleWhenSeen follows him).
+    /// The element over Tommy's gun, on every screen: while his element totem is out and he stands within its range it shows the element
+    /// his shot has. Nothing shows otherwise. Shown while he is shown (VisibleWhenSeen follows him).
     /// </summary>
     public sealed class ElementGlyphView : MonoBehaviour
     {
         private const float PopSeconds = 0.18f;
         private const float PopScale = 1.45f;
 
-        private ElementTotemAbility source;
         private WeaponFiring weapon;
         private ArenaLook look;
         private MaterialPropertyBlock block;
@@ -28,20 +26,18 @@ namespace Overpower.Abilities
         private VisibleWhenSeen gate;
         private PhotonView body;
         private TotemElement shown = TotemElement.None;
-        private ShufflePhase lastPhase = ShufflePhase.Idle;
         private float changedAt = float.NegativeInfinity;
         private float rootAboveFeet;
 
-        public static ElementGlyphView Create(ElementTotemAbility source, WeaponFiring weapon, PhotonView body, UiTheme theme)
+        public static ElementGlyphView Create(WeaponFiring weapon, PhotonView body, UiTheme theme)
         {
             ArenaLook look = theme != null ? theme.arenaLook : null;
-            if (source == null || weapon == null || look == null || look.fxAlpha == null)
+            if (weapon == null || look == null || look.fxAlpha == null)
                 return null;
 
             var go = new GameObject("Element Glyph");
             go.transform.SetParent(weapon.transform, false);
             ElementGlyphView view = go.AddComponent<ElementGlyphView>();
-            view.source = source;
             view.weapon = weapon;
             view.body = body;
             view.look = look;
@@ -60,17 +56,13 @@ namespace Overpower.Abilities
 
         private void LateUpdate()
         {
-            if (source == null || weapon == null)
+            if (weapon == null)
             {
                 Destroy(gameObject);
                 return;
             }
 
-            ShufflePhase phase = source.Phase;
-            TotemElement element = phase != ShufflePhase.Idle ? source.ShowingElement : weapon.ShotElement;
-            bool alive = weapon.isActiveAndEnabled;
-            if (!alive)
-                element = TotemElement.None;
+            TotemElement element = weapon.isActiveAndEnabled ? weapon.ShotElement : TotemElement.None;
             if (element != shown)
             {
                 if (element != TotemElement.None)
@@ -81,18 +73,9 @@ namespace Overpower.Abilities
                     Color colour = TotemLook.ColourOf(look, element);
                     TotemLook.Tint(halo, block, VisualTint.WithAlpha(colour, 0.35f), look.totemGlow);
                     TotemLook.Tint(shape, block, colour, look.totemGlow);
-                    if (phase == ShufflePhase.Shuffling && lastPhase == ShufflePhase.Shuffling)
-                        Play(look.shuffleTickSound);
                 }
                 shown = element;
             }
-            if (phase == ShufflePhase.Chosen && lastPhase == ShufflePhase.Shuffling)
-            {
-                changedAt = Time.time;
-                Play(look.shuffleStopSound);
-            }
-            lastPhase = phase;
-
             if (gate == null)
                 gate = VisibleWhenSeen.AttachToCaster(gameObject, body);
             bool on = shown != TotemElement.None && (gate == null || gate.Shown);
@@ -112,12 +95,6 @@ namespace Overpower.Abilities
             transform.rotation = Quaternion.LookRotation(Vector3.down, screenUp.sqrMagnitude > 0.0001f ? screenUp : Vector3.forward);
             float pop = Mathf.Clamp01((Time.time - changedAt) / PopSeconds);
             transform.localScale = Vector3.one * Mathf.Lerp(PopScale, 1f, pop);
-        }
-
-        private void Play(AudioClip clip)
-        {
-            if (clip != null && AudioManager.Instance != null && (gate == null || gate.Shown))
-                AudioManager.Instance.Play3D(clip, transform.position);
         }
     }
 }

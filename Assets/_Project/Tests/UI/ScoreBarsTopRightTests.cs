@@ -163,10 +163,10 @@ namespace Overpower.Tests
         [Test] public void TheBarsHangFromTheMinimapsCornerAndScaleAwayFromIt()
         {
             var root = (RectTransform)Draw(new[] { 0, 1 }, new[] { 0, 0, 0 }, true);
-            Vector2 corner = HudScreenLayout.CornerAnchor(theme.minimapOnLeft);
+            Vector2 corner = HudScreenLayout.CornerAnchor(theme.minimapOnLeft, theme.minimapAtBottom);
             Assert.AreEqual(corner, root.anchorMin);
             Assert.AreEqual(corner, root.anchorMax);
-            Assert.AreEqual(corner, root.pivot);
+            Assert.AreEqual(corner, root.pivot, "the score bars stand on the minimap's side and grow away from it (up, from the bottom-right column)");
         }
 
         [Test] public void WithoutPointsOnlyTheDotsShowAndThePointsComeBack()

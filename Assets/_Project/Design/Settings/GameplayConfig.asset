@@ -31,11 +31,11 @@ MonoBehaviour:
   items: {fileID: 11400000, guid: 26c30126a037a914794bc94998b18cd0, type: 2}
   outOfCombatSeconds: 6
   shopOutOfCombatSeconds: 5
-  overheatMax: 130
+  overheatMax: 100
   overheatDecayDelay: 0.5
-  overheatDecayPerSecond: 37.5
+  overheatDecayPerSecond: 28.125
   overheatLockoutDecayPerSecond: 25
-  overheatWarningThreshold: 104
+  overheatWarningThreshold: 80
   ventDelay: 2
   ventWindow: 0.3
   ventRandomTiming: 0
@@ -43,7 +43,7 @@ MonoBehaviour:
   ventRandomDelayMax: 1.6
   slowCap: 0.9
   vulnerabilityCap: 0.6
-  burnPerStackDamagePerSecond: 3
+  burnPerStackDamagePerSecond: 4.17
   burnStackSeconds: 3
   burnStackCap: 3
   abilityPressBufferSeconds: 0.12

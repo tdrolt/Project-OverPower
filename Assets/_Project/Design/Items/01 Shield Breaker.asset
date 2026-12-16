@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - '+30% damage to armour'
   - '+45% damage to armour'
-  - '+45% damage to armour in the window; +15% outside it'
+  - '+45% damage to armour in the window; +30% damage to armour outside it'

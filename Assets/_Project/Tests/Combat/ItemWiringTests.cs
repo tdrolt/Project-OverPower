@@ -285,7 +285,7 @@ namespace Overpower.Tests
             {
                 ItemEffect.ArmourBreaker, ItemEffect.ThirdStrike, ItemEffect.ChillRounds, ItemEffect.Wound, ItemEffect.Battery, ItemEffect.Coolant,
                 ItemEffect.CleanVent, ItemEffect.Runner, ItemEffect.Momentum, ItemEffect.Scavenger, ItemEffect.Delay, ItemEffect.Tenacity,
-                ItemEffect.Plating, ItemEffect.Overclock, ItemEffect.HollowPoints, ItemEffect.VampiricRounds, ItemEffect.Afterburner,
+                ItemEffect.Plating, ItemEffect.Overclock, ItemEffect.HollowPoints, ItemEffect.VampiricRounds, ItemEffect.Afterburner, ItemEffect.ExtraExhaust,
             }, effects);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Light).Count);
             Assert.AreEqual(3, catalogue.PricesFor(ItemBand.Heavy).Count);
@@ -343,6 +343,13 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), nameof(PlayerItems.StrikeMultiplierFrom), Of(typeof(ItemRules), nameof(ItemRules.VulnerableMultiplier))));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), nameof(PlayerItems.AfterLandedHit), typeof(PlayerItems).GetField("strikeMarks", Any)));
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), "ApplyDamage", Of(typeof(PlayerItems), nameof(PlayerItems.StrikeMultiplierFrom))));
+        }
+
+        [Test]
+        public void ExtraExhaustReachesTheHeatBar()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(ItemRules), nameof(ItemRules.HeatMax))));
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerItems), "PushEffects", Of(typeof(PlayerOverheat), nameof(PlayerOverheat.SetMaxHeat))));
         }
 
         [Test]

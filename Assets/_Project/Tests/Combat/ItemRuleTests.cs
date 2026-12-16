@@ -477,6 +477,30 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void ExtraExhaustOnlyEverMakesTheBarBigger()
+        {
+            Assert.AreEqual(100f, ItemRules.HeatMax(100f, 0f), 1e-5f, "not carried or outside the window");
+            Assert.AreEqual(115f, ItemRules.HeatMax(100f, 115f), 1e-5f);
+            Assert.AreEqual(130f, ItemRules.HeatMax(100f, 130f), 1e-5f);
+            Assert.AreEqual(115f, ItemRules.Value(new[] { 115f, 130f, 130f }, 3, false, 1f), 1e-5f, "level 3: level 1's bar all the time");
+            Assert.AreEqual(130f, ItemRules.Value(new[] { 115f, 130f, 130f }, 3, true, 1f), 1e-5f, "the window never goes past level 2");
+        }
+
+        [Test]
+        public void TheBarGrowsKeepingTheWarningShare()
+        {
+            var state = new OverheatState(100f, 0.5f, 28f, 80f, 2f, 0.8f);
+            state.SetMax(130f);
+            Assert.AreEqual(130f, state.Max, 1e-5f);
+            state.Add(105f);
+            Assert.IsTrue(state.IsWarning, "80% of 130 = 104");
+            Assert.IsFalse(state.IsSilenced);
+            state.SetMax(100f);
+            Assert.IsFalse(state.IsSilenced, "shrinking the bar never locks out");
+            Assert.Less(state.Heat, 100f);
+        }
+
+        [Test]
         public void ThirdStrikesMarkMakesTheMarkersHitsLandHarder()
         {
             Assert.AreEqual(1.15f, ItemRules.VulnerableMultiplier(0.15f), 1e-6f);

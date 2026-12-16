@@ -8,7 +8,7 @@ namespace Overpower.Match
     /// The carried row stays above every page, and the carry (three, any mix) does not depend on the page.</summary>
     public static class ItemPages
     {
-        public static readonly IReadOnlyList<ItemCategory> Order = new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Mobility };
+        public static readonly IReadOnlyList<ItemCategory> Order = new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Utility };
 
         public static bool OnPage(ItemDefinition item, ItemCategory page) => item != null && item.Category == page;
 

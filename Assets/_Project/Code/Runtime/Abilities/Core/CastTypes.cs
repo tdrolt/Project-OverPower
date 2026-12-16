@@ -141,9 +141,39 @@ namespace Overpower.Abilities
         bool IsActive { get; }
     }
 
-    /// <summary>An ability whose HUD icon changes while it runs (Tobias's shuffle shows the element). Null keeps the ability's own icon.</summary>
+    /// <summary>An ability whose HUD icon changes while it runs (Tommy's ultimate shows the element it will cast). Null keeps the ability's own icon.</summary>
     public interface ISlotIcon
     {
         Sprite SlotIcon { get; }
+    }
+
+    /// <summary>What one square of Tommy's element picker shows. A null Icon keeps the slot's own icon (the weapon's, for Shoot).</summary>
+    public readonly struct PickerSquare
+    {
+        public readonly string Label;
+        public readonly Sprite Icon;
+        public readonly Color Colour;
+
+        public PickerSquare(string label, Sprite icon, Color colour)
+        {
+            Label = label;
+            Icon = icon;
+            Colour = colour;
+        }
+    }
+
+    /// <summary>
+    /// An ability that takes over the four slots while it is open (Tommy's element picker). The HUD asks the ability in the Shift slot: while
+    /// PickerOpen, each of the four slots shows its PickerKey's square instead of its usual content (PickerKey.Shoot = the weapon slot,
+    /// RightClick = the Attachment slot, Shift = the Mobility slot, Space = the Ultimate slot), with PickerTimeLeft01 as a thin timer. Owner only.
+    /// </summary>
+    public interface ISlotPicker
+    {
+        bool PickerOpen { get; }
+
+        /// <summary>1 as the picker opens, 0 as it runs out.</summary>
+        float PickerTimeLeft01 { get; }
+
+        PickerSquare SquareFor(Combat.PickerKey key);
     }
 }

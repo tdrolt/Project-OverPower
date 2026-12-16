@@ -593,8 +593,8 @@ namespace Overpower.UI
         public Color loadoutItemDamageColor = new Color(0.94f, 0.33f, 0.35f, 1f);
         [Tooltip("Durability items' colour (green): their page tab, card rims and names, and the shield upgrade cards on that page.")]
         public Color loadoutItemDurabilityColor = new Color(0.39f, 0.8f, 0.25f, 1f);
-        [Tooltip("Mobility items' colour (blue): their page tab, card rims and names.")]
-        public Color loadoutItemMobilityColor = new Color(0.31f, 0.66f, 1f, 1f);
+        [Tooltip("Utility items' colour (blue): their page tab, card rims and names.")]
+        public Color loadoutItemUtilityColor = new Color(0.31f, 0.66f, 1f, 1f);
         [Tooltip("How strongly an item card's rim shows its page colour while you do not carry it: 0 = no rim, 1 = as bright as a carried one.")]
         [Range(0f, 1f)] public float loadoutItemRimIdleAlpha = 0.25f;
         [Tooltip("How far an item card's coloured name greys toward the muted text while it cannot be picked (no gold, slots full...): " +
@@ -607,8 +607,8 @@ namespace Overpower.UI
         public string loadoutItemTabDamageText = "Damage";
         [Tooltip("The durability items' page tab (the shield upgrades are on this page too).")]
         public string loadoutItemTabDurabilityText = "Durability";
-        [Tooltip("The mobility items' page tab.")]
-        public string loadoutItemTabMobilityText = "Mobility";
+        [Tooltip("The utility items' page tab.")]
+        public string loadoutItemTabUtilityText = "Utility";
         [Tooltip("How big the X slot is beside the ability slots: 1 = the same size as them, 0.7 = 70%. It stays centred on the row.")]
         [Range(0.3f, 1f)] public float overPowerKeySlotScale = 0.7f;
         [Tooltip("The X slot's text while the window is open.")]
@@ -2640,6 +2640,133 @@ namespace Overpower.UI
         public float resultPanelTitleSize = 72f;
         [Tooltip("Width of the button on the YOU WIN / YOU LOSE card (Quit, or Back to the lobby list once the match is over), in reference pixels.")]
         public float resultPanelButtonWidth = 440f;
+
+        [Header("In-match HUD (the wireframe: bars and slots bottom left, ultimate bottom centre, minimap column bottom right)")]
+        [Tooltip("Put the corner minimap in the bottom-right column (above the teammates' cards and the shop corner) instead of a top corner. Off only keeps the old top-corner layout alive for tests.")]
+        public bool minimapAtBottom;
+        [Tooltip("Gap from the screen edge to the bottom-left bars and slots, the ultimate circle and the chat, in canvas units.")]
+        public float hudMargin = 20f;
+        [Tooltip("Everything on the HUD except the minimap may cover at most this share of the screen (0.35 = 35%). The layout tests fail past it; make the sizes below smaller before raising it.")]
+        [Range(0.1f, 0.5f)] public float hudMaxScreenShare = 0.35f;
+        [Tooltip("Height of the shield bar over the health bar, in canvas units.")]
+        public float hudShieldBarHeight = 16f;
+        [Tooltip("Height of the health bar, in canvas units.")]
+        public float hudHealthBarHeight = 22f;
+        [Tooltip("Height of the heat bar under the health bar, in canvas units.")]
+        public float hudHeatBarHeight = 10f;
+        [Tooltip("Space between the bars, and between the bars and the slot row, in canvas units.")]
+        public float hudBarGap = 4f;
+        [Tooltip("Size of the RMB, Shift and X slots (a square), in canvas units.")]
+        public float hudSlotSize = 84f;
+        [Tooltip("Size of the LMB weapon slot, a little bigger than the others, in canvas units.")]
+        public float hudWeaponSlotSize = 96f;
+        [Tooltip("Space between neighbouring slots, in canvas units.")]
+        public float hudSlotGap = 8f;
+        [Tooltip("Height of a key picture (the mouse, the Shift arrow, the X key) in the corner of a slot, in canvas units.")]
+        public float hudKeyIconHeight = 28f;
+        [Tooltip("Size of the short 'not ready' words on a slot, in canvas units.")]
+        public float hudSlotReasonSize = 15f;
+        [Tooltip("Size of an ability's name on a slot that has no picture yet, in canvas units.")]
+        public float hudSlotNameSize = 15f;
+        [Tooltip("Size of one charge pip under a slot, in canvas units.")]
+        public float hudPipSize = 9f;
+        [Tooltip("Height of the charge pip row under a slot, in canvas units.")]
+        public float hudPipRowHeight = 14f;
+        [Tooltip("Size of the numbers on the shield and health bars, in canvas units.")]
+        public float hudBlockBarNumberSize = 16f;
+        [Tooltip("Width across the ultimate circle at the bottom centre, in canvas units.")]
+        public float hudUltimateDiameter = 124f;
+        [Tooltip("How thick the ring round the ultimate circle is; the charge fills it clockwise from the top, in canvas units.")]
+        public float hudUltimateRingWidth = 9f;
+        [Tooltip("Width of a teammate's card, in canvas units.")]
+        public float hudMateCardWidth = 250f;
+        [Tooltip("Height of a teammate's card, in canvas units.")]
+        public float hudMateCardHeight = 46f;
+        [Tooltip("Space between two teammate cards, in canvas units.")]
+        public float hudMateCardGap = 6f;
+        [Tooltip("Most teammate cards drawn: 2 for a team of three (Conquest). A team of two (Dominion) shows 1 because there is only one teammate.")]
+        public int hudMateMaxCards = 2;
+        [Tooltip("Size of a teammate's name on its card, in canvas units.")]
+        public float hudMateNameSize = 17f;
+        [Tooltip("Space between the parts of the bottom-right column (shop corner, cards, minimap, score bars), in canvas units.")]
+        public float hudColumnGap = 8f;
+        [Tooltip("Colour of a key picture's outline and shape.")]
+        public Color hudKeyIconColor = new Color(0.92f, 0.93f, 0.96f, 1f);
+        [Tooltip("Colour of the pressed part of a key picture (the filled mouse button, the key's face).")]
+        public Color hudKeyIconFillColor = new Color(1f, 0.85f, 0.25f, 1f);
+        [Tooltip("Size of the chat while it is open in a match (the lines above the typing bar), in canvas units. It sits above the bottom-left bars.")]
+        public Vector2 chatMatchSize = new Vector2(440f, 230f);
+        [Tooltip("Gap between the bottom-left bars and the match chat, in canvas units.")]
+        public float chatMatchGap = 10f;
+        [Tooltip("Height of the match chat's typing bar, in canvas units.")]
+        public float chatMatchInputHeight = 46f;
+        [Tooltip("Text size of the lines in the match chat, in canvas units.")]
+        public float chatMatchTextSize = 20f;
+        [Tooltip("Text size in the match chat's typing bar, in canvas units.")]
+        public float chatMatchInputTextSize = 19f;
+        [Tooltip("How long the chat lines stay on screen after the last message, in seconds. After it they fade out; a new message brings them back.")]
+        public float chatLogHoldSeconds = 20f;
+        [Tooltip("How long the chat lines take to fade in or out, in seconds.")]
+        public float chatLogFadeSeconds = 0.6f;
+        [Tooltip("Height of the thin timer across the slot row while Tommy's element picker is open, in canvas units.")]
+        public float hudPickerTimerHeight = 5f;
+
+        /// <summary>The numbers the in-match layout is made from (HudLayout), read off this asset.</summary>
+        public HudMetrics HudNumbers()
+        {
+            float shopRight = ShopCornerRightInset();
+            return new HudMetrics
+            {
+                margin = hudMargin,
+                shieldBarHeight = hudShieldBarHeight,
+                healthBarHeight = hudHealthBarHeight,
+                heatBarHeight = hudHeatBarHeight,
+                barGap = hudBarGap,
+                slotSize = hudSlotSize,
+                weaponSlotSize = hudWeaponSlotSize,
+                slotGap = hudSlotGap,
+                pipGap = 2f,
+                pipRowHeight = hudPipRowHeight,
+                ultimateDiameter = hudUltimateDiameter,
+                chatSize = chatMatchSize,
+                chatGap = chatMatchGap,
+                mateCardWidth = hudMateCardWidth,
+                mateCardHeight = hudMateCardHeight,
+                mateCardGap = hudMateCardGap,
+                mateMaxCards = hudMateMaxCards,
+                columnGap = hudColumnGap,
+                shopTop = ShopCornerTop(),
+                shopWidth = ShopCornerWidth(),
+                shopRightInset = shopRight,
+                minimapSize = minimapCornerSize,
+                minimapRightInset = minimapCornerMargin + minimapFrameWidth,
+                scoreBlockSize = new Vector2(
+                    ScoreBarLayout.RowWidth(dominionScoreBarNumberWidth, dominionScoreBarWidth, dominionScoreDotsGap, ScoreBarLayout.DotsWidth(5, dominionDotSize, dominionDotGap)) * hudScale,
+                    ScoreBarLayout.StackHeight(3, dominionScoreBarHeight, dominionScoreBarGap) * hudScale),
+                scoreGap = dominionScoreBarsMinimapGap + minimapLinesGap + dominionShrinkSize * 1.5f, // room for the lines over the map (centre payout, sudden-death circle)
+                chipSize = new Vector2(minimapCornerSize, kitScreenChipHeight),
+                warmupSize = new Vector2(minimapCornerSize, 150f),
+                maxShare = hudMaxScreenShare,
+            };
+        }
+
+        /// <summary>How far above the screen's bottom the bottom-right minimap's box starts (the room under it holds the shop corner and the teammate cards).</summary>
+        public float MinimapBottomInset() => HudLayout.MinimapBottom(HudNumbers());
+
+        /// <summary>The 'corner top' the kit button and warm-up box stack on (the stack rules add Corner Column Gap to it): the shop corner's top in the old
+        /// layout, the top of the minimap and the lines over it in the bottom-right column.</summary>
+        public float StackBase() => minimapAtBottom ? HudLayout.StackFloor(HudNumbers()) - cornerColumnGap : ShopCornerTop();
+
+        /// <summary>The gap from the screen's right edge to the right side of the kit button and warm-up box.</summary>
+        public float StackRightInset() => minimapAtBottom ? minimapCornerMargin + minimapFrameWidth : ShopCornerRightInset();
+
+        /// <summary>The width of the kit button and warm-up box: the minimap's in the bottom-right column, the shop corner's in the old layout.</summary>
+        public float StackWidth() => minimapAtBottom ? minimapCornerSize : ShopCornerWidth();
+
+        /// <summary>What the centred kit screen leaves free on each side: the column's width and the gap from the edge.</summary>
+        public float KitPanelColumnInset() => minimapAtBottom ? 0f : ShopCornerRightInset();
+
+        public float KitPanelColumnWidth() => minimapAtBottom ? minimapCornerMargin + minimapFrameWidth + minimapCornerSize : ShopCornerWidth();
 
         /// <summary>How high the shop corner reaches above the screen's bottom in canvas units, with the credits readout (its tallest): what the
         /// kit button and the warm-up box stack on.</summary>

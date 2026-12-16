@@ -13,7 +13,7 @@ using UnityEngine;
 namespace Overpower.Tests
 {
     /// <summary>Totem Tobias, part one (card B8): the game asks the totem rules where it matters, his shot is swapped in one place, the air
-    /// totem's copy travels as a fire message, right click reaches the shuffle, the barrier is decided in the one damage funnel, and the
+    /// totem's copy travels as a fire message, the element picker takes his four keys while it is open, the barrier is decided in the one damage funnel, and the
     /// kit's assets hold together (structure, never tuning numbers).</summary>
     public class TobiasKitWiringTests
     {
@@ -53,31 +53,80 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(AirTotemAbility), nameof(AirTotemAbility.TryBuildCast), Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.AirOffset))));
         }
 
-        // ---- the shuffle and the element totem ------------------------------------------------------------
+        // ---- the element picker and the element totem ------------------------------------------------------
+
+        private static readonly MethodInfo Press = Of(typeof(ElementPicker), nameof(ElementPicker.Press));
+        private static readonly MethodInfo PickerOpenGetter = Getter(typeof(ElementTotemAbility), nameof(ElementTotemAbility.PickerOpen));
 
         [Test]
-        public void RightClickReachesTheShuffleBeforeTheAirTotem()
+        public void RightClickAndSpaceReachThePickerBeforeTheAirTotemAndTheUltimate()
         {
             Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "Update", Of(typeof(AbilityRunner), "AnotherTakesPress")));
             Assert.IsTrue(IlWiring.Uses(typeof(AbilityRunner), "AnotherTakesPress", Of(typeof(AbilityModule), nameof(AbilityModule.TakesPressOf))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.OnRightClick))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.Stop))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementShuffle), nameof(ElementShuffle.Start))),
-                          "right click on a stopped shuffle starts it again");
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementShuffle), nameof(ElementShuffle.Start))),
-                          "the restart reaches every client");
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), Of(typeof(ElementShuffle), nameof(ElementShuffle.RunsOut))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), PickerOpenGetter),
+                          "closed, the air totem and the ultimate get their presses as before");
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(ElementTotemAbility), "TryBuildPlacement")));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TakesPressOf), Of(typeof(AbilityModule), "SendPhase")),
+                          "the pick travels as a later phase of the one cast message");
+        }
+
+        [Test]
+        public void ShiftOpensTheClosedPickerAndPlacesFireOnceItIsOpen()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TryBuildCast), PickerOpenGetter));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TryBuildCast), Of(typeof(ElementTotemAbility), "TryBuildPlacement")));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementPicker), nameof(ElementPicker.Open))),
+                          "the caster's copy of the open message opens it");
         }
 
         [Test]
         public void PlacingCostsTheCooldownAndPutsTheTotemWhereTheRuleSays()
         {
             MethodInfo spend = typeof(AbilityModule).GetMethod("SpendCharge", Any);
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TryBuildCast), spend));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "TryBuildPlacement", Press));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), "TryBuildPlacement", Of(typeof(ElementPicker), nameof(ElementPicker.SpendsCooldown))),
+                          "a cancel or a time-out places nothing and spends nothing");
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "TryBuildPlacement", spend));
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.TryBuildCast), spend), "opening costs nothing");
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "TotemSpot", Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.ElementPoint))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "TryBuildPlacement", Of(typeof(ElementTotemAbility), "TotemSpot")));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(TotemPlacementRule), nameof(TotemPlacementRule.Tossed))));
             Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementTotem), nameof(ElementTotem.Place))));
-            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementShuffle), nameof(ElementShuffle.Choose))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.ExecuteCast), Of(typeof(ElementPicker), nameof(ElementPicker.Close))));
+        }
+
+        [Test]
+        public void LeftClickCancelsThePickerOnTheSameClickThatFiresTheWeapon()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OnEquip), typeof(PlayerInputRouter).GetEvent(nameof(PlayerInputRouter.PrimaryPressed)).AddMethod));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "OnDestroy", typeof(PlayerInputRouter).GetEvent(nameof(PlayerInputRouter.PrimaryPressed)).RemoveMethod));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), "HandleShootPressed", Press));
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), "HandleShootPressed", typeof(AbilityModule).GetMethod("SpendCharge", Any)), "a cancel spends nothing");
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), "HandleShootPressed", Of(typeof(AbilityModule), "SendPhase")), "nothing is sent");
+            Assert.IsTrue(IlWiring.Uses(typeof(WeaponFiring), "OnEnable", typeof(PlayerInputRouter).GetEvent(nameof(PlayerInputRouter.PrimaryPressed)).AddMethod),
+                          "the weapon still listens to the same click");
+        }
+
+        [Test]
+        public void ThePickerClosesByItselfAfterItsSeconds()
+        {
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), Of(typeof(ElementPicker), nameof(ElementPicker.TimedOut))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), Of(typeof(ElementPicker), nameof(ElementPicker.Close))));
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.OwnerTick), typeof(AbilityModule).GetMethod("SpendCharge", Any)));
+        }
+
+        [Test]
+        public void ThePickerAddsNoRpcAndSendsNothingButPlacements()
+        {
+            foreach (System.Type type in new[] { typeof(ElementTotemAbility), typeof(ElementPicker), typeof(ElementGlyphView) })
+                foreach (MethodInfo method in type.GetMethods(Any | BindingFlags.DeclaredOnly))
+                    Assert.IsFalse(method.IsDefined(typeof(Photon.Pun.PunRPC), true), type.Name + "." + method.Name);
+            MethodInfo rpc = typeof(Photon.Pun.PhotonView).GetMethod(nameof(Photon.Pun.PhotonView.RPC),
+                new[] { typeof(string), typeof(Photon.Pun.RpcTarget), typeof(object[]) });
+            foreach (string name in new[] { "TakesPressOf", "TryBuildCast", "OwnerTick", "HandleShootPressed", "TryBuildPlacement", "ExecuteCast" })
+                Assert.IsFalse(IlWiring.CallsAcrossAssemblies(typeof(ElementTotemAbility), name, rpc), name + " goes through the runner's one cast message");
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), "OwnerTick", Of(typeof(AbilityModule), "SendPhase")), "a time-out is local");
+            Assert.IsFalse(IlWiring.Uses(typeof(ElementTotemAbility), "HandleShootPressed", Of(typeof(AbilityModule), "SendPhase")), "a cancel is local");
         }
 
         [Test]
@@ -98,12 +147,12 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheHudShowsTheShuffleOnTheShiftSlot()
+        public void ThePickerOffersItsFourSquaresToTheHud()
         {
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "UpdateAbilitySlots", Of(typeof(PlayerHud), "ShowLiveIcon")));
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "ShowLiveIcon", Getter(typeof(ISlotIcon), nameof(ISlotIcon.SlotIcon))));
-            Assert.IsTrue(typeof(ISlotIcon).IsAssignableFrom(typeof(ElementTotemAbility)));
+            Assert.IsTrue(typeof(ISlotPicker).IsAssignableFrom(typeof(ElementTotemAbility)));
+            Assert.IsFalse(typeof(ISlotIcon).IsAssignableFrom(typeof(ElementTotemAbility)), "the shuffle's icon swap is gone");
             Assert.IsTrue(IlWiring.Uses(typeof(ElementGlyphView), "LateUpdate", Getter(typeof(WeaponFiring), nameof(WeaponFiring.ShotElement))));
+            Assert.IsTrue(IlWiring.Uses(typeof(ElementTotemAbility), nameof(ElementTotemAbility.SquareFor), Of(typeof(TotemLook), nameof(TotemLook.ColourOf))));
         }
 
         // ---- the barrier -----------------------------------------------------------------------------------
@@ -229,7 +278,7 @@ namespace Overpower.Tests
             var baseline = AssetDatabase.LoadAssetAtPath<WeaponDefinition>("Assets/_Project/Design/Weapons/01 Baseline.asset");
             Assert.IsFalse(gun.SoldInShop, "kit only");
             Assert.AreEqual(baseline.FireInterval, gun.FireInterval, 1e-4f, "the Baseline's pace (Tudor 9 Dec)");
-            Assert.AreEqual(baseline.Damage * 0.85f, gun.Damage, 0.01f, "15% less damage than the Baseline");
+            Assert.Greater(gun.Damage, 0f, "set by the 6 s kill table (Tudor 16 Dec)");
             Assert.Less(gun.MaxRange, baseline.MaxRange, "shorter than the Baseline");
             Assert.Greater(gun.ElementShotRange, 0f, "his shot can change near the totem");
             Assert.AreEqual(0f, baseline.ElementShotRange, "today's Baseline never changes its shot");
@@ -247,7 +296,7 @@ namespace Overpower.Tests
             Assert.AreEqual(AbilitySlot.Mobility, element.Slot);
             ElementTotemAbility module = element.ModulePrefab.GetComponent<ElementTotemAbility>();
             Assert.NotNull(module);
-            foreach (string icon in new[] { "fireIcon", "earthIcon", "iceIcon" })
+            foreach (string icon in new[] { "fireIcon", "earthIcon", "waterIcon" })
                 Assert.NotNull(new SerializedObject(module).FindProperty(icon).objectReferenceValue, icon);
             foreach (AbilityDefinition ability in new[] { air, element })
             {
@@ -260,7 +309,7 @@ namespace Overpower.Tests
             }
             foreach (AbilitySlot slot in new[] { AbilitySlot.Primary, AbilitySlot.Attachment, AbilitySlot.Mobility, AbilitySlot.Ultimate })
                 Assert.IsNotEmpty(tobias.LineFor(slot), slot.ToString());
-            foreach (AudioClip clip in new[] { look.shuffleTickSound, look.shuffleStopSound, look.totemPlaceSound, look.barrierPulseSound,
+            foreach (AudioClip clip in new[] { look.pickerOpenSound, look.totemPlaceSound, look.barrierPulseSound,
                                                look.barrierBreakSound, look.airTotemSound })
                 Assert.NotNull(clip);
         }

@@ -140,10 +140,12 @@ public class DebugOverlay : MonoBehaviour
         float scale = HudScreenLayout.CanvasScaleFactor(theme.referenceResolution, theme.matchWidthOrHeight,
                                                         Screen.width, Screen.height);
         float band = HudScreenLayout.MinimapBandBottomPixels(theme.minimapCornerMargin, theme.minimapFrameWidth,
-                                                             theme.minimapCornerSize, scale, theme.minimapOnLeft);
+                                                             theme.minimapCornerSize, scale, theme.minimapOnLeft, theme.minimapAtBottom);
+        // The bottom-right column (shop, cards, map) takes the right edge from the bottom up to the map's top: the log stays above it.
+        float reserved = theme.minimapAtBottom ? (theme.MinimapBottomInset() + theme.minimapCornerSize + theme.minimapFrameWidth) * scale : 0f;
         return HudScreenLayout.DebugLogRect(Screen.width, Screen.height, band, theme.debugLogWidthPixels,
                                             theme.debugLogMaxHeightFraction, theme.debugLogScreenMarginPixels,
-                                            theme.debugLogGapBelowMinimapPixels);
+                                            theme.debugLogGapBelowMinimapPixels, reserved);
     }
 
     void OnGUI()

@@ -36,6 +36,8 @@ namespace Overpower.EditorTools.Telemetry
         public ConquestData ConquestReport;
         /// <summary>The kit version's per-character rows; null for a log without kits (the old report).</summary>
         public KitReportData KitReport;
+        /// <summary>Time to kill, lives, overheats and the stalemate flag; null when the report was built without a log.</summary>
+        public FightReport FightReport;
     }
 
     public sealed class RosterEntry

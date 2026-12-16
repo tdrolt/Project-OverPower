@@ -739,10 +739,11 @@ namespace Overpower.UI
         private void SetLarge(bool open)
         {
             largeOpen = open;
-            Vector2 anchor = open ? new Vector2(0.5f, 0.5f) : HudScreenLayout.CornerAnchor(theme.minimapOnLeft);
+            bool atBottom = theme.minimapAtBottom;
+            Vector2 anchor = open ? new Vector2(0.5f, 0.5f) : HudScreenLayout.CornerAnchor(theme.minimapOnLeft, atBottom);
             root.anchorMin = anchor;
             root.anchorMax = anchor;
-            root.pivot = anchor;
+            root.pivot = open ? anchor : HudScreenLayout.CornerPivot(theme.minimapOnLeft);
             if (open)
             {
                 // Fits above the HUD: the band runs from the top margin down to Bottom Clearance, and the map is centred in it, not on screen.
@@ -756,7 +757,7 @@ namespace Overpower.UI
             else
             {
                 float inset = theme.minimapCornerMargin + theme.minimapFrameWidth;
-                root.anchoredPosition = HudScreenLayout.CornerInset(inset, theme.minimapOnLeft);
+                root.anchoredPosition = HudScreenLayout.CornerInset(inset, theme.minimapOnLeft, atBottom, theme.MinimapBottomInset(), theme.minimapCornerSize);
                 root.localScale = Vector3.one;
             }
         }

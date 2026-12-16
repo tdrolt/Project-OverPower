@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+10% weapon damage'
   - '+15% weapon damage'
-  - '+15% weapon damage in the window; +5% outside it'
+  - '+15% weapon damage in the window; +10% weapon damage outside it'

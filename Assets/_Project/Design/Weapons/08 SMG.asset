@@ -19,7 +19,7 @@ MonoBehaviour:
   icon: {fileID: 21300000, guid: 080767ffb40f6cb4083f0745ff755066, type: 3}
   goldCost: 1248
   soldInShop: 1
-  damage: 8
+  damage: 6.6
   fireInterval: 0.16
   projectilesPerShot: 1
   simultaneous: 0
@@ -37,7 +37,7 @@ MonoBehaviour:
   standingStillMultiplier: 1.2
   movingSpreadDegrees: 15
   movingBloomPerSecond: 4
-  overheatPerShot: 3.5
+  overheatPerShot: 2.27
   overheatRefundOnHit: 0
   canCharge: 0
   maxChargeSeconds: 0
@@ -75,5 +75,5 @@ MonoBehaviour:
   earthElementShot: {fileID: 0}
   iceElementShot: {fileID: 0}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
-  fireSfx: {fileID: 8300000, guid: b1a32d3a3ec4c6e499fa65ce1e60b663, type: 3}
+  fireSfx: {fileID: 8300000, guid: 81b540b86b92b1a4d8300777fa341d18, type: 3}
   impactVfx: {fileID: 30946555084254069, guid: 470181d7610a4504bb682fd62425ed40, type: 3}

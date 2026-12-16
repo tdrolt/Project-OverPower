@@ -309,7 +309,7 @@ namespace Overpower.Tests
 
             foreach (WeaponDefinition w in new[] { kitMark, through })
             {
-                Assert.AreEqual(todaysMark.Damage, w.Damage, w.name + ": damage as today's Mark");
+                Assert.Greater(w.Damage, 0f, w.name + ": damage from the 6 s kill table (Tudor 16 Dec)");
                 Assert.AreEqual(todaysMark.FireInterval, w.FireInterval, w.name);
                 Assert.AreEqual(todaysMark.MaxRange, w.MaxRange, w.name);
                 Assert.AreEqual(todaysMark.WindupSeconds, w.WindupSeconds, w.name);

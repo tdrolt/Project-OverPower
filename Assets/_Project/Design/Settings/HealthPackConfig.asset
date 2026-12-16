@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 058904bb41d54e442bfd954a1880516f, type: 3}
   m_Name: HealthPackConfig
   m_EditorClassIdentifier: 
-  healAmount: 50
-  respawnSeconds: 30
+  healAmount: 75
+  respawnSeconds: 20
   pickupRadius: 1.2
   hostSlackMetres: 1.5
   retrySeconds: 0.2
@@ -45,7 +45,7 @@ MonoBehaviour:
   ultimateChargeFraction: 0.3
   ultimateRespawnSeconds: 30
   ultimatePackColour: {r: 1, g: 0.85, b: 0.25, a: 1}
-  ultimateLabelShown: 1
+  ultimateLabelShown: 0
   ultimateLabelWithinMetres: 14
   ultimateLabelHeightMetres: 3.1
   ultimateLabelFontSize: 6
@@ -53,20 +53,20 @@ MonoBehaviour:
   ultimateLabelFullText: ULTIMATE FULL
   ultimateLabelReturningFormat: BACK IN {0}
   ultimatePopShown: 1
-  ultimatePopFormat: +{0}% ULTIMATE
+  ultimatePopFormat: +{0}% ultimate
   ultimatePopSeconds: 1.4
   ultimatePopRiseMetres: 2.2
   ultimatePopFontSize: 8
   spotSets:
   - sceneName: Game Scene
-    healAmount: 50
+    healAmount: 75
     ultimateSpots:
     - {x: 65.05, y: 42.74}
     - {x: 55.88168, y: 58.65674}
     - {x: 74.218315, y: 58.65674}
     healthSpots: []
   - sceneName: Dominion 2v2
-    healAmount: 25
+    healAmount: 37.5
     ultimateSpots:
     - {x: 58.6, y: 55.3}
     - {x: 71.6, y: 51.3}

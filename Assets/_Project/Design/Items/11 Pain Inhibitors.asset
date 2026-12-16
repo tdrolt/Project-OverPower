@@ -23,8 +23,8 @@ MonoBehaviour:
   - 0.3
   seconds: 3
   everyHits: 3
-  description: 'Part of every hit you take is held back and reaches you as damage over the next 3 s; it keeps coming after the window, and a kill does not clear it.'
+  description: 'Part of every hit you take is held back and reaches you as damage over the next 3 s; it keeps coming after the window ends.'
   levelLines:
   - '20% of damage taken arrives over 3 s'
   - '30% of damage taken arrives over 3 s'
-  - '30% of damage taken arrives over 3 s in the window; 10% outside it'
+  - '30% of damage taken arrives over 3 s in the window; 20% of damage taken arrives over 3 s outside it'

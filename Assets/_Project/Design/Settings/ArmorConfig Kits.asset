@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: ArmorConfig Kits
   m_EditorClassIdentifier: 
   absorbLevels:
-  - 25
-  - 75
   - 150
   - 175
+  - 200
+  - 225
   rechargeSeconds:
   - 6
   - 4
   - 2
-  - 1
+  - 0
   refillSeconds: 3
   maxArmorUpgrades: 6
   upgradeCosts: b0050000b00500005007000050070000f0080000f0080000

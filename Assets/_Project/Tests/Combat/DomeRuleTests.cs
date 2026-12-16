@@ -151,5 +151,14 @@ namespace Overpower.Tests
             Assert.IsFalse(ProjectileSlowRule.FlightTimeOver(1.49f, true, 27f, 18f));
             Assert.IsFalse(ProjectileSlowRule.FlightTimeOver(9f, false, 27f, 18f), "an unslowed rocket keeps ending on its range");
         }
+
+        [Test]
+        public void TheDomeBlinksInItsLastQuarter()
+        {
+            Assert.AreEqual(1f, DomeRule.BlinkBrightness(5f, 8f, 0.25f, 0.4f, 3f, 0.3f), 1e-5f, "5 of 8 s left: steady");
+            Assert.AreEqual(1f, DomeRule.BlinkBrightness(2f, 8f, 0.25f, 0f, 3f, 0.3f), 1e-5f, "the last 2 s: bright half of a blink");
+            Assert.AreEqual(0.3f, DomeRule.BlinkBrightness(2f, 8f, 0.25f, 0.25f, 3f, 0.3f), 1e-5f, "and the dim half");
+            Assert.AreEqual(1f, DomeRule.BlinkBrightness(1f, 0f, 0.25f, 0.25f, 3f, 0.3f), 1e-5f, "a dome with no end never blinks");
+        }
     }
 }

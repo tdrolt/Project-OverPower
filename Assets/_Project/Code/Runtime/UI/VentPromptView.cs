@@ -11,16 +11,19 @@ namespace Overpower.UI
         private readonly RectTransform frame;
         private readonly Image[] frameLines;
         private readonly Image keyBox;
-        private readonly TextMeshProUGUI key;
+        private readonly Image key; // the key's picture (KeyIconSprites), tinted like the frame
+        private string keyName = "";
         private readonly TextMeshProUGUI label;
 
         public GameObject Root { get; }
-        public string KeyText => key.text;
+        /// <summary>Which key the picture shows (the theme's Vent Prompt Key Text).</summary>
+        public string KeyText => keyName;
         public string LabelText => label.text;
         public float FrameScale => frame.localScale.x;
         public Color Colour => label.color;
+        public Image KeyPicture => key;
 
-        private VentPromptView(GameObject root, RectTransform frame, Image[] frameLines, Image keyBox, TextMeshProUGUI key, TextMeshProUGUI label)
+        private VentPromptView(GameObject root, RectTransform frame, Image[] frameLines, Image keyBox, Image key, TextMeshProUGUI label)
         {
             Root = root;
             this.frame = frame;
@@ -56,7 +59,9 @@ namespace Overpower.UI
                 Rect(frameGo.transform, "Right", new Vector2(half, 0f), new Vector2(w, size + w)),
             };
 
-            TextMeshProUGUI keyText = Text(root.transform, "Key", theme, size * 0.62f, Vector2.zero, new Vector2(size, size));
+            Image keyText = Rect(root.transform, "Key", Vector2.zero, new Vector2(size, size));
+            keyText.sprite = KeyIconSprites.For(KeyIconKind.R, Color.white, Color.white);
+            keyText.preserveAspect = true;
             TextMeshProUGUI labelText = Text(root.transform, "Words", theme, theme.ventPromptTextSize, new Vector2(0f, -(half + theme.ventPromptTextSize)), new Vector2(600f, theme.ventPromptTextSize * 1.5f));
 
             root.SetActive(false);
@@ -90,8 +95,7 @@ namespace Overpower.UI
             foreach (Image line in frameLines)
                 line.color = colour;
 
-            if (key.text != theme.ventPromptKeyText)
-                key.text = theme.ventPromptKeyText;
+            keyName = theme.ventPromptKeyText;
             if (label.text != words)
                 label.text = words;
             key.color = colour;

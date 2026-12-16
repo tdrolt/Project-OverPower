@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+15% fire rate'
   - '+20% fire rate'
-  - '+20% fire rate in the window; +7.5% outside it'
+  - '+20% fire rate in the window; +15% fire rate outside it'

@@ -7,13 +7,13 @@ namespace Overpower.Combat
     public enum ItemEffect
     {
         None = 0, ArmourBreaker = 1, ThirdStrike = 2, ChillRounds = 3, Wound = 4, Battery = 5, Coolant = 6, CleanVent = 7, Runner = 8,
-        Momentum = 9, Scavenger = 10, Delay = 11, Tenacity = 12, Plating = 13, Overclock = 14, HollowPoints = 15, VampiricRounds = 16, Afterburner = 17,
+        Momentum = 9, Scavenger = 10, Delay = 11, Tenacity = 12, Plating = 13, Overclock = 14, HollowPoints = 15, VampiricRounds = 16, Afterburner = 17, ExtraExhaust = 18,
     }
 
     public enum ItemBand { Light, Heavy }
 
     /// <summary>The shop page an item is sold on, in the page's colour.</summary>
-    public enum ItemCategory { Damage, Durability, Mobility }
+    public enum ItemCategory { Damage, Durability, Utility }
 
     /// <summary>
     /// The items' numbers as pure rules (card C2): what a carried item gives in and out of the OverPower window, what the next level costs,
@@ -69,6 +69,8 @@ namespace Overpower.Combat
 
 
         public static float HeatMultiplier(float coolant) => Mathf.Clamp01(1f - coolant);
+        /// <summary>Extra Exhaust: the heat bar's size, its number when bigger than the game's own bar.</summary>
+        public static float HeatMax(float baseMax, float extraExhaust) => Mathf.Max(baseMax, extraExhaust);
         public static float ChargeRateMultiplier(float battery) => 1f + Mathf.Max(0f, battery);
         public static float StatusLengthMultiplier(float tenacity) => Mathf.Clamp01(1f - tenacity);
         public static float ArmourDamageMultiplier(float armourBreaker) => 1f + Mathf.Max(0f, armourBreaker);

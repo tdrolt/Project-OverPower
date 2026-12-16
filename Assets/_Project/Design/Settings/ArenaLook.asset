@@ -271,6 +271,9 @@ MonoBehaviour:
   domeScanDensity: 2.5
   domeRingWidth: 0.14
   domeRingAlpha: 0.9
+  domeBlinkShare: 0.25
+  domeBlinkPerSecond: 3
+  domeBlinkLow: 0.3
   domeLandRingWidth: 0.3
   domePopSeconds: 0.22
   domePopGrowth: 0.15
@@ -421,8 +424,7 @@ MonoBehaviour:
   airTotemSize: 0.8
   airTotemSpin: 220
   airTotemBob: 0.1
-  shuffleTickSound: {fileID: 8300000, guid: 722156e59dd3ee841bec0e3ac188f622, type: 3}
-  shuffleStopSound: {fileID: 8300000, guid: 1389daf9e4522c44da1443f879225e47, type: 3}
+  pickerOpenSound: {fileID: 8300000, guid: 722156e59dd3ee841bec0e3ac188f622, type: 3}
   totemPlaceSound: {fileID: 8300000, guid: bb69ba6764cc625478f384686ce0d21a, type: 3}
   barrierPulseSound: {fileID: 8300000, guid: 98010841359a3e740a5e7efc059161db, type: 3}
   barrierBreakSound: {fileID: 8300000, guid: b136472097db7a3408d7b09194ee622f, type: 3}

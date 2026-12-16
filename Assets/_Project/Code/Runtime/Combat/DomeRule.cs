@@ -9,6 +9,16 @@ namespace Overpower.Combat
     /// </summary>
     public static class DomeRule
     {
+        /// <summary>The ending Dome's brightness: 1 until its last blinkShare of the lifetime, then a blink between low and 1, blinksPerSecond
+        /// times a second.</summary>
+        public static float BlinkBrightness(float secondsLeft, float lifetime, float blinkShare, float time, float blinksPerSecond, float low)
+        {
+            if (lifetime <= 0f || secondsLeft > lifetime * Mathf.Clamp01(blinkShare))
+                return 1f;
+            float phase = Mathf.Repeat(time * Mathf.Max(0.1f, blinksPerSecond), 1f);
+            return phase < 0.5f ? 1f : Mathf.Clamp01(low);
+        }
+
         // Closer than this, a shove has nothing to do. Not a design number.
         public const float MinUsefulMetres = 0.02f;
 

@@ -24,5 +24,4 @@ MonoBehaviour:
   shiftLine: 'Portals: two pads for shots and players'
   ultimate: {fileID: 11400000, guid: 8b76f731fc3271e4dbe4bd8f462e256c, type: 2}
   ultimateLine: 'Motion Sight: see movers through walls'
-  cooling: -1
   playable: 1

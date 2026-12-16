@@ -33,7 +33,7 @@ namespace Overpower.UI
         private readonly Dictionary<ItemCategory, Button> itemPageTabs = new Dictionary<ItemCategory, Button>();
         private readonly List<GameObject> itemsArmourParts = new List<GameObject>();
 
-        /// <summary>The item page on screen (damage, durability or mobility).</summary>
+        /// <summary>The item page on screen (damage, durability or utility).</summary>
         public ItemCategory CurrentItemPage => shownItemPage;
 
         private sealed class ItemCardUi
@@ -193,7 +193,7 @@ namespace Overpower.UI
 
         private string ItemPageTabText(ItemCategory page) =>
             page == ItemCategory.Durability ? theme.loadoutItemTabDurabilityText
-            : page == ItemCategory.Mobility ? theme.loadoutItemTabMobilityText
+            : page == ItemCategory.Utility ? theme.loadoutItemTabUtilityText
             : theme.loadoutItemTabDamageText;
 
         private CarriedSlotUi BuildCarriedSlot(Transform parent, int index)

@@ -248,14 +248,14 @@ MonoBehaviour:
   loadoutItemCardHeight: 96
   loadoutItemDamageColor: {r: 0.94, g: 0.33, b: 0.35, a: 1}
   loadoutItemDurabilityColor: {r: 0.39, g: 0.8, b: 0.25, a: 1}
-  loadoutItemMobilityColor: {r: 0.31, g: 0.66, b: 1, a: 1}
+  loadoutItemUtilityColor: {r: 0.31, g: 0.66, b: 1, a: 1}
   loadoutItemRimIdleAlpha: 0.25
   loadoutItemTitleBlockedMix: 0.5
   loadoutItemTabActiveMix: 0.55
   loadoutItemTabDamageText: Damage
   loadoutItemTabDurabilityText: Durability
-  loadoutItemTabMobilityText: Mobility
-  overPowerKeySlotScale: 0.7
+  loadoutItemTabUtilityText: Utility
+  overPowerKeySlotScale: 1
   overPowerKeyOnText: ON
   overPowerKeyNoItemsText: No items
   loadoutTabWidth: 300
@@ -274,9 +274,9 @@ MonoBehaviour:
   loadoutArmorNoNextText: 'Next: no upgrade left'
   loadoutToggleButtonWidth: 190
   loadoutToggleButtonHeight: 48
-  loadoutToggleButtonMargin: 24
+  loadoutToggleButtonMargin: 40
   loadoutToggleButtonText: SHOP (B)
-  shopCornerScale: 1.4
+  shopCornerScale: 0.9
   shopCornerPanelColor: {r: 0.16, g: 0.18, b: 0.24, a: 0.95}
   shopCornerOutlineColor: {r: 0.1216, g: 0.5412, b: 0.2353, a: 1}
   shopCornerOutlineWidth: 3
@@ -330,9 +330,9 @@ MonoBehaviour:
   captureRingPulseDip: 0.35
   captureRingSegments: 96
   captureRingTrackColor: {r: 0, g: 0, b: 0, a: 0.4}
-  minimapOnLeft: 1
+  minimapOnLeft: 0
   minimapCornerSize: 340
-  minimapCornerMargin: 24
+  minimapCornerMargin: 15
   minimapLargeSize: 860
   minimapLargeBottomClearance: 300
   minimapFrameWidth: 5
@@ -1205,3 +1205,37 @@ MonoBehaviour:
   resultPanelCardWidth: 720
   resultPanelTitleSize: 72
   resultPanelButtonWidth: 440
+  minimapAtBottom: 1
+  hudMargin: 20
+  hudMaxScreenShare: 0.35
+  hudShieldBarHeight: 16
+  hudHealthBarHeight: 22
+  hudHeatBarHeight: 10
+  hudBarGap: 4
+  hudSlotSize: 84
+  hudWeaponSlotSize: 96
+  hudSlotGap: 8
+  hudKeyIconHeight: 28
+  hudSlotReasonSize: 15
+  hudSlotNameSize: 15
+  hudPipSize: 9
+  hudPipRowHeight: 14
+  hudBlockBarNumberSize: 16
+  hudUltimateDiameter: 124
+  hudUltimateRingWidth: 9
+  hudMateCardWidth: 250
+  hudMateCardHeight: 46
+  hudMateCardGap: 6
+  hudMateMaxCards: 2
+  hudMateNameSize: 17
+  hudColumnGap: 8
+  hudKeyIconColor: {r: 0.92, g: 0.93, b: 0.96, a: 1}
+  hudKeyIconFillColor: {r: 1, g: 0.85, b: 0.25, a: 1}
+  chatMatchSize: {x: 440, y: 230}
+  chatMatchGap: 10
+  chatMatchInputHeight: 46
+  chatMatchTextSize: 20
+  chatMatchInputTextSize: 19
+  chatLogHoldSeconds: 20
+  chatLogFadeSeconds: 0.6
+  hudPickerTimerHeight: 5

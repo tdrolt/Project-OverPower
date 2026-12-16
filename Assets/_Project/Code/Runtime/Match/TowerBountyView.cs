@@ -241,8 +241,11 @@ namespace Overpower.Match
                 return false;
             }
             bool left = theme.minimapOnLeft;
-            rect = BountyLabelPlacement.CornerRectInCanvas(canvasRect.rect,
-                HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left), left);
+            bool bottom = theme.minimapAtBottom;
+            Rect box = HudScreenLayout.CornerMinimapRect(theme.minimapCornerMargin, theme.minimapFrameWidth, theme.minimapCornerSize, left, bottom, bottom ? theme.MinimapBottomInset() : 0f);
+            // At the bottom the map is the top of a column (teammate cards and the shop corner under it): keep clear of all of it.
+            if (bottom) box = new Rect(box.x, 0f, box.width, box.yMax);
+            rect = BountyLabelPlacement.CornerRectInCanvas(canvasRect.rect, box, left, bottom);
             return true;
         }
 

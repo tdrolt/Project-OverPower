@@ -67,8 +67,10 @@ namespace Overpower.EditorTools.Telemetry
             else
                 BuildConquest(ctx, report, timeline, mode);
 
+            KitNames names = ctx.Kits ? kitNames ?? ProjectKitNames.Load() : null;
             if (ctx.Kits)
-                AttachKits(ctx, report, timeline, kitNames ?? ProjectKitNames.Load());
+                AttachKits(ctx, report, timeline, names);
+            AttachFights(report, log, timeline, names);
 
             report.Settings = report.Dominion ? DominionSettings(log, mode, report.TeamSize) : ConquestSettings(log, report.TeamSize);
             return report;
@@ -220,13 +222,25 @@ namespace Overpower.EditorTools.Telemetry
             }
         }
 
+        /// <summary>Time to kill, lives and overheats per tab, and the stalemate check over the live play: each Dominion round on its own (breaks and
+        /// sudden death are no stalemate), the whole match elsewhere.</summary>
+        private static void AttachFights(ModeReport report, TelemetryLog log, PhaseTimeline timeline, KitNames names)
+        {
+            var spans = new List<(string Label, double Start, double End)>();
+            if (report.Dominion)
+                foreach (ReportTab tab in report.Tabs)
+                    if (tab.Key.StartsWith("round-", StringComparison.Ordinal)) spans.Add((tab.Label, tab.Start, tab.End));
+            if (spans.Count == 0) spans.Add(("Match", timeline.WholeMatch.Start, timeline.WholeMatch.End));
+            report.FightReport = FightReportBuilder.Build(log, report.Roster, timeline.WholeMatch, report.Tabs, spans, names);
+        }
+
         // ==================================================================== Conquest
 
         private static List<string> ConquestSections(bool wholeMatch, bool gold, bool kits)
         {
             var sections = new List<string> { "header" };
             if (gold) sections.Add("economy");
-            sections.AddRange(new[] { "territory", "combat" });
+            sections.AddRange(new[] { "territory", "combat", "pace" });
             if (kits) sections.Add("kits");
             if (kits && wholeMatch) sections.Add("items");
             sections.AddRange(new[] { "map", "players", "markers" });
@@ -339,7 +353,7 @@ namespace Overpower.EditorTools.Telemetry
             report.DominionReport = data;
 
             var whole = new ReportTab { Key = "whole-match", Label = "Whole match", Start = timeline.WholeMatch.Start, End = timeline.WholeMatch.End };
-            whole.Sections.AddRange(new[] { "result", "points", "zones", "fights" });
+            whole.Sections.AddRange(new[] { "result", "points", "zones", "fights", "pace" });
             if (ctx.Kits) whole.Sections.AddRange(new[] { "kits", "items" });
             whole.Sections.AddRange(new[] { "map", "builds", "players" });
             if (rounds.SuddenDeath != null) whole.Sections.Add("sudden-death");
@@ -356,7 +370,7 @@ namespace Overpower.EditorTools.Telemetry
                     Label = "Round " + round.Number.ToString(CultureInfo.InvariantCulture),
                     Start = round.StartT.Value, End = Math.Max(round.StartT.Value, end), TimesFromStart = true,
                 };
-                tab.Sections.AddRange(new[] { "points", "zones", "fights" });
+                tab.Sections.AddRange(new[] { "points", "zones", "fights", "pace" });
                 if (ctx.Kits) tab.Sections.Add("kits");
                 tab.Sections.AddRange(new[] { "map", "builds", "players" });
                 report.Tabs.Add(tab);
@@ -365,7 +379,7 @@ namespace Overpower.EditorTools.Telemetry
             {
                 double end = rounds.SuddenDeath.EndT ?? matchEnd;
                 var tab = new ReportTab { Key = "sudden-death", Label = "Sudden death", Start = rounds.SuddenDeath.StartT, End = Math.Max(rounds.SuddenDeath.StartT, end), TimesFromStart = true };
-                tab.Sections.AddRange(new[] { "sudden-death", "fights" });
+                tab.Sections.AddRange(new[] { "sudden-death", "fights", "pace" });
                 if (ctx.Kits) tab.Sections.Add("kits");
                 tab.Sections.AddRange(new[] { "map", "players" });
                 report.Tabs.Add(tab);

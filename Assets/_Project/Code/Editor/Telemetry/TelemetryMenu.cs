@@ -115,6 +115,7 @@ namespace Overpower.EditorTools.Telemetry
             "captures.csv", "purchases.csv", "shop_blocked.csv", "hits.csv", "weapons.csv",
             "abilities.csv", "players.csv", "deaths.csv", "log_coverage.csv",
             "bugs.csv", "console.csv", "roster.csv", "rounds.csv", "points.csv", "shields.csv", "builds.csv", "scan.csv",
+            "time_to_kill.csv", "lives.csv", "overheats.csv", "stalemates.csv", "summary.json",
         };
 
         // The scope folders a report writes: the whole match, the two phases, and Dominion's rounds and sudden death.

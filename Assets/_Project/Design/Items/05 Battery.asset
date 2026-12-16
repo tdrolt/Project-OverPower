@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 'ultimate fills 40% faster'
   - 'ultimate fills 60% faster'
-  - 'ultimate fills 60% faster in the window; 20% faster outside it'
+  - 'ultimate fills 60% faster in the window; ultimate fills 40% faster outside it'

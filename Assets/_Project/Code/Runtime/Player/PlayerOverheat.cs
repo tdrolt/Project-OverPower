@@ -133,11 +133,10 @@ public class PlayerOverheat : MonoBehaviour
     /// <summary>On death: zero the bar and lift any silence with it.</summary>
     public void Clear() => overheat.Clear();
 
-    /// <summary>Cooling: heat lost per second after the short wait. Below zero = Gameplay Config's (Overheat Decay Per Second).</summary>
-    public void SetCooling(float perSecond) =>
-        overheat.SetCooling(perSecond >= 0f ? perSecond : gameplayConfig != null ? gameplayConfig.OverheatDecayPerSecond : 25f);
+    /// <summary>The heat that locks out now: Gameplay Config's Overheat Max, or Extra Exhaust's bigger bar.</summary>
+    public float MaxHeat => overheat.Max;
 
-    public float Cooling => overheat.Cooling;
+    public void SetMaxHeat(float max) => overheat.SetMax(max);
 
     /// <summary>Vent's button (R). Public so Play Mode verification can call it directly: the Input
     /// System does not update while the Editor is unfocused.</summary>

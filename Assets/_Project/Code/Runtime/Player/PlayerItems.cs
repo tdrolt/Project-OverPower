@@ -334,6 +334,8 @@ public class PlayerItems : MonoBehaviourPun
         return ItemRules.Value(item.LevelValues, Carry.LevelOf(item.Id), WindowShown, catalogue.PermanentShare, item.PermanentValue);
     }
 
+    private float BaseMaxHeat => gameplayConfig != null ? gameplayConfig.OverheatMax : 100f;
+
     /// <summary>Owner: hands every item's number to the system that already computes with it, each frame (cheap setters).</summary>
     private void PushEffects()
     {
@@ -350,7 +352,10 @@ public class PlayerItems : MonoBehaviourPun
             weaponFiring.SetItemMultipliers(ItemRules.DamageMultiplier(Value(ItemEffect.HollowPoints)),
                 ItemRules.FireRateMultiplier(Value(ItemEffect.Overclock), afterburnerLeft > 0f ? afterburnerBonus : 0f));
         if (overheat != null)
+        {
             overheat.HeatGainMultiplier = ItemRules.HeatMultiplier(Value(ItemEffect.Coolant));
+            overheat.SetMaxHeat(ItemRules.HeatMax(BaseMaxHeat, Value(ItemEffect.ExtraExhaust)));
+        }
         if (ultimateCharge != null)
             ultimateCharge.RateMultiplier = ItemRules.ChargeRateMultiplier(Value(ItemEffect.Battery));
         if (statusEffects != null)

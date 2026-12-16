@@ -49,6 +49,21 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
     readonly List<string> lines = new List<string>();
     readonly List<string> plainLines = new List<string>();
 
+    // In a match the chat is only its typing bar while nobody has written for a while (UiTheme chatLogHoldSeconds): the "peek" is that bar plus
+    // the last lines, which fade in with a new message and out again after the hold. It shows only while the chat is closed for typing; open, the
+    // whole panel (lines included) is up.
+    RectTransform peekRoot;
+    CanvasGroup peekLogGroup;
+    TextMeshProUGUI peekLog;
+    float lastMessageAt = -1f;
+    float logAlpha;
+
+    /// <summary>How opaque the closed chat's lines are now, 0 to 1 (for checks).</summary>
+    public float PeekLogAlpha => logAlpha;
+
+    /// <summary>Whether the typing bar of the closed chat is on screen (for checks).</summary>
+    public bool PeekShowing => peekRoot != null && peekRoot.gameObject.activeSelf;
+
     const float ReconnectSeconds = 3f;
     TextMeshProUGUI notSentHint;    // built on the first refused line
     float notSentHintUntil;
@@ -144,6 +159,9 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
         lines.Clear();
         plainLines.Clear();
         if (chatDisplay != null) chatDisplay.text = "";
+        if (peekLog != null) peekLog.text = "";
+        lastMessageAt = -1f;
+        logAlpha = 0f;
     }
 
     /// <summary>Opens or closes the chat panel (Enter and Escape call this; so can a test driver).</summary>
@@ -329,6 +347,8 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
         chatDisplay.richText = true;
         chatDisplay.lineSpacing = theme.chatLineSpacing;
         chatDisplay.raycastTarget = false;
+        BuildPeek();
+        ApplySizes(lastLayout == 1);
     }
 
     /// <summary>Puts the panel in the arena corner, or - while the lobby room screen is up - right of that screen's bottom buttons and under its
@@ -339,8 +359,112 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
         lastLayout = lobbyRoom ? 1 : 0;
         if (chatCanvas != null) chatCanvas.sortingOrder = ChatPanelRule.SortingOrder(lobbyRoom); // over the lobby screens only while the lobby room shows
         var panel = (RectTransform)chatPanel.transform;
-        panel.anchoredPosition = lobbyRoom ? theme.chatLobbyMargin : theme.chatPanelMargin;
-        panel.sizeDelta = lobbyRoom ? theme.chatLobbySize : theme.chatPanelSize;
+        Rect match = HudLayout.ChatOpen(theme.HudNumbers());
+        panel.anchoredPosition = lobbyRoom ? theme.chatLobbyMargin : match.position;
+        panel.sizeDelta = lobbyRoom ? theme.chatLobbySize : match.size;
+        ApplySizes(lobbyRoom);
+        if (peekRoot != null)
+        {
+            peekRoot.anchoredPosition = match.position;
+            peekRoot.sizeDelta = match.size;
+        }
+    }
+
+    /// <summary>The lines and the typing bar at the lobby's size, or at the smaller size a match gets (UiTheme chatMatch*).</summary>
+    private void ApplySizes(bool lobbyRoom)
+    {
+        if (chatField == null || chatDisplay == null) return;
+        float inputHeight = lobbyRoom ? theme.chatInputHeight : theme.chatMatchInputHeight;
+        float padding = lobbyRoom ? theme.chatPanelPadding : theme.chatPanelPadding * 0.5f;
+        var room = (RectTransform)chatField.transform.parent;
+        room.offsetMin = new Vector2(padding, padding);
+        room.offsetMax = new Vector2(-padding, -padding);
+        ((RectTransform)chatField.transform).sizeDelta = new Vector2(0f, inputHeight);
+        var scroll = (RectTransform)chatDisplay.transform.parent;
+        scroll.offsetMin = new Vector2(0f, inputHeight + theme.chatPanelGap);
+        chatDisplay.fontSize = lobbyRoom ? theme.chatTextSize : theme.chatMatchTextSize;
+        float inputText = lobbyRoom ? theme.chatInputTextSize : theme.chatMatchInputTextSize;
+        chatField.pointSize = inputText;
+        if (chatField.textComponent != null) chatField.textComponent.fontSize = inputText;
+        if (chatField.placeholder is TMP_Text hint) hint.fontSize = inputText;
+    }
+
+    /// <summary>The closed chat in a match: the typing bar along the bottom of the chat's place, the lines above it. Built once, after ApplyLook.</summary>
+    private void BuildPeek()
+    {
+        if (peekRoot != null || chatCanvas == null || theme == null) return;
+        var root = new GameObject("Chat Peek", typeof(RectTransform));
+        root.transform.SetParent(chatCanvas.transform, false);
+        peekRoot = (RectTransform)root.transform;
+        peekRoot.anchorMin = peekRoot.anchorMax = peekRoot.pivot = Vector2.zero;
+        Rect match = HudLayout.ChatOpen(theme.HudNumbers());
+        peekRoot.anchoredPosition = match.position;
+        peekRoot.sizeDelta = match.size;
+
+        var bar = new GameObject("Typing Bar", typeof(RectTransform), typeof(Image));
+        bar.transform.SetParent(root.transform, false);
+        var barRt = (RectTransform)bar.transform;
+        barRt.anchorMin = new Vector2(0f, 0f);
+        barRt.anchorMax = new Vector2(1f, 0f);
+        barRt.pivot = new Vector2(0.5f, 0f);
+        barRt.anchoredPosition = Vector2.zero;
+        barRt.sizeDelta = new Vector2(0f, theme.chatMatchInputHeight);
+        Image barImage = bar.GetComponent<Image>();
+        LobbyUiKit.Round(barImage, theme.chatPanelRadius * theme.chatInputCornerFactor);
+        barImage.color = new Color(theme.lobbyPanelColor.r, theme.lobbyPanelColor.g, theme.lobbyPanelColor.b, theme.chatPanelAlpha + 0.25f);
+        barImage.raycastTarget = false;
+
+        var hintGo = new GameObject("Hint", typeof(RectTransform));
+        hintGo.transform.SetParent(bar.transform, false);
+        TextMeshProUGUI hint = hintGo.AddComponent<TextMeshProUGUI>();
+        StyleInputText(hint, theme.lobbyBodyFont, theme.lobbyDimColor, theme.chatMatchInputTextSize);
+        hint.text = theme.chatInputPlaceholder;
+        hint.raycastTarget = false;
+        var hintRt = (RectTransform)hintGo.transform;
+        LobbyUiKit.Stretch(hintRt);
+        hintRt.offsetMin = new Vector2(theme.chatInputTextInset, 0f);
+        hintRt.offsetMax = new Vector2(-theme.chatInputTextInset, 0f);
+
+        var logGo = new GameObject("Lines", typeof(RectTransform), typeof(CanvasGroup));
+        logGo.transform.SetParent(root.transform, false);
+        var logRt = (RectTransform)logGo.transform;
+        LobbyUiKit.Stretch(logRt);
+        logRt.offsetMin = new Vector2(0f, theme.chatMatchInputHeight + theme.chatPanelGap);
+        peekLogGroup = logGo.GetComponent<CanvasGroup>();
+        peekLogGroup.alpha = 0f;
+        peekLogGroup.blocksRaycasts = false;
+        peekLogGroup.interactable = false;
+        logGo.AddComponent<RectMask2D>();
+
+        var textGo = new GameObject("Text", typeof(RectTransform));
+        textGo.transform.SetParent(logGo.transform, false);
+        peekLog = textGo.AddComponent<TextMeshProUGUI>();
+        LobbyUiKit.Stretch((RectTransform)textGo.transform);
+        if (theme.lobbyBodyFont != null) peekLog.font = theme.lobbyBodyFont;
+        peekLog.fontSize = theme.chatMatchTextSize;
+        peekLog.color = theme.lobbyOffWhiteColor;
+        peekLog.alignment = TextAlignmentOptions.BottomLeft;
+        peekLog.enableWordWrapping = true;
+        peekLog.overflowMode = TextOverflowModes.Overflow;
+        peekLog.richText = true;
+        peekLog.lineSpacing = theme.chatLineSpacing;
+        peekLog.raycastTarget = false;
+        peekLog.text = chatDisplay != null ? chatDisplay.text : "";
+        root.SetActive(false);
+    }
+
+    /// <summary>Every frame: the closed chat's bar shows in a match while the chat has a channel, its lines follow the fade rule.</summary>
+    private void UpdatePeek(bool inLobbyRoom)
+    {
+        if (peekRoot == null) return;
+        bool show = !inLobbyRoom && !chatPanel.activeSelf && subscribedChannel != null;
+        if (peekRoot.gameObject.activeSelf != show) peekRoot.gameObject.SetActive(show);
+        if (!show) return;
+        float target = ChatFadeRule.Target(Time.unscaledTime, lastMessageAt, theme.chatLogHoldSeconds);
+        logAlpha = ChatFadeRule.Step(logAlpha, target, Time.unscaledDeltaTime, theme.chatLogFadeSeconds);
+        peekLogGroup.alpha = logAlpha;
+        bool drawn = ChatFadeRule.LogDrawn(false, logAlpha);
+        if (peekLogGroup.gameObject.activeSelf != drawn) peekLogGroup.gameObject.SetActive(drawn);
     }
 
     private static void StyleInputText(TMP_Text label, TMP_FontAsset font, Color colour, float size)
@@ -398,6 +522,8 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
         ChatLine.Trim(lines, keep);
         ChatLine.Trim(plainLines, keep);
         chatDisplay.text = string.Join("\n", lines);
+        if (peekLog != null) peekLog.text = chatDisplay.text;
+        lastMessageAt = Time.unscaledTime;
     }
 
     public void OnPrivateMessage(string sender, object message, string channelName)
@@ -511,6 +637,7 @@ public class PhotonChat : MonoBehaviour, IChatClientListener
 
         bool inLobbyRoom = nameScreen != null && nameScreen.Room != null && nameScreen.Room.IsShowing;
         if (lookApplied && lastLayout != (inLobbyRoom ? 1 : 0)) PlacePanel(inLobbyRoom);
+        if (lookApplied) UpdatePeek(inLobbyRoom);
 
         // The chat closes itself when the room is left (not when only the chat subscription drops: a short chat-server reconnect keeps it open, with what was typed) or How to play / the mode info page opens over it.
         if (ChatPanelRule.MustClose(chatPanel.activeSelf, PhotonNetwork.InRoom, LobbyOverlayPanel.AnyPageOpen))

@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Overpower.Tests
 {
-    /// <summary>The items shop in three pages (damage, durability, mobility): which cards and whether the armour show on a page, the page the
+    /// <summary>The items shop in three pages (damage, durability, utility): which cards and whether the armour show on a page, the page the
     /// shop reopens on, and each page's colour on its tab, card rims and names. Structure of the real catalogue only, never its numbers.</summary>
     public class ItemPageTests
     {
@@ -40,7 +40,7 @@ namespace Overpower.Tests
             made.Add(theme);
             theme.loadoutItemDamageColor = new Color(0.9f, 0.3f, 0.3f, 1f);
             theme.loadoutItemDurabilityColor = new Color(0.4f, 0.8f, 0.25f, 1f);
-            theme.loadoutItemMobilityColor = new Color(0.3f, 0.65f, 1f, 1f);
+            theme.loadoutItemUtilityColor = new Color(0.3f, 0.65f, 1f, 1f);
             theme.loadoutItemRimIdleAlpha = 0.4f;
             theme.loadoutItemTabActiveMix = 0.5f;
             theme.loadoutTabInactiveColor = new Color(0.1f, 0.1f, 0.1f, 1f);
@@ -54,7 +54,7 @@ namespace Overpower.Tests
         [Test]
         public void ThePagesAreDamageDurabilityMobilityInThatOrder()
         {
-            CollectionAssert.AreEqual(new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Mobility }, ItemPages.Order);
+            CollectionAssert.AreEqual(new[] { ItemCategory.Damage, ItemCategory.Durability, ItemCategory.Utility }, ItemPages.Order);
         }
 
         [Test]
@@ -62,16 +62,16 @@ namespace Overpower.Tests
         {
             ItemDefinition breaker = Item(ItemEffect.ArmourBreaker, ItemCategory.Damage);
             ItemDefinition plating = Item(ItemEffect.Plating, ItemCategory.Durability);
-            ItemDefinition trackstar = Item(ItemEffect.Runner, ItemCategory.Mobility);
+            ItemDefinition trackstar = Item(ItemEffect.Runner, ItemCategory.Utility);
             Assert.IsTrue(ItemPages.OnPage(breaker, ItemCategory.Damage));
             Assert.IsFalse(ItemPages.OnPage(breaker, ItemCategory.Durability));
             Assert.IsTrue(ItemPages.OnPage(plating, ItemCategory.Durability));
-            Assert.IsTrue(ItemPages.OnPage(trackstar, ItemCategory.Mobility));
+            Assert.IsTrue(ItemPages.OnPage(trackstar, ItemCategory.Utility));
             Assert.IsFalse(ItemPages.OnPage(trackstar, ItemCategory.Damage));
             Assert.IsFalse(ItemPages.OnPage(null, ItemCategory.Damage));
-            var all = new List<ItemDefinition> { breaker, plating, trackstar, Item(ItemEffect.Momentum, ItemCategory.Mobility) };
+            var all = new List<ItemDefinition> { breaker, plating, trackstar, Item(ItemEffect.Momentum, ItemCategory.Utility) };
             Assert.AreEqual(1, ItemPages.CountOn(all, ItemCategory.Damage));
-            Assert.AreEqual(2, ItemPages.CountOn(all, ItemCategory.Mobility));
+            Assert.AreEqual(2, ItemPages.CountOn(all, ItemCategory.Utility));
         }
 
         [Test]
@@ -79,7 +79,7 @@ namespace Overpower.Tests
         {
             Assert.IsTrue(ItemPages.ShowsArmour(ItemCategory.Durability));
             Assert.IsFalse(ItemPages.ShowsArmour(ItemCategory.Damage));
-            Assert.IsFalse(ItemPages.ShowsArmour(ItemCategory.Mobility));
+            Assert.IsFalse(ItemPages.ShowsArmour(ItemCategory.Utility));
         }
 
         [Test]
@@ -87,8 +87,8 @@ namespace Overpower.Tests
         {
             var memory = new ItemPageMemory();
             Assert.AreEqual(ItemCategory.Damage, memory.Last);
-            memory.Remember(ItemCategory.Mobility);
-            Assert.AreEqual(ItemCategory.Mobility, memory.Last);
+            memory.Remember(ItemCategory.Utility);
+            Assert.AreEqual(ItemCategory.Utility, memory.Last);
             memory.Remember((ItemCategory)42);
             Assert.AreEqual(ItemCategory.Damage, memory.Last, "an impossible page falls back to the first");
         }
@@ -99,17 +99,17 @@ namespace Overpower.Tests
             UiTheme theme = Theme();
             Assert.AreEqual(theme.loadoutItemDamageColor, ShopItemLook.CategoryColour(ItemCategory.Damage, theme));
             Assert.AreEqual(theme.loadoutItemDurabilityColor, ShopItemLook.CategoryColour(ItemCategory.Durability, theme));
-            Assert.AreEqual(theme.loadoutItemMobilityColor, ShopItemLook.CategoryColour(ItemCategory.Mobility, theme));
+            Assert.AreEqual(theme.loadoutItemUtilityColor, ShopItemLook.CategoryColour(ItemCategory.Utility, theme));
         }
 
         [Test]
         public void ACardsRimIsItsColourFullWhenCarriedAndFaintOtherwise()
         {
             UiTheme theme = Theme();
-            Assert.AreEqual(theme.loadoutItemMobilityColor, ShopItemLook.CardRim(ItemCategory.Mobility, true, theme));
-            Color idle = ShopItemLook.CardRim(ItemCategory.Mobility, false, theme);
+            Assert.AreEqual(theme.loadoutItemUtilityColor, ShopItemLook.CardRim(ItemCategory.Utility, true, theme));
+            Color idle = ShopItemLook.CardRim(ItemCategory.Utility, false, theme);
             Assert.AreEqual(0.4f, idle.a, 1e-5f);
-            Assert.AreEqual(theme.loadoutItemMobilityColor.b, idle.b, 1e-5f);
+            Assert.AreEqual(theme.loadoutItemUtilityColor.b, idle.b, 1e-5f);
         }
 
         [Test]

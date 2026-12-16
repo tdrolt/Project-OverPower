@@ -92,34 +92,6 @@ namespace Overpower.UI
 
         // ---- built UI: slots -----------------------------------------------------------------------
 
-        /// <summary>The tint target for one slot's border: four thin Image strips, one per edge, instead of one Image
-        /// filling the slot rect (a translucent child never hides what is under it, so a full-rect Image always reads as
-        /// a solid box). One `color` property keeps every call site a one-liner.</summary>
-        private sealed class SlotFrame
-        {
-            private readonly Image top, bottom, left, right;
-
-            public SlotFrame(Image top, Image bottom, Image left, Image right)
-            {
-                this.top = top;
-                this.bottom = bottom;
-                this.left = left;
-                this.right = right;
-            }
-
-            public Color color
-            {
-                get => top.color;
-                set
-                {
-                    top.color = value;
-                    bottom.color = value;
-                    left.color = value;
-                    right.color = value;
-                }
-            }
-        }
-
         /// <summary>The yellow "shield immunity" look for ONE HUD bar (a wash could never read yellow over the blue shield
         /// fill, see UiTheme.immuneBarColor). `edges` reuses SlotFrame (BuildFrameStrip) and `wash` is the optional faint
         /// reinforcement UNDER them (Immune Bar Wash Alpha; 0 = frame only). Both live under one root so
@@ -150,43 +122,22 @@ namespace Overpower.UI
             public void SetShown(bool shown) => root.SetActive(shown);
         }
 
-        /// <summary>One slot's widgets. A class so BuildSlot/SetPips mutate it in place through the arrays below.</summary>
-        private sealed class SlotUi
-        {
-            public SlotFrame background; // The border strips - doubles as the ready/blocked/active-glow tint.
-            public Image icon;
-            public TextMeshProUGUI fallbackNameText;
-            public Image cooldownCover;   // Null for the weapon slot - it has no cooldown sweep.
-            public Transform pipRow;      // Null for the weapon slot.
-            // The coloured FACE of each pip, what SetPips tints; a pip is two Images (a dark rim and the face on it).
-            public readonly List<Image> pips = new List<Image>();
-            // The pip roots, same order, what SetPips destroys when the charge count changes: one list that owns the
-            // lifetime, rather than a parent hop that would orphan the rim.
-            public readonly List<GameObject> pipRoots = new List<GameObject>();
-            public TextMeshProUGUI blockReasonText; // Null for the weapon slot.
+        private float blockWidth; // the bars' width: the slot row's, HudLayout.SlotRowWidth
+        private HudTeammateCards teammateCards;
+        private PlayerTeam ownTeam;
+        private bool pickerShown;
+        private Image pickerTimer;
+        private HudSlotWidget dialUi;
 
-            // Ultimate slot only. A separate overlay from cooldownCover: the module's own charge pool is a trivial
-            // 1-charge/0-cooldown pool that recovers the instant it is spent, so its RechargeProgress never reflects the
-            // real gate; UltimateCharge.Normalised is read directly instead.
-            public Image ultimateChargeFill;
-            public TextMeshProUGUI readyLabel;
-
-            // Ability slots only: the chain shown over the icon while Grounded blocks the slot.
-            public Image groundedChain;
-
-            // Ability slots only: the clamp shown over the icon while a trap holds you (Held blocks the slot).
-            public Image heldClamp;
-        }
-
-        private SlotUi weaponSlotUi;
-        private readonly SlotUi[] abilitySlotUi = new SlotUi[3];
+        private HudSlotWidget weaponSlotUi;
+        private readonly HudSlotWidget[] abilitySlotUi = new HudSlotWidget[3];
 
         // Index order for abilitySlotUi and every "lastXxx" array below; Primary (the weapon) is separate, no runner slot.
-        private static readonly (AbilitySlot slot, string keyLabel)[] AbilitySlotOrder =
+        private static readonly (AbilitySlot slot, KeyIconKind key)[] AbilitySlotOrder =
         {
-            (AbilitySlot.Attachment, "RMB"),
-            (AbilitySlot.Ultimate, "SPACE"),
-            (AbilitySlot.Mobility, "SHIFT"),
+            (AbilitySlot.Attachment, KeyIconKind.MouseRight),
+            (AbilitySlot.Ultimate, KeyIconKind.Space),
+            (AbilitySlot.Mobility, KeyIconKind.Shift),
         };
 
         // ---- change-detection caches: why LateUpdate never allocates ----
@@ -334,8 +285,10 @@ namespace Overpower.UI
             UpdateHealthAndArmor();
             UpdateOverheat();
             UpdateWeaponSlot();
+            UpdatePicker();
             UpdateAbilitySlots();
             UpdateOverPowerKey();
+            UpdateTeammates();
         }
 
         // ============================================================================================
@@ -646,7 +599,7 @@ namespace Overpower.UI
             AbilitySlot slot = AbilitySlotOrder[index].slot;
             IAbilityStatus status = abilityRunner != null ? abilityRunner.StatusFor(slot) : null;
             AbilityDefinition def = status != null ? status.Definition : null;
-            SlotUi ui = abilitySlotUi[index];
+            HudSlotWidget ui = abilitySlotUi[index];
 
             // Most abilities have no icon yet: ApplyIconOrFallback is the one place that is decided (shared with the weapon slot).
             ApplyIconOrFallback(ui, def != null ? def.Icon : null, def != null ? def.DisplayName : "");
@@ -678,10 +631,10 @@ namespace Overpower.UI
             for (int i = 0; i < AbilitySlotOrder.Length; i++)
             {
                 AbilitySlot slot = AbilitySlotOrder[i].slot;
-                SlotUi ui = abilitySlotUi[i];
+                HudSlotWidget ui = abilitySlotUi[i];
                 IAbilityStatus status = abilityRunner.StatusFor(slot);
                 CastBlock block = abilityRunner.BlockFor(slot);
-                if (status is ISlotIcon live)
+                if (status is ISlotIcon live && !pickerShown)
                     ShowLiveIcon(ui, live, status.Definition);
 
                 int charges = status != null ? status.ChargesAvailable : 0;
@@ -739,7 +692,7 @@ namespace Overpower.UI
         /// <summary>A translucent fill over the Ultimate slot's icon tracking UltimateCharge.Normalised, and a READY label
         /// once IsFull, the same moment Space actually casts. Independent of the slot's cooldown cover, which for an
         /// ultimate reflects only the trivial always-instant pool, never the real gate.</summary>
-        private void UpdateUltimateMeter(SlotUi ui, CastBlock block, bool equipped)
+        private void UpdateUltimateMeter(HudSlotWidget ui, CastBlock block, bool equipped)
         {
             if (ui.ultimateChargeFill == null)
                 return; // Built only for the Ultimate slot (BuildSlot's isUltimate).
@@ -795,7 +748,7 @@ namespace Overpower.UI
         }
 
         /// <summary>An ability whose icon changes while it runs (Tobias's shuffle): its icon of the moment, else its own.</summary>
-        private static void ShowLiveIcon(SlotUi ui, ISlotIcon live, AbilityDefinition def)
+        private static void ShowLiveIcon(HudSlotWidget ui, ISlotIcon live, AbilityDefinition def)
         {
             Sprite wanted = live.SlotIcon != null ? live.SlotIcon : def != null ? def.Icon : null;
             if (wanted == null || ui.icon.sprite == wanted)
@@ -805,24 +758,9 @@ namespace Overpower.UI
             ui.fallbackNameText.enabled = false;
         }
 
-        private static void ApplyIconOrFallback(SlotUi ui, Sprite icon, string displayName)
-        {
-            if (icon != null)
-            {
-                ui.icon.sprite = icon;
-                ui.icon.enabled = true;
-                ui.fallbackNameText.enabled = false;
-                ui.fallbackNameText.text = "";
-            }
-            else
-            {
-                ui.icon.enabled = false;
-                ui.fallbackNameText.enabled = true;
-                ui.fallbackNameText.text = string.IsNullOrEmpty(displayName) ? "" : displayName;
-            }
-        }
+        private static void ApplyIconOrFallback(HudSlotWidget ui, Sprite icon, string displayName) => ui.SetIconOrName(icon, displayName);
 
-        private void SetPips(SlotUi ui, int charges, int maxCharges, bool locked)
+        private void SetPips(HudSlotWidget ui, int charges, int maxCharges, bool locked)
         {
             if (ui.pipRow == null)
                 return; // The weapon slot has no pip row.
@@ -841,7 +779,7 @@ namespace Overpower.UI
                     GameObject pip = new GameObject("Pip", typeof(RectTransform));
                     pip.transform.SetParent(ui.pipRow, false);
                     LayoutElement le = pip.AddComponent<LayoutElement>();
-                    float outer = theme.pipSize + 2f * theme.pipOutlineWidth;
+                    float outer = theme.hudPipSize + 2f * theme.pipOutlineWidth;
                     le.preferredWidth = outer;
                     le.preferredHeight = outer;
                     // pipRow's child control is ON (see panelLayout in BuildUi): this LayoutElement alone is the pip's size.
@@ -887,106 +825,103 @@ namespace Overpower.UI
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = theme.referenceResolution;
-            // The match value lives on UiTheme, shared with the loadout screen. A mix of width and height (default 0.5)
-            // keeps the HUD readable on ultrawide and 16:10, where matching by height alone only suited narrow windows.
             scaler.matchWidthOrHeight = theme.matchWidthOrHeight;
             // No GraphicRaycaster and no EventSystem: nothing on this HUD is clickable, and a second EventSystem would warn.
 
+            HudMetrics m = theme.HudNumbers();
+            blockWidth = HudLayout.SlotRowWidth(m);
+            Vector2 blockSize = HudLayout.BlockSize(m);
+            float panelHeight = Mathf.Max(blockSize.y, m.ultimateDiameter);
+
+            // The bottom bar zone: from the screen's left margin to the ultimate circle's right edge (the screen's middle + its radius). The bars and
+            // slots hang from its bottom-left, the circle from its bottom-right; the death card and the bounty labels keep clear of the whole zone.
             GameObject panel = new GameObject("Hud Panel", typeof(RectTransform));
             panel.transform.SetParent(canvasGo.transform, false);
             RectTransform panelRt = panel.GetComponent<RectTransform>();
             panelRect = panelRt;
-            // Bottom-centre: the F1 test panel owns the top-left, so the two never overlap. Hud Bottom Offset is the
-            // theme-tunable gap above the screen edge.
-            panelRt.anchorMin = panelRt.anchorMax = new Vector2(0.5f, 0f);
-            panelRt.pivot = new Vector2(0.5f, 0f);
-            panelRt.anchoredPosition = new Vector2(0f, theme.hudBottomOffset);
-            // Hud Scale shrinks the whole HUD ONCE here as a scale, so a designer still tunes Bar Width, Slot Width and the
-            // text sizes in their own units. The pivot is bottom-centre, so the bottom edge stays Hud Bottom Offset above
-            // the screen edge.
-            panel.transform.localScale = Vector3.one * theme.hudScale;
+            panelRt.anchorMin = new Vector2(0f, 0f);
+            panelRt.anchorMax = new Vector2(0.5f, 0f);
+            panelRt.pivot = new Vector2(0f, 0f);
+            panelRt.offsetMin = new Vector2(m.margin, m.margin);
+            panelRt.offsetMax = new Vector2(m.ultimateDiameter / 2f, m.margin + panelHeight);
 
-            // NO background image: a slab behind the bars and slots hid the arena. The text treatment (heavier face,
-            // outline, soft shadow from UiTheme's Text section) plus each bar's track and each slot's border replace it.
+            // NO background image: a slab behind the bars and slots hid the arena. The text treatment plus each bar's track and each slot's border replace it.
+            GameObject block = new GameObject("Bars And Slots", typeof(RectTransform));
+            block.transform.SetParent(panel.transform, false);
+            RectTransform blockRt = block.GetComponent<RectTransform>();
+            blockRt.anchorMin = blockRt.anchorMax = blockRt.pivot = Vector2.zero;
+            blockRt.anchoredPosition = Vector2.zero;
+            blockRt.sizeDelta = blockSize;
 
-            VerticalLayoutGroup panelLayout = panel.AddComponent<VerticalLayoutGroup>();
-            panelLayout.spacing = 6f;
-            panelLayout.padding = new RectOffset(
-                Mathf.RoundToInt(theme.hudPanelPadding), Mathf.RoundToInt(theme.hudPanelPadding),
-                Mathf.RoundToInt(theme.hudPanelPadding), Mathf.RoundToInt(theme.hudPanelPadding));
-            panelLayout.childAlignment = TextAnchor.UpperCenter;
-            // ON, not off: with child control off, sizeDelta is what renders while LayoutElement.preferred* only
-            // positions children and sizes the panel, two numbers that drift apart. With it ON, LayoutElement.preferred*
-            // is the only number: the group writes it onto each child's sizeDelta.
-            panelLayout.childControlWidth = true;
-            panelLayout.childControlHeight = true;
-            panelLayout.childForceExpandWidth = false;
-            panelLayout.childForceExpandHeight = false;
+            VerticalLayoutGroup blockLayout = block.AddComponent<VerticalLayoutGroup>();
+            blockLayout.spacing = theme.hudBarGap;
+            blockLayout.childAlignment = TextAnchor.UpperLeft;
+            // ON, not off: with child control off, sizeDelta is what renders while LayoutElement.preferred* only positions children,
+            // two numbers that drift apart. With it ON, LayoutElement.preferred* is the only number.
+            blockLayout.childControlWidth = true;
+            blockLayout.childControlHeight = true;
+            blockLayout.childForceExpandWidth = false;
+            blockLayout.childForceExpandHeight = false;
 
-            // The panel's rect is driven by its content (padding + every bar/row), not a hand-picked sizeDelta, so a bar
-            // height or slot size change on UiTheme needs no second edit.
-            ContentSizeFitter panelFitter = panel.AddComponent<ContentSizeFitter>();
-            panelFitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-            panelFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            // Top to bottom: shield, health, heat, then the slots row. A VerticalLayoutGroup lays children out in the order they are ADDED.
+            armorFill = BuildArmorBar(block.transform, out armorTrackRect);
+            armorLines = new BarDividers(armorFill.rectTransform, theme.hudBarSegmentLineWidth, theme.barSegmentLineColor);
+            armorNumber = BuildBarNumber(armorTrackRect);
+            // On the track, so it hides with it when there is no armour to hold.
+            armorImmuneFrame = BuildImmuneFrame(armorTrackRect);
+            healthFill = BuildBar(block.transform, "Health Bar", blockWidth, theme.hudHealthBarHeight, theme.healthColor, out _);
+            healthLines = new BarDividers(healthFill.rectTransform, theme.hudBarSegmentLineWidth, theme.barSegmentLineColor);
+            healthNumber = BuildBarNumber(healthFill.transform.parent);
+            healthImmuneFrame = BuildImmuneFrame(healthFill.transform.parent);
+            overheatFill = BuildBar(block.transform, "Overheat Bar", blockWidth, theme.hudHeatBarHeight, theme.overheatColor, out Image overheatTrack);
+            overheatTickRect = BuildOverheatTick(overheatTrack.transform);
+            ventBandImage = BuildVentBand(overheatTrack.transform);
+            ventPrompt = VentPromptView.Build(canvasGo.transform, theme);
 
-            // The OverPower label: persistent, hidden until UpdateOverPower's first armed/active frame, at the top of the
-            // panel (gold lives in its own corner, BuildGoldCorner).
-            overPowerLabel = AddLabel(panel.transform, "", theme.bodyTextSize, FontStyles.Bold);
-            LayoutElement overPowerLe = overPowerLabel.gameObject.AddComponent<LayoutElement>();
-            overPowerLe.preferredWidth = theme.barWidth;
-            overPowerLe.preferredHeight = theme.bodyTextSize + 8f;
-            overPowerLabel.alignment = TextAlignmentOptions.Center;
-            overPowerLabel.gameObject.SetActive(false);
-
-            // Top to bottom: slots row, overheat, shield/armor, health (the approved mockup). A VerticalLayoutGroup lays
-            // children out in the order they are ADDED, so build order here IS visual order.
             GameObject slotsRow = new GameObject("Slots Row", typeof(RectTransform));
-            slotsRow.transform.SetParent(panel.transform, false);
-            float slotsRowHeight = theme.slotIconBoxHeight + theme.slotCooldownAreaHeight;
-            // Computed from the real content (the weapon slot plus one per AbilitySlotOrder, spaced by Hud Slot Spacing),
-            // not read from theme.barWidth, which only matched by luck when Slot Width or the slot count changed. Hud Slot
-            // Spacing's and Bar Width's tooltips give the invariant that keeps it equal to the bars' width.
-            int slotCount = AbilitySlotOrder.Length + 1;
-            float slotsRowWidth = slotCount * theme.slotWidth + (slotCount - 1) * theme.hudSlotSpacing;
+            slotsRow.transform.SetParent(block.transform, false);
             LayoutElement slotsRowLe = slotsRow.AddComponent<LayoutElement>();
-            slotsRowLe.preferredWidth = slotsRowWidth;
-            slotsRowLe.preferredHeight = slotsRowHeight;
-            // panelLayout's child control (ON) turns this LayoutElement into the row's rendered size.
+            slotsRowLe.preferredWidth = blockWidth;
+            slotsRowLe.preferredHeight = HudLayout.SlotRowHeight(m);
             HorizontalLayoutGroup slotsLayout = slotsRow.AddComponent<HorizontalLayoutGroup>();
-            slotsLayout.spacing = theme.hudSlotSpacing;
-            slotsLayout.childAlignment = TextAnchor.UpperCenter;
-            // ON as panelLayout: each slot's LayoutElement (BuildSlot) is the one place its size lives. Force-expand OFF:
-            // a runtime AddComponent does NOT run the Editor's Reset(), so childForceExpandWidth/Height default to true
-            // and every slot got stretched to the row's full height (the weapon slot visibly taller).
+            slotsLayout.spacing = theme.hudSlotGap;
+            slotsLayout.childAlignment = TextAnchor.UpperLeft;
+            // ON as blockLayout: each slot's LayoutElement is the one place its size lives. Force-expand OFF: a runtime AddComponent does NOT
+            // run the Editor's Reset(), so the force-expand flags default to true and every slot would stretch to the row's height.
             slotsLayout.childControlWidth = slotsLayout.childControlHeight = true;
             slotsLayout.childForceExpandWidth = slotsLayout.childForceExpandHeight = false;
 
-            weaponSlotUi = BuildSlot(slotsRow.transform, "LMB", withCooldown: false, isUltimate: false);
-            for (int i = 0; i < AbilitySlotOrder.Length; i++)
-            {
-                bool isUltimate = AbilitySlotOrder[i].slot == AbilitySlot.Ultimate;
-                abilitySlotUi[i] = BuildSlot(slotsRow.transform, AbilitySlotOrder[i].keyLabel, withCooldown: true, isUltimate: isUltimate);
-            }
+            weaponSlotUi = HudSlotWidget.BuildSquare(slotsRow.transform, theme, NewHudLabel, KeyIconKind.MouseLeft, theme.hudWeaponSlotSize, withCooldown: false, chargeFill: false);
+            // Slot order on the row: LMB, RMB, Shift, X. Ability index 1 (the ultimate) is the circle, built below.
+            abilitySlotUi[0] = HudSlotWidget.BuildSquare(slotsRow.transform, theme, NewHudLabel, AbilitySlotOrder[0].key, theme.hudSlotSize, withCooldown: true, chargeFill: false);
+            abilitySlotUi[2] = HudSlotWidget.BuildSquare(slotsRow.transform, theme, NewHudLabel, AbilitySlotOrder[2].key, theme.hudSlotSize, withCooldown: true, chargeFill: false);
 
             BuildOverPowerKey(slotsRow.transform, canvasGo.transform);
 
             // Built LAST and parented to the row (not the panel): a child with ignoreLayout stretched over the row's rect
             // draws over the slots without any layout group counting it, so toggling it never shifts the row.
             silencedBanner = BuildSilencedBanner(slotsRow.transform);
+            pickerTimer = BuildPickerTimer(slotsRow.transform);
 
-            overheatFill = BuildBar(panel.transform, "Overheat Bar", theme.barWidth, theme.overheatBarHeight, theme.overheatColor, out Image overheatTrack);
-            overheatTickRect = BuildOverheatTick(overheatTrack.transform);
-            ventBandImage = BuildVentBand(overheatTrack.transform);
-            ventPrompt = VentPromptView.Build(canvasGo.transform, theme);
-            armorFill = BuildArmorBar(panel.transform, out armorTrackRect);
-            armorLines = new BarDividers(armorFill.rectTransform, theme.hudBarSegmentLineWidth, theme.barSegmentLineColor);
-            armorNumber = BuildBarNumber(armorTrackRect);
-            // On the track, so it hides with it when there is no armour to hold.
-            armorImmuneFrame = BuildImmuneFrame(armorTrackRect);
-            healthFill = BuildBar(panel.transform, "Health Bar", theme.barWidth, theme.healthBarHeight, theme.healthColor, out _);
-            healthLines = new BarDividers(healthFill.rectTransform, theme.hudBarSegmentLineWidth, theme.barSegmentLineColor);
-            healthNumber = BuildBarNumber(healthFill.transform.parent);
-            healthImmuneFrame = BuildImmuneFrame(healthFill.transform.parent);
+            // The ultimate circle, bottom centre: the panel's right edge is the circle's right edge.
+            abilitySlotUi[1] = HudSlotWidget.BuildDial(panel.transform, theme, NewHudLabel, AbilitySlotOrder[1].key, m.ultimateDiameter, theme.hudUltimateRingWidth);
+            RectTransform dialRt = abilitySlotUi[1].Root;
+            dialRt.anchorMin = dialRt.anchorMax = dialRt.pivot = new Vector2(1f, 0f);
+            dialRt.anchoredPosition = Vector2.zero;
+            dialUi = abilitySlotUi[1];
+
+            // The OverPower label: persistent, hidden until UpdateOverPower's first armed/active frame, over the ultimate circle.
+            overPowerLabel = AddLabel(panel.transform, "", theme.bodyTextSize, FontStyles.Bold);
+            RectTransform overPowerRt = overPowerLabel.rectTransform;
+            overPowerRt.anchorMin = overPowerRt.anchorMax = new Vector2(1f, 0f);
+            overPowerRt.pivot = new Vector2(0.5f, 0f);
+            overPowerRt.anchoredPosition = new Vector2(-m.ultimateDiameter / 2f, m.ultimateDiameter + 6f);
+            overPowerRt.sizeDelta = new Vector2(theme.barWidth, theme.bodyTextSize + 8f);
+            overPowerLabel.alignment = TextAlignmentOptions.Center;
+            overPowerLabel.gameObject.SetActive(false);
+
+            teammateCards = new HudTeammateCards(canvasGo.transform, theme, NewHudLabel, photonView);
+            ownTeam = GetComponent<PlayerTeam>();
 
             BuildGoldCorner(canvasGo.transform);
             BuildToast(canvasGo.transform);
@@ -999,6 +934,80 @@ namespace Overpower.UI
             ScoreboardPanel.Create(transform, theme, GetComponent<PlayerInputRouter>());
 
             BuildHitFeedbackCanvas();
+        }
+
+        /// <summary>The HUD's own text look, for pieces that build their own widgets (the slots, the teammate cards).</summary>
+        internal TextMeshProUGUI NewHudLabel(Transform parent, string text, float size, FontStyles style) => AddLabel(parent, text, size, style);
+
+        /// <summary>The thin timer across the top of the slot row while Tommy's element picker is open: it runs out from the right.</summary>
+        private Image BuildPickerTimer(Transform slotsRow)
+        {
+            GameObject go = new GameObject("Picker Timer", typeof(RectTransform));
+            go.transform.SetParent(slotsRow, false);
+            go.AddComponent<LayoutElement>().ignoreLayout = true;
+            RectTransform rt = (RectTransform)go.transform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, theme.hudPickerTimerHeight);
+            Image image = go.AddComponent<Image>();
+            image.sprite = theme.barSprite; // before the type, or fillAmount is ignored
+            image.type = Image.Type.Filled;
+            image.fillMethod = Image.FillMethod.Horizontal;
+            image.fillOrigin = (int)Image.OriginHorizontal.Left;
+            image.color = theme.slotActiveGlowColor;
+            image.raycastTarget = false;
+            go.SetActive(false);
+            return image;
+        }
+
+        // The squares Tommy's picker puts on the four slots (ISlotPicker), the key each one answers to, and the slot it covers.
+        private void UpdatePicker()
+        {
+            ISlotPicker picker = abilityRunner != null ? abilityRunner.StatusFor(AbilitySlot.Mobility) as ISlotPicker : null;
+            bool open = picker != null && picker.PickerOpen;
+            if (open)
+            {
+                if (!pickerShown)
+                    SetPickerSquares(picker, true);
+                pickerTimer.fillAmount = Mathf.Clamp01(picker.PickerTimeLeft01);
+            }
+            else if (pickerShown)
+                SetPickerSquares(picker, false);
+            pickerShown = open;
+            if (pickerTimer.gameObject.activeSelf != open)
+                pickerTimer.gameObject.SetActive(open);
+        }
+
+        private void SetPickerSquares(ISlotPicker picker, bool on)
+        {
+            ApplyPickerSquare(weaponSlotUi, picker, Overpower.Combat.PickerKey.Shoot, on);
+            ApplyPickerSquare(abilitySlotUi[0], picker, Overpower.Combat.PickerKey.RightClick, on);
+            ApplyPickerSquare(abilitySlotUi[2], picker, Overpower.Combat.PickerKey.Shift, on);
+            ApplyPickerSquare(dialUi, picker, Overpower.Combat.PickerKey.Space, on);
+            if (!on)
+            {
+                // Each slot's own picture comes back.
+                RefreshWeaponSlotContent();
+                for (int i = 0; i < AbilitySlotOrder.Length; i++)
+                    RefreshAbilitySlotContent(i);
+            }
+        }
+
+        private static void ApplyPickerSquare(HudSlotWidget slot, ISlotPicker picker, Overpower.Combat.PickerKey key, bool on)
+        {
+            if (!on) { slot.SetPickerOverlay(false, "", null, Color.clear); return; }
+            PickerSquare square = picker.SquareFor(key);
+            slot.SetPickerOverlay(true, square.Label, square.Icon, square.Colour);
+        }
+
+        private void UpdateTeammates()
+        {
+            if (teammateCards == null)
+                return;
+            int team = ownTeam != null && ownTeam.HasTeam ? ownTeam.teamID : PlayerTeam.NoTeam;
+            teammateCards.Refresh(Time.unscaledTime, team);
         }
 
         /// <summary>A SEPARATE overlay canvas for damage numbers and marks, below the HUD (-20 vs -10, so a number
@@ -1386,8 +1395,8 @@ namespace Overpower.UI
             GameObject track = new GameObject("Armor Bar", typeof(RectTransform));
             track.transform.SetParent(parent, false);
             LayoutElement le = track.AddComponent<LayoutElement>();
-            le.preferredWidth = theme.barWidth;
-            le.preferredHeight = theme.armorBarHeight;
+            le.preferredWidth = blockWidth;
+            le.preferredHeight = theme.hudShieldBarHeight;
             // panelLayout's child control is ON (BuildUi): this LayoutElement alone is the row's size.
 
             GameObject trackGo = new GameObject("Track", typeof(RectTransform));
@@ -1489,255 +1498,14 @@ namespace Overpower.UI
             return row;
         }
 
-        /// <summary>One edge strip of a border frame (SlotFrame says why four Images). Equal min/max anchors on one axis pin
-        /// the strip to that edge with zero size, which sizeDelta on that axis supplies; the other axis spans the rect, so
-        /// its sizeDelta stays 0.</summary>
-        private Image BuildFrameStrip(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
-                                      Vector2 pivot, Vector2 sizeDelta)
-        {
-            GameObject go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            RectTransform rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.pivot = pivot;
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = sizeDelta;
-            Image img = go.AddComponent<Image>();
-            img.raycastTarget = false;
-            return img;
-        }
-
-        /// <summary>One weapon or ability box: a tinted background (ready/blocked/active), an icon that falls back to the
-        /// display name, and (ability slots only) a charge pip row and a recharge cover sweep. isUltimate (exactly one slot)
-        /// adds the charge meter: a fill plus a READY label.</summary>
-        private SlotUi BuildSlot(Transform parent, string keyLabel, bool withCooldown, bool isUltimate)
-        {
-            var ui = new SlotUi();
-
-            float slotHeight = withCooldown ? theme.slotIconBoxHeight + theme.slotCooldownAreaHeight : theme.slotIconBoxHeight;
-
-            GameObject go = new GameObject("Slot " + keyLabel, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            LayoutElement le = go.AddComponent<LayoutElement>();
-            le.preferredWidth = theme.slotWidth;
-            le.preferredHeight = slotHeight;
-            // slotsLayout's child control is ON (BuildUi): this LayoutElement alone is the slot's size; everything inside
-            // anchors relative to it.
-
-            // The slot's border: four thin strips, each Slot Border Width thick, carrying the ready / blocked / active
-            // tint UpdateAbilitySlots writes. NOT one Image filling the rect: a translucent child (Slot Fill) never hides
-            // what is under it, so a full-rect Image read as a near-opaque box (the designer wants no dark opaque
-            // background). raycastTarget off on all four like every HUD Graphic: a stray raycast target would block a
-            // shot the day a GraphicRaycaster is added.
-            Image frameTop = BuildFrameStrip(go.transform, "Frame Top", new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(0.5f, 1f), new Vector2(0f, theme.slotBorderWidth));
-            Image frameBottom = BuildFrameStrip(go.transform, "Frame Bottom", new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(0.5f, 0f), new Vector2(0f, theme.slotBorderWidth));
-            // Left/Right are inset vertically by Slot Border Width so they sit BETWEEN Frame Top/Bottom: otherwise every
-            // corner has two stacked strips, invisible when thin but a visibly darker square once the width is raised.
-            Image frameLeft = BuildFrameStrip(go.transform, "Frame Left", new Vector2(0f, 0f), new Vector2(0f, 1f),
-                new Vector2(0f, 0.5f), new Vector2(theme.slotBorderWidth, -2f * theme.slotBorderWidth));
-            Image frameRight = BuildFrameStrip(go.transform, "Frame Right", new Vector2(1f, 0f), new Vector2(1f, 1f),
-                new Vector2(1f, 0.5f), new Vector2(theme.slotBorderWidth, -2f * theme.slotBorderWidth));
-            ui.background = new SlotFrame(frameTop, frameBottom, frameLeft, frameRight);
-            ui.background.color = theme.slotReadyColor;
-
-            // The slot's only fill: a faint wash inset by the border width, so an icon or name has something to sit on.
-            GameObject slotFillGo = new GameObject("Slot Fill", typeof(RectTransform));
-            slotFillGo.transform.SetParent(go.transform, false);
-            RectTransform slotFillRt = slotFillGo.GetComponent<RectTransform>();
-            slotFillRt.anchorMin = Vector2.zero;
-            slotFillRt.anchorMax = Vector2.one;
-            slotFillRt.offsetMin = new Vector2(theme.slotBorderWidth, theme.slotBorderWidth);
-            slotFillRt.offsetMax = new Vector2(-theme.slotBorderWidth, -theme.slotBorderWidth);
-            Image slotFill = slotFillGo.AddComponent<Image>();
-            slotFill.color = theme.slotFillColor;
-            slotFill.raycastTarget = false;
-
-            // The icon box is the top Slot Icon Box Height units, the only part the weapon slot has (no pips or sweep below).
-            GameObject iconBox = new GameObject("Icon Box", typeof(RectTransform));
-            iconBox.transform.SetParent(go.transform, false);
-            RectTransform iconBoxRt = iconBox.GetComponent<RectTransform>();
-            iconBoxRt.anchorMin = new Vector2(0f, 1f);
-            iconBoxRt.anchorMax = new Vector2(1f, 1f);
-            iconBoxRt.pivot = new Vector2(0.5f, 1f);
-            iconBoxRt.anchoredPosition = Vector2.zero;
-            iconBoxRt.sizeDelta = new Vector2(0f, theme.slotIconBoxHeight);
-
-            // The icon, fallback name and (ultimate) READY label live here, under the key strip. Its own rect, not the
-            // whole icon box, centres them in the SQUARE a player sees rather than in a box whose top strip is the key label.
-            GameObject contentBox = new GameObject("Content Box", typeof(RectTransform));
-            contentBox.transform.SetParent(iconBox.transform, false);
-            RectTransform contentRt = contentBox.GetComponent<RectTransform>();
-            contentRt.anchorMin = Vector2.zero;
-            contentRt.anchorMax = Vector2.one;
-            contentRt.offsetMin = Vector2.zero;
-            contentRt.offsetMax = new Vector2(0f, -theme.slotKeyRowHeight);
-
-            GameObject iconGo = new GameObject("Icon", typeof(RectTransform));
-            iconGo.transform.SetParent(contentBox.transform, false);
-            RectTransform iconRt = iconGo.GetComponent<RectTransform>();
-            iconRt.anchorMin = Vector2.zero;
-            iconRt.anchorMax = Vector2.one;
-            iconRt.offsetMin = new Vector2(4f, 4f);
-            iconRt.offsetMax = new Vector2(-4f, -4f);
-            ui.icon = iconGo.AddComponent<Image>();
-            ui.icon.preserveAspect = true;
-            ui.icon.raycastTarget = false;
-            ui.icon.enabled = false;
-
-            // Body Text Size: the icon box (Slot Width/Slot Icon Box Height) is sized so the longest short names fit at it.
-            ui.fallbackNameText = AddLabel(contentBox.transform, "", theme.bodyTextSize, FontStyles.Normal);
-            RectTransform nameRt = ui.fallbackNameText.rectTransform;
-            nameRt.anchorMin = Vector2.zero;
-            nameRt.anchorMax = Vector2.one;
-            nameRt.offsetMin = new Vector2(3f, 3f);
-            nameRt.offsetMax = new Vector2(-3f, -3f);
-            ui.fallbackNameText.enableWordWrapping = true;
-            ui.fallbackNameText.alignment = TextAlignmentOptions.Center;
-
-            if (withCooldown)
-            {
-                // The WHOLE icon box, not Content Box: a sweep that stopped short of the key strip would read as a drawing
-                // bug. Built after Content Box (covers icon and name) and before the key strip (key stays readable).
-                // Inset by Slot Border Width on all sides like Slot Fill: edge to edge it painted over the frame strips for
-                // most of every cooldown, losing the frame's tint exactly while an ability recharged. The Ultimate Charge
-                // Fill below stays full-square on purpose (D5).
-                GameObject coverGo = new GameObject("Cooldown Cover", typeof(RectTransform));
-                coverGo.transform.SetParent(iconBox.transform, false);
-                RectTransform coverRt = coverGo.GetComponent<RectTransform>();
-                coverRt.anchorMin = Vector2.zero;
-                coverRt.anchorMax = Vector2.one;
-                coverRt.offsetMin = new Vector2(theme.slotBorderWidth, theme.slotBorderWidth);
-                coverRt.offsetMax = new Vector2(-theme.slotBorderWidth, -theme.slotBorderWidth);
-                ui.cooldownCover = coverGo.AddComponent<Image>();
-                ui.cooldownCover.color = theme.cooldownCoverColor;
-                // See BuildBar's comment: sprite before type, or fillAmount is ignored.
-                ui.cooldownCover.sprite = theme.barSprite;
-                ui.cooldownCover.type = Image.Type.Filled;
-                ui.cooldownCover.fillMethod = Image.FillMethod.Vertical;
-                ui.cooldownCover.fillOrigin = (int)Image.OriginVertical.Bottom;
-                ui.cooldownCover.fillAmount = 0f;
-                ui.cooldownCover.raycastTarget = false;
-
-                // Over the cover, under the key strip: the chain that says Grounded blocks this slot.
-                GameObject chainGo = new GameObject("Grounded Chain", typeof(RectTransform));
-                chainGo.transform.SetParent(contentBox.transform.parent, false);
-                RectTransform chainRt = chainGo.GetComponent<RectTransform>();
-                chainRt.anchorMin = Vector2.zero;
-                chainRt.anchorMax = Vector2.one;
-                chainRt.offsetMin = new Vector2(theme.slotBorderWidth, theme.slotBorderWidth);
-                chainRt.offsetMax = new Vector2(-theme.slotBorderWidth, -theme.slotKeyRowHeight);
-                ui.groundedChain = chainGo.AddComponent<Image>();
-                ui.groundedChain.sprite = theme.groundedChainIcon;
-                ui.groundedChain.color = theme.groundedChainColor;
-                ui.groundedChain.preserveAspect = true;
-                ui.groundedChain.raycastTarget = false;
-                ui.groundedChain.enabled = false;
-
-                // In the same place: the clamp that says a trap holds you.
-                GameObject clampGo = new GameObject("Held Clamp", typeof(RectTransform));
-                clampGo.transform.SetParent(contentBox.transform.parent, false);
-                RectTransform clampRt = clampGo.GetComponent<RectTransform>();
-                clampRt.anchorMin = Vector2.zero;
-                clampRt.anchorMax = Vector2.one;
-                clampRt.offsetMin = chainRt.offsetMin;
-                clampRt.offsetMax = chainRt.offsetMax;
-                ui.heldClamp = clampGo.AddComponent<Image>();
-                ui.heldClamp.sprite = theme.heldClampIcon;
-                ui.heldClamp.color = theme.heldClampColor;
-                ui.heldClamp.preserveAspect = true;
-                ui.heldClamp.raycastTarget = false;
-                ui.heldClamp.enabled = false;
-
-                // Pip row and block-reason text sit BELOW the icon box, in the Slot Cooldown Area Height band; positions
-                // derive from Slot Icon Box Height so they never drift from it.
-                // 2 + Pip Row Height + 2 + Slot Reason Text Height has to stay inside Slot Cooldown Area Height, or the
-                // reason line overhangs the bottom of the slot; each of those tooltips names this sum.
-                float pipRowY = -(theme.slotIconBoxHeight + 2f);
-                float reasonY = pipRowY - theme.pipRowHeight - 2f;
-
-                GameObject pipRow = new GameObject("Pips", typeof(RectTransform));
-                pipRow.transform.SetParent(go.transform, false);
-                RectTransform pipRt = pipRow.GetComponent<RectTransform>();
-                pipRt.anchorMin = new Vector2(0f, 1f);
-                pipRt.anchorMax = new Vector2(1f, 1f);
-                pipRt.pivot = new Vector2(0.5f, 1f);
-                pipRt.anchoredPosition = new Vector2(0f, pipRowY);
-                pipRt.sizeDelta = new Vector2(0f, theme.pipRowHeight);
-                HorizontalLayoutGroup pipLayout = pipRow.AddComponent<HorizontalLayoutGroup>();
-                pipLayout.spacing = theme.pipSpacing;
-                pipLayout.childAlignment = TextAnchor.MiddleCenter;
-                // ON as panelLayout (BuildUi): SetPips's LayoutElement per pip is the one place its size lives. Force-expand
-                // OFF explicitly (slotsLayout in BuildUi says why): otherwise every pip stretched to fill the row.
-                pipLayout.childControlWidth = pipLayout.childControlHeight = true;
-                pipLayout.childForceExpandWidth = pipLayout.childForceExpandHeight = false;
-                ui.pipRow = pipRow.transform;
-
-                ui.blockReasonText = AddLabel(go.transform, "", theme.smallTextSize, FontStyles.Italic);
-                RectTransform reasonRt = ui.blockReasonText.rectTransform;
-                reasonRt.anchorMin = new Vector2(0f, 1f);
-                reasonRt.anchorMax = new Vector2(1f, 1f);
-                reasonRt.pivot = new Vector2(0.5f, 1f);
-                reasonRt.anchoredPosition = new Vector2(0f, reasonY);
-                reasonRt.sizeDelta = new Vector2(0f, theme.slotReasonTextHeight);
-                ui.blockReasonText.alignment = TextAlignmentOptions.Center;
-                ui.blockReasonText.color = theme.overheatWarningColor;
-
-                // The Ultimate slot's charge meter: a translucent fill OVER the cooldown cover (built after it) plus a READY
-                // label at full charge. Bound in UpdateUltimateMeter from UltimateCharge, never RechargeProgress (SlotUi).
-                if (isUltimate)
-                {
-                    GameObject fillGo = new GameObject("Ultimate Charge Fill", typeof(RectTransform));
-                    fillGo.transform.SetParent(iconBox.transform, false);
-                    RectTransform fillRt = fillGo.GetComponent<RectTransform>();
-                    fillRt.anchorMin = Vector2.zero;
-                    fillRt.anchorMax = Vector2.one;
-                    fillRt.offsetMin = Vector2.zero;
-                    fillRt.offsetMax = Vector2.zero;
-                    ui.ultimateChargeFill = fillGo.AddComponent<Image>();
-                    ui.ultimateChargeFill.color = theme.ultimateChargeColor;
-                    // See BuildBar's comment: sprite before type, or fillAmount is ignored.
-                    ui.ultimateChargeFill.sprite = theme.barSprite;
-                    ui.ultimateChargeFill.type = Image.Type.Filled;
-                    ui.ultimateChargeFill.fillMethod = Image.FillMethod.Vertical;
-                    ui.ultimateChargeFill.fillOrigin = (int)Image.OriginVertical.Bottom;
-                    ui.ultimateChargeFill.fillAmount = 0f;
-                    ui.ultimateChargeFill.raycastTarget = false;
-
-                    ui.readyLabel = AddLabel(iconBox.transform, theme.ultimateReadyText, theme.smallTextSize, FontStyles.Bold);
-                    RectTransform readyRt = ui.readyLabel.rectTransform;
-                    readyRt.anchorMin = Vector2.zero;
-                    readyRt.anchorMax = Vector2.one;
-                    readyRt.offsetMin = Vector2.zero;
-                    // The same inset Content Box uses, so READY lands in the middle of the visible square.
-                    readyRt.offsetMax = new Vector2(0f, -theme.slotKeyRowHeight);
-                    ui.readyLabel.color = theme.ultimateReadyTextColor;
-                    ui.readyLabel.gameObject.SetActive(false); // UpdateUltimateMeter turns this on once IsFull.
-                }
-            }
-
-            // Centred, not tucked in a corner: a full-width strip across the TOP of the icon box, so the icon/name stay
-            // centred in the rest of the square. Built last so it draws over the sweep and meter. Body Text Size: the
-            // longest label (SPACE) must fit.
-            TextMeshProUGUI keyText = AddLabel(iconBox.transform, keyLabel, theme.bodyTextSize, FontStyles.Bold);
-            RectTransform keyRt = keyText.rectTransform;
-            keyRt.anchorMin = new Vector2(0f, 1f);
-            keyRt.anchorMax = new Vector2(1f, 1f);
-            keyRt.pivot = new Vector2(0.5f, 1f);
-            keyRt.anchoredPosition = Vector2.zero;
-            keyRt.sizeDelta = new Vector2(0f, theme.slotKeyRowHeight);
-            keyText.alignment = TextAlignmentOptions.Center;
-            keyText.enableWordWrapping = false;
-
-            return ui;
-        }
+        /// <summary>One edge strip of a border frame (SlotFrame says why four Images).</summary>
+        private static Image BuildFrameStrip(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 sizeDelta) =>
+            HudSlotWidget.FrameStrip(parent, name, anchorMin, anchorMax, pivot, sizeDelta);
 
         /// <summary>A bar's "current/max", centred over the whole bar and drawn after its fill and lines, in the HUD's outlined text.</summary>
         private TextMeshProUGUI BuildBarNumber(Transform barRoot)
         {
-            TextMeshProUGUI number = AddLabel(barRoot, string.Empty, theme.hudBarNumberSize, FontStyles.Bold);
+            TextMeshProUGUI number = AddLabel(barRoot, string.Empty, theme.hudBlockBarNumberSize, FontStyles.Bold);
             number.name = "Number";
             number.enableWordWrapping = false;
             number.overflowMode = TextOverflowModes.Overflow;

@@ -422,7 +422,7 @@ namespace Overpower.UI
             RectTransform rect = (RectTransform)panel.transform;
             float width = rect.rect.width, height = rect.rect.height;
             if (width <= 0f || height <= 0f) return;
-            float roomAcross = ShopCornerRules.WidthBesideColumn(own.rect.width, theme.ShopCornerRightInset(), theme.ShopCornerWidth(), theme.cornerColumnGap);
+            float roomAcross = ShopCornerRules.WidthBesideColumn(own.rect.width, theme.KitPanelColumnInset(), theme.KitPanelColumnWidth(), theme.cornerColumnGap);
             float scale = Mathf.Min(1f, Mathf.Max(0.1f, roomAcross) / width, Mathf.Max(0.1f, own.rect.height - theme.kitScreenTopOffset) / height);
             if (!Mathf.Approximately(rect.localScale.x, scale))
                 rect.localScale = new Vector3(scale, scale, 1f);
@@ -432,8 +432,8 @@ namespace Overpower.UI
         private void PlaceChip()
         {
             RectTransform chipRect = chipButton.Rect;
-            Vector2 at = new Vector2(-theme.ShopCornerRightInset(), ShopCornerRules.StackBottom(theme.ShopCornerTop(), theme.cornerColumnGap, 0f, false));
-            Vector2 size = new Vector2(theme.ShopCornerWidth(), theme.kitScreenChipHeight);
+            Vector2 at = new Vector2(-theme.StackRightInset(), ShopCornerRules.StackBottom(theme.StackBase(), theme.cornerColumnGap, 0f, false));
+            Vector2 size = new Vector2(theme.StackWidth(), theme.kitScreenChipHeight);
             if (chipRect.anchoredPosition != at) chipRect.anchoredPosition = at;
             if (chipRect.sizeDelta != size) chipRect.sizeDelta = size;
         }
