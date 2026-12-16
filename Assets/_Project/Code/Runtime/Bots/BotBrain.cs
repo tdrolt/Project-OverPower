@@ -802,6 +802,7 @@ namespace Overpower.Bots
                     Standing = Flat(Position, centre) <= radius,
                     IsMyLane = z == laneZone,
                     OwnerTeamDown = owner >= 0 && owner != team && TeamDown(owner),
+                    TeammateFightsThere = TeammateFightsNear(centre),
                 });
             }
 
@@ -818,7 +819,7 @@ namespace Overpower.Bots
             bool centreSoon = director != null && centreZone >= 0 && director.SecondsToCentrePayout > 0f
                 && director.SecondsToCentrePayout <= cfg.CentreBeforePayoutSeconds;
             int zone = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres, spreading ? cfg.SpreadMetres : 0f,
-                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders);
+                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders, cfg.LanersHelpFights);
             int plain = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres);
             bool free = false;
             foreach (DominionZone z in dominionZones)

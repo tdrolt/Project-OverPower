@@ -280,6 +280,17 @@ namespace Overpower.Tests
             new DominionZone { Id = id, Centre = new Vector3(x, 0, 0), Ours = ours, Capturable = true, IsMyLane = lane, PointsPerSecond = 1f };
 
         [Test]
+        public void ADominionLanerHoldingAQuietLaneGoesToItsTeammatesFight()
+        {
+            DominionZone other = D(0, 30f); other.EnemiesNear = 2; other.TeammateFightsThere = true;
+            var zones = new List<DominionZone> { other, D(1, 5f, ours: true, lane: true) };
+            Assert.AreEqual(1, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, false), "not helping: it holds");
+            Assert.AreEqual(0, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true), "its lane is quiet: it helps");
+            DominionZone lane = zones[1]; lane.EnemiesNear = 1; zones[1] = lane;
+            Assert.AreEqual(1, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true), "an enemy near its lane: it stays");
+        }
+
+        [Test]
         public void ADominionLanerTakesItsLaneHoldsItAndHelpsWhenTheOtherTeamIsDown()
         {
             var zones = new List<DominionZone> { D(0, 5f), D(1, 40f, lane: true) };

@@ -76,6 +76,8 @@ namespace Overpower.Bots
         public bool IsMyLane;
         /// <summary>The team that holds the zone has a player down right now.</summary>
         public bool OwnerTeamDown;
+        /// <summary>A bot of its team is fighting on or near the zone right now.</summary>
+        public bool TeammateFightsThere;
     }
 
     /// <summary>A build as shop steps: catalogue ids and how many of each armour upgrade.</summary>

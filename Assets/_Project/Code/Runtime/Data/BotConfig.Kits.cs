@@ -45,6 +45,8 @@ namespace Overpower.Data
         [Tooltip("A laner holding its lane goes to take the enemy Tier II next to its lane only when at most this many enemies are known near it (or that team has a player down).")]
         [SerializeField, Min(0)] private int lanerPushMaxDefenders = 0;
 
+        [Tooltip("Dominion: a laner holding its lane with no enemy near it walks over to a teammate's fight on another zone, so a 2v2 is not always two 1v1s.")]
+        [SerializeField] private bool lanersHelpFights = true;
         [Tooltip("The items a laner buys, in order; each line is one level, so an item listed twice is bought up to level 2. Bought with gold in Conquest and with item points in Dominion, like a player.")]
         [SerializeField] private ItemDefinition[] lanerItems = new ItemDefinition[0];
         [Tooltip("The items a roamer buys, in order (see the laners' list).")]
@@ -121,6 +123,7 @@ namespace Overpower.Data
         public float KitClaimDelaySeconds => kitClaimDelaySeconds;
         public int RoamerPressureMaxDefenders => roamerPressureMaxDefenders;
         public int LanerPushMaxDefenders => lanerPushMaxDefenders;
+        public bool LanersHelpFights => lanersHelpFights;
         public ItemDefinition[] LanerItems => lanerItems;
         public ItemDefinition[] RoamerItems => roamerItems;
 

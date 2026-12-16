@@ -113,6 +113,21 @@ namespace Overpower.Bots
             return false;
         }
 
+        /// <summary>Whether another living bot of its team is in a fight within the guard distance of a zone's centre.</summary>
+        private bool TeammateFightsNear(Vector3 centre)
+        {
+            if (director == null) return false;
+            int team = Team;
+            IReadOnlyList<BotBrain> brains = director.Brains;
+            for (int i = 0; i < brains.Count; i++)
+            {
+                BotBrain other = brains[i];
+                if (other != null && other != this && other.Alive && other.Engaged && other.Team == team
+                    && Flat(other.transform.position, centre) <= cfg.ObjectiveGuardMetres) return true;
+            }
+            return false;
+        }
+
         /// <summary>Whether zone is adjacent to the laner's lane.</summary>
         private bool NextToLane(int zone, BuildingManager zones)
         {

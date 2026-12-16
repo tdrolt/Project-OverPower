@@ -190,7 +190,7 @@ namespace Overpower.Bots
     public static class DominionGoalRules
     {
         public static int Choose(IReadOnlyList<DominionZone> zones, Vector3 from, bool centreSoon, float enemyNearPenaltyMetres, float spreadMetres = 0f,
-            float freeZoneSpreadMetres = 0f, BotRole role = BotRole.None, int pushMaxDefenders = 0)
+            float freeZoneSpreadMetres = 0f, BotRole role = BotRole.None, int pushMaxDefenders = 0, bool helpFights = false)
         {
             if (centreSoon)
                 for (int i = 0; i < zones.Count; i++)
@@ -202,7 +202,7 @@ namespace Overpower.Bots
             int defend = Closest(zones, from, z => z.Ours && z.BeingTakenFromUs);
             if (defend >= 0) return defend;
 
-            int forRole = ForRole(zones, from, role, pushMaxDefenders);
+            int forRole = ForRole(zones, from, role, pushMaxDefenders, helpFights);
             if (forRole >= 0) return forRole;
 
             int free = BestPaying(zones, from, enemyNearPenaltyMetres, Mathf.Max(spreadMetres, freeZoneSpreadMetres), Free);
@@ -216,10 +216,10 @@ namespace Overpower.Bots
 
         private static bool Free(DominionZone z) => BotCaptureRules.FreeZone(z.Capturable && !z.Ours, z.IsCentre, z.EnemyOnIt);
 
-        /// <summary>The role's step, Conquest's idea on Dominion's lanes and centre: a laner takes its lane, and once it holds it helps take
-        /// another zone whose team is down a player or leaves it bare, else holds its lane; a roamer takes the centre, then a zone whose team
-        /// is down a player. -1 hands over to the plain rules.</summary>
-        private static int ForRole(IReadOnlyList<DominionZone> zones, Vector3 from, BotRole role, int pushMaxDefenders)
+        /// <summary>The role's step, Conquest's idea on Dominion's lanes and centre: a laner takes its lane, and once it holds it with no enemy
+        /// near goes to a teammate's fight on another zone (helpFights), else helps take another zone whose team is down a player or leaves it
+        /// bare, else holds its lane; a roamer takes the centre, then a zone whose team is down a player. -1 hands over to the plain rules.</summary>
+        private static int ForRole(IReadOnlyList<DominionZone> zones, Vector3 from, BotRole role, int pushMaxDefenders, bool helpFights)
         {
             if (role == BotRole.Laner)
             {
@@ -228,6 +228,11 @@ namespace Overpower.Bots
                     if (zones[i].IsMyLane) { lane = i; break; }
                 if (lane < 0) return -1;
                 if (!zones[lane].Ours) return zones[lane].Capturable ? zones[lane].Id : -1;
+                if (helpFights && zones[lane].EnemiesNear == 0)
+                {
+                    int fight = Closest(zones, from, z => z.TeammateFightsThere && !z.IsMyLane);
+                    if (fight >= 0) return fight;
+                }
                 int help = Closest(zones, from, z => z.Capturable && !z.Ours && !z.IsCentre && (z.OwnerTeamDown || z.EnemiesNear <= pushMaxDefenders));
                 return help >= 0 ? help : zones[lane].Id;
             }
