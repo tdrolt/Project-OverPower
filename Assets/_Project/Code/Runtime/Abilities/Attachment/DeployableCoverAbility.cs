@@ -91,8 +91,9 @@ namespace Overpower.Abilities
             Color glow = Owner != null && Owner.Health != null && Owner.Health.Theme != null ? Owner.Health.Theme.slotActiveGlowColor : Color.white;
             switch (key)
             {
-                case PickerKey.Space: return new PickerSquare("↻ " + turnDegrees.ToString("0") + "°", null, glow);
-                case PickerKey.Shift: return new PickerSquare("↺ " + turnDegrees.ToString("0") + "°", null, glow);
+                // Words, not arrows: the HUD font has no turn arrows.
+                case PickerKey.Space: return new PickerSquare(turnDegrees.ToString("0") + "° right", null, glow);
+                case PickerKey.Shift: return new PickerSquare(turnDegrees.ToString("0") + "° left", null, glow);
                 case PickerKey.RightClick: return new PickerSquare("Place", placeIcon != null ? placeIcon : Definition != null ? Definition.Icon : null, glow);
                 default: return new PickerSquare("Cancel", null, Color.white);
             }
