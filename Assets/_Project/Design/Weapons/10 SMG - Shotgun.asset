@@ -47,6 +47,8 @@ MonoBehaviour:
   chargeMaxProjectiles: 0
   markWindowSeconds: 0
   markedDamageMultiplier: 1
+  markedBonusShareOfMax: 0
+  markCashRenews: 0
   revealOnHitSeconds: 0
   throughWallsAfterStanding: {fileID: 0}
   standSeconds: 1.5
@@ -67,13 +69,19 @@ MonoBehaviour:
   level2Sfx: {fileID: 0}
   hopSfx: {fileID: 0}
   guidedMaxBonus: 0
+  guidedMaxDamageBonus: -1
   guidedRedirectBonus: 0
   guidedRedirectRange: 0
+  guidedBeyondReachMetres: 0
   redirectSfx: {fileID: 0}
   elementShotRange: 0
   fireElementShot: {fileID: 0}
   earthElementShot: {fileID: 0}
   iceElementShot: {fileID: 0}
+  empowerEverySeconds: 10
+  empowerDamageMultiplier: 1.2
+  empowerSilenceSeconds: 1.25
+  empoweredSfx: {fileID: 8300000, guid: 0f6cda870b7b96e4aa50c27db4529500, type: 3}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}
   fireSfx: {fileID: 8300000, guid: 69f17613a10d63a4ebe404ed650fb445, type: 3}
   impactVfx: {fileID: 30946555084254069, guid: 470181d7610a4504bb682fd62425ed40, type: 3}

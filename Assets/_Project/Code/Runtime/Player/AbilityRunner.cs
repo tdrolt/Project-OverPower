@@ -532,7 +532,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
     private void InterruptOnStunOrSilence()
     {
         bool stunned = owner.Status != null && owner.Status.IsStunned;
-        bool silenced = owner.Overheat != null && owner.Overheat.IsSilenced;
+        bool silenced = (owner.Overheat != null && owner.Overheat.IsSilenced) || (owner.Status != null && owner.Status.IsSilenced);
 
         if (stunned && !wasStunned)
             ForEachModule(module => module.Interrupt(InterruptReason.Stunned));
@@ -565,7 +565,7 @@ public class AbilityRunner : MonoBehaviourPun, ITestRangeResettable
     {
         bool alive = owner.Lifecycle == null || owner.Lifecycle.IsAlive;
         bool stunned = owner.Status != null && owner.Status.IsStunned;
-        bool silenced = owner.Overheat != null && owner.Overheat.IsSilenced;
+        bool silenced = (owner.Overheat != null && owner.Overheat.IsSilenced) || (owner.Status != null && owner.Status.IsSilenced);
         return CastGate.ForActor(alive, stunned, silenced);
     }
 

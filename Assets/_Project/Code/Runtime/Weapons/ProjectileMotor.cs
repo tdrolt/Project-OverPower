@@ -419,7 +419,7 @@ namespace Overpower.Weapons
                 int abilityId = context.Weapon == null ? context.AbilityId : -1;
                 victim.ApplyDamage(new DamageInfo(context.Damage, context.ShooterActorNumber,
                                                    context.ShooterTeamId, weaponId,
-                                                   DamageSource.Projectile, false, hit.point, abilityId));
+                                                   DamageSource.Projectile, false, hit.point, abilityId, silenceSeconds: context.SilenceOnHitSeconds));
                 // A weapon with Reveal On Hit Seconds shows the enemy it hit to the shooter's team (every client runs this shot).
                 if (context.Weapon != null)
                     TeamSight.RevealOnHit(context.Weapon, victim, context.ShooterTeamId);

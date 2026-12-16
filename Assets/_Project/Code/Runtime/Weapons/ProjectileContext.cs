@@ -89,6 +89,9 @@ namespace Overpower.Weapons
         /// </summary>
         public float DamageMultiplier { get; private set; } = 1f;
 
+        /// <summary>Silviu's empowered shot: the enemy it hits is silenced this long (0 = no silence). Set on every client from the fire message.</summary>
+        public float SilenceOnHitSeconds { get; set; }
+
         /// <summary>
         /// A SEPARATE damage multiplier, decided once at fire time and never touched again, unlike DamageMultiplier, which BounceOffWalls and
         /// ScaleDamageWithDistance overwrite mid-flight. OverPower's damage buff lives here: folded into baseDamage it would miss

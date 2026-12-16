@@ -661,6 +661,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (items != null && !result.Lethal && !selfHarm)
             items.AfterLandedHit(landed, sourcePlayer);
 
+        // Silviu's empowered shot silences the player it hits (decided here, on the victim's own client).
+        if (!result.Lethal && !selfHarm && landed.SilenceSeconds > 0f && statusEffects != null)
+            statusEffects.Apply(new StatusEffectSpec { kind = StatusKind.Silenced, duration = landed.SilenceSeconds, abilityId = -1 }, landed.SourceActorNumber);
+
         if (result.Lethal)
         {
             isDead = true;   // Latched before raising Died so a re-entrant hit cannot double-kill.

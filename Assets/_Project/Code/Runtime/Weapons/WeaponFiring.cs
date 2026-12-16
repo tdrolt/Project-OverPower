@@ -102,6 +102,16 @@ namespace Overpower.Weapons
 
         // Missile Marcel's guided rocket. Owner: the last rocket sent and not yet turned, when it was sent, and its own copy here once the
         // echo spawned it. Every client: this body's newest guided rocket, the one a redirect turns.
+        // Owner: when Silviu's last empowered shot left (EmpoweredShotRule); the first shot of a life is ready at once.
+        private float lastEmpoweredAt = float.NegativeInfinity;
+
+        /// <summary>Owner: the next shot will be empowered (the HUD glows the weapon slot).</summary>
+        public bool EmpoweredReady => weapon != null && EmpoweredShotRule.Ready(weapon.EmpowerEverySeconds, Time.time - lastEmpoweredAt);
+
+        /// <summary>Owner: how far the wait for the next empowered shot has come, 0..1 (1 = ready); 0 for a weapon without one.</summary>
+        public float EmpoweredFraction => weapon == null || weapon.EmpowerEverySeconds <= 0f ? 0f
+            : Mathf.Clamp01((Time.time - lastEmpoweredAt) / weapon.EmpowerEverySeconds);
+
         private bool guidedSentNotTurned;
         private float guidedSentAt;
         private GuidedRocket guidedOwnCopy;
@@ -540,6 +550,14 @@ namespace Overpower.Weapons
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
             float shotDamageMultiplier = ShotDamageMultiplier;
+            // Silviu's empowered shot: more damage now, and the marker tells every client to silence what it hits.
+            bool empowered = EmpoweredShotRule.Ready(fired.EmpowerEverySeconds, Time.time - lastEmpoweredAt);
+            if (empowered)
+            {
+                lastEmpoweredAt = Time.time;
+                shotDamageMultiplier = EmpoweredShotRule.Damage(shotDamageMultiplier, true, fired.EmpowerDamageMultiplier);
+            }
+            float sentCharge = empowered ? EmpoweredShotRule.Marker : chargeFraction;
             RefundHeatIfBeamConnects(fired, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
                                       shotDamageMultiplier, rangeMultiplier);
 
@@ -547,7 +565,7 @@ namespace Overpower.Weapons
             // RpcList (it indexes method NAMES, not signatures - see PhotonServerSettings.RpcList), but every client must run this same build for the
             // extra parameters to line up, so rebuild every Player before a two-client check that exercises this RPC.
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
-                           direction, targetPoint, coneAngle, seed, chargeFraction,
+                           direction, targetPoint, coneAngle, seed, sentCharge,
                            shotDamageMultiplier, rangeMultiplier);
             HopOnRelease(fired, chargeFraction);
             ShotSent?.Invoke(new SentShot(fired.Id, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
@@ -719,11 +737,23 @@ namespace Overpower.Weapons
 
             ShooterOf(out int shooterActor, out int shooterTeam);
 
+            // Silviu's empowered shot: not a charge; its shots silence what they hit.
+            bool empowered = EmpoweredShotRule.IsEmpowered(chargeFraction);
+            if (empowered)
+                chargeFraction = 0f;
+
             // damageMultiplier/rangeMultiplier are the SHOOTER's OverPower state (GDD p.20) at the moment it fired, carried as RPC parameters so every
             // client - including the shooter's own - builds an identical shot. Never re-read locally: a receiver cannot know another player's OverPower state.
             ProjectileContext[] shots = BuildShots(fired, aimDirection, targetPoint, coneAngleDegrees,
                                                     seed, shooterActor, shooterTeam, chargeFraction,
                                                     damageMultiplier, rangeMultiplier);
+            if (empowered)
+            {
+                foreach (ProjectileContext shot in shots)
+                    shot.SilenceOnHitSeconds = fired.EmpowerSilenceSeconds;
+                if (fired.EmpoweredSfx != null && AudioManager.Instance != null)
+                    AudioManager.Instance.Play3D(fired.EmpoweredSfx, origin);
+            }
 
             // A weapon with a wind-up shows its warning line(s) now and only fires for real once that wait is over (design [T]). Everything else fires at once.
             if (fired.WindupSeconds > 0f)

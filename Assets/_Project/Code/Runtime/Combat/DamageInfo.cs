@@ -66,10 +66,13 @@ namespace Overpower.Combat
         /// <summary>Off the firing weapon (WeaponDefinition.MarkCashRenews): a cash marks again.</summary>
         public readonly bool MarkRenews;
 
+        /// <summary>Silviu's empowered shot: the victim cannot use abilities for this long once the hit lands (0 = none).</summary>
+        public readonly float SilenceSeconds;
+
         public DamageInfo(float amount, int sourceActorNumber, int sourceTeamId, int weaponId,
                           DamageSource source, bool ignoresArmor, Vector3 hitPoint, int abilityId = -1,
                           float markWindowSeconds = 0f, float markedDamageMultiplier = 1f, int effectPlacedMs = 0,
-                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false)
+                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false, float silenceSeconds = 0f)
         {
             Amount = amount;
             SourceActorNumber = sourceActorNumber;
@@ -85,6 +88,7 @@ namespace Overpower.Combat
             HurtsSelf = hurtsSelf;
             MarkBonusShareOfMax = markBonusShareOfMax;
             MarkRenews = markRenews;
+            SilenceSeconds = silenceSeconds;
         }
 
         /// <summary>A copy of this hit with only Amount changed: PlayerHealth/DummyTarget use it to scale
@@ -92,12 +96,12 @@ namespace Overpower.Combat
         /// fields included) as it was.</summary>
         public DamageInfo WithAmount(float amount) =>
             new DamageInfo(amount, SourceActorNumber, SourceTeamId, WeaponId, Source, IgnoresArmor,
-                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews);
+                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds);
 
         /// <summary>A copy with no attacker: how a player killed by his own blast dies, so nobody (himself included) is credited the kill.</summary>
         public DamageInfo WithoutAttacker() =>
             new DamageInfo(Amount, -1, -1, WeaponId, Source, IgnoresArmor, HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier,
-                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews);
+                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds);
     }
 
     public readonly struct DamageResult

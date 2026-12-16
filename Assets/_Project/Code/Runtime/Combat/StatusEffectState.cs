@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Overpower.Combat
 {
     /// <summary>Appended only: the byte value of each kind crosses the network (PlayerStatusEffects.RPC_ApplyStatusFromPeer).</summary>
-    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound, Barrier, AuraSlow }
+    public enum StatusKind { Burn, Slow, Stun, Vulnerability, Invulnerability, Grounded, Held, BurnStack, ChillSlow, StrikeSlow, Wound, Barrier, AuraSlow, Silenced }
 
     public enum StackRule { Refresh, StackToCap, LongestWins, StackToCapRefreshAll, CountToCapRefreshAll, StrongestRefresh, ChargesToCap }
 
@@ -307,6 +307,7 @@ namespace Overpower.Combat
                 case StatusKind.Wound: return StackRule.StrongestRefresh;
                 case StatusKind.Barrier: return StackRule.ChargesToCap;
                 case StatusKind.AuraSlow: return StackRule.StrongestRefresh;
+                case StatusKind.Silenced: return StackRule.LongestWins;
                 default: return StackRule.Refresh;
             }
         }

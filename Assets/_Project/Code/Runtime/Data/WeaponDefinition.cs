@@ -404,6 +404,24 @@ namespace Overpower.Data
                 ? fired
                 : this;
 
+        [Header("Empowered shot (Shotgun Silviu)")]
+        [Tooltip("Every this many seconds his next shot is empowered: it hits harder and silences the enemy it hits (no abilities for a moment). " +
+                 "Tudor named 10 and 15. 0 = this weapon has no empowered shot.")]
+        [SerializeField, Min(0f)] private float empowerEverySeconds = 0f;
+        public float EmpowerEverySeconds => empowerEverySeconds;
+
+        [Tooltip("The empowered shot's damage as a multiple of a normal shot (1.2 = 20% more), on top of any buff.")]
+        [SerializeField, Min(1f)] private float empowerDamageMultiplier = 1.2f;
+        public float EmpowerDamageMultiplier => empowerDamageMultiplier;
+
+        [Tooltip("How long the enemy an empowered shot hits cannot use abilities, in seconds.")]
+        [SerializeField, Min(0f)] private float empowerSilenceSeconds = 1.25f;
+        public float EmpowerSilenceSeconds => empowerSilenceSeconds;
+
+        [Tooltip("Played with the empowered shot, on top of the fire sound. Empty = only the fire sound.")]
+        [SerializeField] private AudioClip empoweredSfx;
+        public AudioClip EmpoweredSfx => empoweredSfx;
+
         [Header("Feedback")]
         [Tooltip("Effect spawned at the barrel each time the weapon fires. Leave it empty for no " +
                  "muzzle effect.")]

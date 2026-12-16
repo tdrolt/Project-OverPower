@@ -126,6 +126,7 @@ namespace Overpower.UI
         private HudTeammateCards teammateCards;
         private PlayerTeam ownTeam;
         private bool pickerShown;
+        private bool lastWeaponEmpowered;
         private HudPickerBar pickerBar;
         private RectTransform hudCanvasRect;
         private HudSlotWidget dialUi;
@@ -577,10 +578,13 @@ namespace Overpower.UI
             bool stunned = statusEffects != null && statusEffects.IsStunned;
             bool silenced = playerOverheat != null && playerOverheat.IsSilenced;
             bool blocked = CastGate.ForActor(alive, stunned, silenced) != CastBlock.None;
-            if (blocked != lastWeaponBlocked)
+            // Silviu's empowered shot: the slot glows while his next shot is empowered.
+            bool empowered = !blocked && weaponFiring.EmpoweredReady;
+            if (blocked != lastWeaponBlocked || empowered != lastWeaponEmpowered)
             {
-                weaponSlotUi.background.color = blocked ? theme.slotBlockedColor : theme.slotReadyColor;
+                weaponSlotUi.background.color = blocked ? theme.slotBlockedColor : empowered ? theme.slotActiveGlowColor : theme.slotReadyColor;
                 lastWeaponBlocked = blocked;
+                lastWeaponEmpowered = empowered;
             }
         }
 
@@ -1218,7 +1222,8 @@ namespace Overpower.UI
                 if (label != StatusLabel.None)
                 {
                     StatusLabelRule.Look(label, theme.statusStunnedText, theme.statusStunnedColor, theme.statusSlowedText,
-                                         theme.statusSlowedColor, out string words, out Color colour, theme.statusHeldText, theme.statusHeldColor);
+                                         theme.statusSlowedColor, out string words, out Color colour, theme.statusHeldText, theme.statusHeldColor,
+                                         theme.statusSilencedText, theme.statusSilencedColor);
                     statusText.text = words;
                     statusText.color = colour;
                     statusFill.color = colour;

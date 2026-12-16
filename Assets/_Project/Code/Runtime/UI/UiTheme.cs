@@ -309,6 +309,11 @@ namespace Overpower.UI
         [Tooltip("Text shown over the head of a player a trap is holding (Lazer Larry's Trap), and on your own HUD when it is you. " +
                  "Stunned still wins over it; it wins over slowed.")]
         public string statusHeldText = "HELD";
+        [Tooltip("Text shown over the head of a player Shotgun Silviu's empowered shot hit (no abilities for a moment), and on your own HUD when it is you. " +
+                 "Stunned and held win over it; it wins over slowed.")]
+        public string statusSilencedText = "SILENCED";
+        [Tooltip("Colour of the SILENCED label and its shrinking bar: a muted violet, apart from the stun's blue, the slow's tan and the trap's steel.")]
+        public Color statusSilencedColor = new Color(0.62f, 0.42f, 0.85f, 1f);
         [Tooltip("Colour of the HELD label and its shrinking bar: the cold steel of the trap's jaws, apart from the stun's blue and the slow's tan.")]
         public Color statusHeldColor = new Color(0.78f, 0.84f, 0.92f, 1f);
         [Tooltip("Text shown on your own screen while an enemy outlines you through walls (Larry's Motion Sight, or Bruno's Bounce Ray while it runs): " +

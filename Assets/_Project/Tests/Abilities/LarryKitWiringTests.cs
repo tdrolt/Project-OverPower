@@ -67,7 +67,10 @@ namespace Overpower.Tests
         public void TheHeldLabelAndClampShow()
         {
             MethodInfo choose = typeof(StatusLabelRule).GetMethod(nameof(StatusLabelRule.Choose), new[] { typeof(float), typeof(float), typeof(float) });
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.TryGetStatusLabel), choose));
+            MethodInfo withSilence = typeof(StatusLabelRule).GetMethod(nameof(StatusLabelRule.Choose), new[] { typeof(float), typeof(float), typeof(float), typeof(float) });
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerStatusEffects), nameof(PlayerStatusEffects.TryGetStatusLabel), withSilence));
+            Assert.IsTrue(IlWiring.Uses(typeof(StatusLabelRule), nameof(StatusLabelRule.Choose), choose), "held still decided by the three-way rule");
+            Assert.AreEqual(StatusLabel.Held, StatusLabelRule.Choose(0f, 1f, 1f, 1f), "held beats silenced and slowed");
             MethodInfo look = typeof(StatusLabelRule).GetMethod(nameof(StatusLabelRule.Look));
             Assert.IsTrue(IlWiring.Uses(typeof(StatusLabelOverhead), "Tick", look), "over the head");
             Assert.IsTrue(IlWiring.Uses(typeof(PlayerHud), "UpdateStatusLabel", look), "on your own screen");

@@ -96,6 +96,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
     private float stunTotal;
     private float slowTotal;
     private float heldTotal;
+    private float silenceTotal;
     private StatusLabel publishedLabel;
     private int publishedEndMs;
     private int publishedTotalMs;
@@ -122,6 +123,9 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
 
     /// <summary>Owner only, like IsStunned: an ability that moves its user cannot be used (AbilityDefinition.MovesUser).</summary>
     public bool IsGrounded => state.IsActive(StatusKind.Grounded);
+
+    /// <summary>Silviu's empowered shot: no abilities until it runs out (the gun still fires).</summary>
+    public bool IsSilenced => state.IsActive(StatusKind.Silenced);
 
     /// <summary>Owner only, like IsStunned: a trap holds this player (Lazer Larry's Trap). Cannot move or use an ability that moves
     /// its user; can still aim, shoot and use the others.</summary>
@@ -352,9 +356,12 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
             float stunLeft = state.Remaining(StatusKind.Stun);
             float heldLeft = state.Remaining(StatusKind.Held);
             float slowLeft = state.Remaining(StatusKind.Slow);
-            label = StatusLabelRule.Choose(stunLeft, heldLeft, slowLeft);
-            remaining = label == StatusLabel.Stunned ? stunLeft : label == StatusLabel.Held ? heldLeft : label == StatusLabel.Slowed ? slowLeft : 0f;
-            total = label == StatusLabel.Stunned ? stunTotal : label == StatusLabel.Held ? heldTotal : label == StatusLabel.Slowed ? slowTotal : 0f;
+            float silenceLeft = state.Remaining(StatusKind.Silenced);
+            label = StatusLabelRule.Choose(stunLeft, heldLeft, silenceLeft, slowLeft);
+            remaining = label == StatusLabel.Stunned ? stunLeft : label == StatusLabel.Held ? heldLeft : label == StatusLabel.Silenced ? silenceLeft
+                : label == StatusLabel.Slowed ? slowLeft : 0f;
+            total = label == StatusLabel.Stunned ? stunTotal : label == StatusLabel.Held ? heldTotal : label == StatusLabel.Silenced ? silenceTotal
+                : label == StatusLabel.Slowed ? slowTotal : 0f;
             return;
         }
 
@@ -381,6 +388,7 @@ public class PlayerStatusEffects : MonoBehaviour, IStatusReceiver, IArmedShield
         stunTotal = StatusLabelRule.TrackedTotal(stunTotal, state.Remaining(StatusKind.Stun));
         slowTotal = StatusLabelRule.TrackedTotal(slowTotal, state.Remaining(StatusKind.Slow));
         heldTotal = StatusLabelRule.TrackedTotal(heldTotal, state.Remaining(StatusKind.Held));
+        silenceTotal = StatusLabelRule.TrackedTotal(silenceTotal, state.Remaining(StatusKind.Silenced));
 
         if (!PhotonNetwork.InRoom || photonView.Owner == null)
             return;
