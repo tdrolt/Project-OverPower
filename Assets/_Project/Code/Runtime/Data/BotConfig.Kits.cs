@@ -136,6 +136,8 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float linkSecondSeconds = 0.6f;
         [Tooltip("Missile Marcel arms his invulnerability Shield in a fight below this much health.")]
         [SerializeField, Range(0f, 1f)] private float shieldHealth = 0.5f;
+        [Tooltip("Missile Marcel arms his Second Chance as a fight starts while above this much health (0.6 = 60%), so a death in it brings him back strong.")]
+        [SerializeField, Range(0f, 1f)] private float secondChanceHealth = 0.6f;
         [Tooltip("Totem Tommy places his Air totem when his target is within this many metres.")]
         [SerializeField, Min(0f)] private float airTotemMetres = 12f;
         [Tooltip("Totem Tommy opens his picker and places an element totem in a fight within this many metres: Earth when he is pushed or defends the zone he holds, Fire at a target in close quarters (next line), else Water from the back line.")]
@@ -187,6 +189,7 @@ namespace Overpower.Data
         public float LinkMetres => linkMetres;
         public float LinkSecondSeconds => linkSecondSeconds;
         public float ShieldHealth => shieldHealth;
+        public float SecondChanceHealth => secondChanceHealth;
         public float AirTotemMetres => airTotemMetres;
         public float ElementTotemMetres => elementTotemMetres;
         public float TotemCloseMetres => totemCloseMetres;

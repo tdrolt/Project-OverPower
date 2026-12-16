@@ -12,7 +12,7 @@ namespace Overpower.Arena
         NoLook, Streak, Shards, SpeedLines, HexGate, HarpoonCable, HexPuck, GlossyPanel, FlameFan,
         Bolt, ArcBands, Beam, HexShell, ArcPylons, HexGridRing, HologramSphere, HookChain, GroundingPylons, DomeBubble, TrapJaws, MotionOutline,
         FlameWall, FireTrail, FuseRing, PadLink, CountdownRing, DroneCircle, ShiftPulseArch, SkyBeam, LinkTether,
-        AirTotem, ElementTotem, TotemBurst, BounceRay, AfterImage, Lance, FlownDrone
+        AirTotem, ElementTotem, TotemBurst, BounceRay, AfterImage, Lance, FlownDrone, Halo
     }
 
     /// <summary>One row of ArenaLook's table: what an ability's effect looks like (shape) and what its colour means (family).</summary>

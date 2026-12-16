@@ -51,7 +51,7 @@ MonoBehaviour:
   searchStep: 0.25
   groundProbeDistance: 2
   maxStepUp: 0.6
-  afterImageSeconds: 3
+  afterImageSeconds: 0
 --- !u!114 &1042128086407342735
 MonoBehaviour:
   m_ObjectHideFlags: 0

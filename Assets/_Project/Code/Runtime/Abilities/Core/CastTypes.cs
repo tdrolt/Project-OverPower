@@ -167,6 +167,14 @@ namespace Overpower.Abilities
     /// PickerOpen, each of the four slots shows its PickerKey's square instead of its usual content (PickerKey.Shoot = the weapon slot,
     /// RightClick = the Attachment slot, Shift = the Mobility slot, Space = the Ultimate slot), with PickerTimeLeft01 as a thin timer. Owner only.
     /// </summary>
+    /// <summary>An ability that brings its owner back on death (Marcel's Second Chance). PlayerLifecycle asks it on the owner's machine when the body
+    /// dies; true uses it up and gives where and with how much health and shield he comes back, after DelaySeconds.</summary>
+    public interface IReviveOnDeath
+    {
+        bool TryTakeRevive(out UnityEngine.Vector3 at, out float health, out float shield);
+        float DelaySeconds { get; }
+    }
+
     public interface ISlotPicker
     {
         bool PickerOpen { get; }

@@ -55,7 +55,7 @@ namespace Overpower.Tests
                          nameof(BotKitAbilityRules.Lance), nameof(BotKitAbilityRules.FlameWall), nameof(BotKitAbilityRules.FireTrail),
                          nameof(BotKitAbilityRules.Fuse), nameof(BotKitAbilityRules.PortalHop), nameof(BotKitAbilityRules.MotionSight),
                          nameof(BotKitAbilityRules.ScoutDrone), nameof(BotKitAbilityRules.Pulse), nameof(BotKitAbilityRules.SkyBeam),
-                         nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.AirTotem),
+                         nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.SecondChance), nameof(BotKitAbilityRules.AirTotem),
                          nameof(BotKitAbilityRules.TotemBurst) })
                 Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), rule)), rule);
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "PlaceTotem", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.Totem))));

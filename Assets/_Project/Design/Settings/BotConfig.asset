@@ -326,6 +326,7 @@ MonoBehaviour:
   linkMetres: 18
   linkSecondSeconds: 0.6
   shieldHealth: 0.5
+  secondChanceHealth: 0.6
   airTotemMetres: 12
   elementTotemMetres: 14
   totemCloseMetres: 6

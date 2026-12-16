@@ -402,6 +402,10 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
             return;
         }
 
+        // Marcel's Second Chance: a death inside its window comes back at the after-image instead (before any last stand: he is not out).
+        if (TryRevive(teamID, actorNumber))
+            return;
+
         MatchDirector director = MatchDirector.Instance;
 
         // TeamHasACapital reads "any capital in play" - this team's own, an enemy's, or a knocked-out team's (adoption),
@@ -767,6 +771,54 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
         float rejoinSeconds = gameplayConfig != null ? gameplayConfig.RejoinRespawnSeconds : 5f;
 
         return RespawnDelayRules.WaitFor(dominion, rejoinRespawn, dominionSeconds, deathCount, baseSeconds, perDeathSeconds, maxSeconds, rejoinSeconds);
+    }
+
+    /// <summary>Owner: an ability that brings this body back (IReviveOnDeath) takes this death; the ordinary respawn then runs at its spot.</summary>
+    private bool TryRevive(int teamID, int actorNumber)
+    {
+        if (respawnStarted)
+            return false;
+        var revive = GetComponent<AbilityRunner>()?.StatusFor(Overpower.Data.AbilitySlot.Ultimate) as Overpower.Abilities.IReviveOnDeath;
+        if (revive == null || !revive.TryTakeRevive(out Vector3 at, out float health, out float shield))
+            return false;
+
+        respawnStarted = true;
+        deathStampMs = PhotonNetwork.ServerTimestamp;
+        SetAlive(false, deathStampMs);
+        deathCounted = true;
+        Debug.Log($"[VIS] death taken by a revive: back at {at} in {revive.DelaySeconds}s");
+        respawnRoutine = StartCoroutine(RevivePlayer(revive.DelaySeconds, at, health, shield, teamID, actorNumber));
+        return true;
+    }
+
+    private IEnumerator RevivePlayer(float delay, Vector3 at, float health, float shield, int teamID, int actorNumber)
+    {
+        float elapsed = 0f;
+        while (elapsed < delay)
+        {
+            yield return null;
+            elapsed += Time.deltaTime;
+        }
+        if (!RespawnAllowedNow())
+        {
+            respawnRoutine = null;
+            yield break; // sudden death began while he was down: he stays down, as any respawn would.
+        }
+
+        TeleportToSpawnPoint(at, transform.rotation);
+        LastRespawnWasUnderAttackSpawn = false;
+        LastAliveChangeWasFreshStart = false;
+        playerHealth.RestoreAfterRevive(health, shield);
+        SetAlive(true);
+        // A revive is not a respawn from base: no respawn shield.
+        GetComponent<RespawnShield>()?.ClearForFreshStart();
+        SetLastStandOut(false);
+        deathCounted = false;
+        photonView.RPC("RPC_HandleRespawnMaster", RpcTarget.MasterClient, teamID, actorNumber);
+        death = false;
+        respawnStarted = false;
+        respawnRoutine = null;
+        matchUI?.SetRespawnPanelVisible(false);
     }
 
     private IEnumerator RespawnPlayer(float delay, int teamID, int actorNumber)

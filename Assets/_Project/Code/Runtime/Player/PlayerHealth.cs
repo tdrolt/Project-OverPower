@@ -733,6 +733,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         UpdateOverheadBar();
     }
 
+    /// <summary>Owner: a revive (Marcel's Second Chance) comes back like a respawn but with the health and shield recorded at the cast.</summary>
+    public void RestoreAfterRevive(float healthNow, float shieldNow)
+    {
+        ResetForRespawn();
+        health = Mathf.Clamp(healthNow, 1f, MaxHealth);
+        armor.SetTo(shieldNow);
+        UpdateOverheadBar();
+    }
+
     public void ResetForRespawn()
     {
         health = MaxHealth;

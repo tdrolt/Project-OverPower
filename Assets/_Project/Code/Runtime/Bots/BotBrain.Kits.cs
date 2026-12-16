@@ -479,6 +479,9 @@ namespace Overpower.Bots
                         Queue(key, BotKitAbilityRules.SecondLinkPoint(Position, v.TargetAt, hasSecond, second, LinkPastMetres), cfg.LinkSecondSeconds);
                     }
                     break;
+                case SecondChanceAbility _:
+                    if (ultimateReady && BotKitAbilityRules.SecondChance(v.Seen, Health01, cfg.SecondChanceHealth)) Press(key, null);
+                    break;
                 case InvulnerabilityAbility _:
                     if (ultimateReady && BotKitAbilityRules.Shield(v.HasTarget, Health01, cfg.ShieldHealth)) Press(key, null);
                     break;

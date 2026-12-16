@@ -63,24 +63,29 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void OnlyHisBlinkLeavesAnAfterImage()
+        public void HisBlinkLeavesNoAfterImageNowHisUltimateDoes()
         {
+            // Tudor, round 7: the after-image moved from his Blink to his ultimate, Second Chance.
             BlinkAbility his = Marcel().Shift.ModulePrefab.GetComponent<BlinkAbility>();
             Assert.NotNull(his);
-            Assert.Greater(his.AfterImageSeconds, 0f);
-            var today = AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/15 Blink M.asset");
-            Assert.AreNotSame(today, Marcel().Shift, "his own Blink asset");
-            Assert.AreEqual(0f, today.ModulePrefab.GetComponent<BlinkAbility>().AfterImageSeconds, "today's Blink is unchanged");
+            Assert.AreEqual(0f, his.AfterImageSeconds, "no after-image, so no snap-back");
             Assert.IsFalse(Marcel().Shift.SoldInShop);
             Assert.NotNull(Marcel().Shift.Icon);
-            Assert.AreNotSame(today.Icon, Marcel().Shift.Icon, "its own icon");
             Assert.IsNotEmpty(Marcel().Shift.Description);
-            var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
-            Assert.IsTrue(look.TryGetLook(Marcel().Shift.Id, out AbilityLook row));
-            Assert.AreEqual(LookShape.AfterImage, row.Shape);
-            Assert.NotNull(look.afterImageSound);
-            Assert.NotNull(look.afterImageReturnSound);
             Assert.NotNull(Marcel().Shift.ModulePrefab.GetComponent<BlinkMarkView>(), "others still see the blink's shards and ring");
+
+            AbilityDefinition ultimate = Marcel().Ultimate;
+            SecondChanceAbility second = ultimate.ModulePrefab.GetComponent<SecondChanceAbility>();
+            Assert.NotNull(second);
+            Assert.IsFalse(ultimate.SoldInShop);
+            Assert.NotNull(ultimate.Icon);
+            Assert.IsNotEmpty(ultimate.Description);
+            var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
+            Assert.IsTrue(look.TryGetLook(ultimate.Id, out AbilityLook row));
+            Assert.AreEqual(LookShape.Halo, row.Shape);
+            var module = new SerializedObject(second);
+            Assert.NotNull(module.FindProperty("castSound").objectReferenceValue);
+            Assert.NotNull(module.FindProperty("returnSound").objectReferenceValue);
         }
 
         [Test]
@@ -214,7 +219,7 @@ namespace Overpower.Tests
             Assert.AreEqual(AbilitySlot.Mobility, marcel.Shift.Slot);
             Assert.NotNull(marcel.Shift.ModulePrefab.GetComponent<BlinkAbility>());
             Assert.AreEqual(AbilitySlot.Ultimate, marcel.Ultimate.Slot);
-            Assert.NotNull(marcel.Ultimate.ModulePrefab.GetComponent<InvulnerabilityAbility>());
+            Assert.NotNull(marcel.Ultimate.ModulePrefab.GetComponent<SecondChanceAbility>());
 
             var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
             Assert.IsFalse(link.SoldInShop);

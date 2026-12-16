@@ -172,6 +172,14 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void MarcelArmsHisSecondChanceAsAFightStartsWhileHealthy()
+        {
+            Assert.IsTrue(BotKitAbilityRules.SecondChance(true, 0.9f, 0.6f));
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(true, 0.4f, 0.6f), "too hurt: he would come back hurt");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(false, 1f, 0.6f), "no fight");
+        }
+
+        [Test]
         public void MarcelsSecondLinkMarkerGoesToASecondEnemyElsePastTheFirst()
         {
             Vector3 second = new Vector3(5, 0, 5);

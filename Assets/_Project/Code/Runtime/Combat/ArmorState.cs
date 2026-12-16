@@ -134,5 +134,11 @@ namespace Overpower.Combat
         {
             Current = Mathf.Clamp(current, 0f, capacity);
         }
+
+        /// <summary>The owner puts the shield back to what it was at a moment it recorded (Marcel's Second Chance), within the pool.</summary>
+        public void SetTo(float current)
+        {
+            Current = Mathf.Clamp(current, 0f, capacity);
+        }
     }
 }

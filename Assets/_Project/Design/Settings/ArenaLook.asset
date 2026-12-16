@@ -121,6 +121,9 @@ MonoBehaviour:
   - abilityId: 49
     shape: 36
     family: 1
+  - abilityId: 50
+    shape: 37
+    family: 1
   respawnBubbleLook:
     abilityId: -1
     shape: 15

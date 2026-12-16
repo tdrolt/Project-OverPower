@@ -72,6 +72,9 @@ namespace Overpower.Bots
             return first + along.normalized * pastMetres;
         }
 
+        /// <summary>Marcel's Second Chance: armed as a fight starts while he is healthy, so a death in it brings him back strong.</summary>
+        public static bool SecondChance(bool inFight, float health01, float minHealth) => inFight && health01 >= minHealth;
+
         /// <summary>Marcel's Shield: hurt in a fight.</summary>
         public static bool Shield(bool inFight, float health01, float shieldHealth) => inFight && health01 <= shieldHealth;
 

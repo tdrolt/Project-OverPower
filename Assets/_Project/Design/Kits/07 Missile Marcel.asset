@@ -21,7 +21,7 @@ MonoBehaviour:
   secondary: {fileID: 11400000, guid: 2710dd3035015974d954a0b0bbe38f78, type: 2}
   secondaryLine: 'Link: two marks pulled together, stun'
   shift: {fileID: 11400000, guid: 3ac5501582da11f4aa947a94ddfadbd9, type: 2}
-  shiftLine: 'Blink: press again to snap back'
-  ultimate: {fileID: 11400000, guid: 024753a0f5459e2488a760bd92b90611, type: 2}
-  ultimateLine: 'Shield: invulnerable for a few seconds'
+  shiftLine: 'Blink: jump to the cursor'
+  ultimate: {fileID: 11400000, guid: fc8129b957503fa4582768e58d8dfc4d, type: 2}
+  ultimateLine: 'Second Chance: die within 12 s, rise at your after-image'
   playable: 1
