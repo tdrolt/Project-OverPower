@@ -124,6 +124,25 @@ namespace Overpower.Bots
             return (toTarget - reflected * along).magnitude <= tolerance;
         }
 
+        /// <summary>How many turns (positive = right, each `degrees`) to give a wall at wallPoint, facing its default (away from the shooter),
+        /// so a round from the shooter bounces off it closest toward the target; at most maxTurns either way.</summary>
+        public static int CoverTurns(UnityEngine.Vector3 shooter, UnityEngine.Vector3 wallPoint, UnityEngine.Vector3 target, float degrees, int maxTurns)
+        {
+            UnityEngine.Vector3 incoming = wallPoint - shooter; incoming.y = 0f;
+            UnityEngine.Vector3 wanted = target - wallPoint; wanted.y = 0f;
+            if (incoming.sqrMagnitude < 1e-6f || wanted.sqrMagnitude < 1e-6f) return 0;
+            int best = 0;
+            float bestAngle = float.MaxValue;
+            for (int turns = -maxTurns; turns <= maxTurns; turns++)
+            {
+                UnityEngine.Vector3 normal = UnityEngine.Quaternion.Euler(0f, turns * degrees, 0f) * incoming.normalized;
+                UnityEngine.Vector3 bounce = UnityEngine.Vector3.Reflect(incoming.normalized, normal);
+                float angle = UnityEngine.Vector3.Angle(bounce, wanted);
+                if (angle < bestAngle - 1e-3f) { bestAngle = angle; best = turns; }
+            }
+            return best;
+        }
+
         /// <summary>A fight point kept within metres of the zone it anchors to (0 = not anchored).</summary>
         public static UnityEngine.Vector3 Anchor(UnityEngine.Vector3 point, UnityEngine.Vector3 zoneCentre, float metres)
         {

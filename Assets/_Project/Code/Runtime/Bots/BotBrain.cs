@@ -1625,7 +1625,7 @@ namespace Overpower.Bots
             if (!Alive)
             {
                 pending = default;
-                hasQueued = false;
+                queuedPresses.Clear();
                 dronePick = null;
                 chargeSince = -1f;
                 primaryHeld = attachmentHeld = ultimateHeld = mobilityHeld = false;

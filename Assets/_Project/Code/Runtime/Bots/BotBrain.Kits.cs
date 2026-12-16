@@ -35,9 +35,9 @@ namespace Overpower.Bots
         private readonly List<int> lanes = new List<int>();
         private readonly int[] downByTeam = new int[ZoneThreat.MaxTeams];
 
-        private PendingPress queued;
-        private float queuedAt;
-        private bool hasQueued;
+        // Follow-up presses (a second marker, a second pad, a picked element, a Cover's turns and placing), each at its time, in order.
+        private readonly List<(PendingPress Press, float At)> queuedPresses = new List<(PendingPress, float)>();
+        private bool hasQueued => queuedPresses.Count > 0;
         private Vector3? dronePick;
         private float lastSteerAt = -99f;
         private float lastEnemyNearAt = -99f;
@@ -404,7 +404,7 @@ namespace Overpower.Bots
                         Press(key, v.TargetAt);
                     break;
                 case DeployableCoverAbility _:
-                    if (ready && BotAbilityRules.Cover(v.Seen, Health01, cfg.CoverHealth, v.Distance, cfg.CoverMinMetres)) Press(key, v.TargetAt);
+                    if (ready && BotAbilityRules.Cover(v.Seen, Health01, cfg.CoverHealth, v.Distance, cfg.CoverMinMetres)) PlaceCover(key, v);
                     break;
                 case AoeZoneAbility _:
                     if (ultimateReady && BotAbilityRules.HealZone(v.HasTarget || v.Retreating, Health01, LowestTeammateHealthNear(cfg.HealZoneTeammateMetres), cfg.HealZoneHealth))
@@ -508,6 +508,23 @@ namespace Overpower.Bots
             Queue(pick, spot, PickerFollowUpSeconds);
         }
 
+        /// <summary>Bruno's Cover, angled for a bank shot: the wall to one side of the line to his target, turned (BotKitRules.CoverTurns) so
+        /// his rounds bounce off it toward the target; right click shows it, Space/Shift turn it, right click places it.</summary>
+        private void PlaceCover(PressSlot key, KitView v)
+        {
+            Vector3 toTarget = v.TargetAt - Position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude < 0.01f) return;
+            Vector3 side = Vector3.Cross(Vector3.up, toTarget.normalized) * (strafeSide >= 0 ? 1f : -1f);
+            Vector3 spot = Position + toTarget * 0.5f + side * cfg.CoverBankSideMetres;
+            int turns = BotKitRules.CoverTurns(Position, spot, v.TargetAt, cfg.CoverTurnDegrees, cfg.CoverMaxTurns);
+            Press(key, spot);
+            PressSlot turnKey = turns > 0 ? PressSlot.Ultimate : PressSlot.Mobility;
+            for (int i = 0; i < Mathf.Abs(turns); i++)
+                Queue(turnKey, spot, PickerFollowUpSeconds);
+            Queue(key, spot, PickerFollowUpSeconds);
+        }
+
         /// <summary>Bruno's hop: the first pad a step ahead on his way, the second further along; walking on he steps through the first.</summary>
         private void HopByPortal(PressSlot key)
         {
@@ -542,15 +559,15 @@ namespace Overpower.Bots
         /// <summary>A follow-up press (the second marker, the second pad, the picked element) after seconds.</summary>
         private void Queue(PressSlot slot, Vector3? aimAt, float seconds)
         {
-            queued = new PendingPress { Slot = slot, Stage = 0, AimAt = aimAt };
-            queuedAt = Time.time + seconds;
-            hasQueued = true;
+            float after = queuedPresses.Count > 0 ? queuedPresses[queuedPresses.Count - 1].At : Time.time;
+            queuedPresses.Add((new PendingPress { Slot = slot, Stage = 0, AimAt = aimAt }, Mathf.Max(after, Time.time) + seconds));
         }
 
         private void StartQueuedPress()
         {
-            if (!hasQueued || Time.time < queuedAt) return;
-            hasQueued = false;
+            if (!hasQueued || Time.time < queuedPresses[0].At) return;
+            PendingPress queued = queuedPresses[0].Press;
+            queuedPresses.RemoveAt(0);
             if (!Alive) return;
             pending = queued;
         }

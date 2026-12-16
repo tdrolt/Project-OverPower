@@ -269,6 +269,15 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void BrunoTurnsHisCoverSoHisRoundsBounceTowardTheTarget()
+        {
+            Assert.AreEqual(0, BotKitRules.CoverTurns(Vector3.zero, new Vector3(0, 0, 5), new Vector3(0, 0, -5), 30f, 2), "facing him square: straight back");
+            int turns = BotKitRules.CoverTurns(Vector3.zero, new Vector3(0, 0, 5), new Vector3(8, 0, 5), 30f, 2);
+            Assert.AreNotEqual(0, turns, "a target off to the side: the wall is angled");
+            Assert.LessOrEqual(Mathf.Abs(turns), 2);
+        }
+
+        [Test]
         public void ABankShotConnectsWhenTheBounceRunsPastTheTarget()
         {
             Vector3 wall = new Vector3(5, 0, 0);

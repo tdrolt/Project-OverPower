@@ -126,7 +126,8 @@ namespace Overpower.UI
         private HudTeammateCards teammateCards;
         private PlayerTeam ownTeam;
         private bool pickerShown;
-        private Image pickerTimer;
+        private HudPickerBar pickerBar;
+        private RectTransform hudCanvasRect;
         private HudSlotWidget dialUi;
 
         private HudSlotWidget weaponSlotUi;
@@ -901,7 +902,8 @@ namespace Overpower.UI
             // Built LAST and parented to the row (not the panel): a child with ignoreLayout stretched over the row's rect
             // draws over the slots without any layout group counting it, so toggling it never shifts the row.
             silencedBanner = BuildSilencedBanner(slotsRow.transform);
-            pickerTimer = BuildPickerTimer(slotsRow.transform);
+            hudCanvasRect = (RectTransform)canvasGo.transform;
+            pickerBar = HudPickerBar.Build(canvasGo.transform, theme, NewHudLabel);
 
             // The ultimate circle, bottom centre: the panel's right edge is the circle's right edge.
             abilitySlotUi[1] = HudSlotWidget.BuildDial(panel.transform, theme, NewHudLabel, AbilitySlotOrder[1].key, m.ultimateDiameter, theme.hudUltimateRingWidth);
@@ -939,68 +941,27 @@ namespace Overpower.UI
         /// <summary>The HUD's own text look, for pieces that build their own widgets (the slots, the teammate cards).</summary>
         internal TextMeshProUGUI NewHudLabel(Transform parent, string text, float size, FontStyles style) => AddLabel(parent, text, size, style);
 
-        /// <summary>The thin timer across the top of the slot row while Tommy's element picker is open: it runs out from the right.</summary>
-        private Image BuildPickerTimer(Transform slotsRow)
-        {
-            GameObject go = new GameObject("Picker Timer", typeof(RectTransform));
-            go.transform.SetParent(slotsRow, false);
-            go.AddComponent<LayoutElement>().ignoreLayout = true;
-            RectTransform rt = (RectTransform)go.transform;
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0f, 1f);
-            rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(0f, theme.hudPickerTimerHeight);
-            Image image = go.AddComponent<Image>();
-            image.sprite = theme.barSprite; // before the type, or fillAmount is ignored
-            image.type = Image.Type.Filled;
-            image.fillMethod = Image.FillMethod.Horizontal;
-            image.fillOrigin = (int)Image.OriginHorizontal.Left;
-            image.color = theme.slotActiveGlowColor;
-            image.raycastTarget = false;
-            go.SetActive(false);
-            return image;
-        }
-
-        // The squares Tommy's picker puts on the four slots (ISlotPicker), the key each one answers to, and the slot it covers.
+        /// <summary>The picker bar while a picker is open (ISlotPicker on the Shift slot: Tommy's elements; on the right-click slot: Bruno's
+        /// Cover placement), at its fixed place between the ultimate circle and the screen centre (PickerBarRules.Position).</summary>
         private void UpdatePicker()
         {
-            ISlotPicker picker = abilityRunner != null ? abilityRunner.StatusFor(AbilitySlot.Mobility) as ISlotPicker : null;
-            bool open = picker != null && picker.PickerOpen;
+            ISlotPicker picker = OpenPicker(AbilitySlot.Mobility) ?? OpenPicker(AbilitySlot.Attachment);
+            bool open = picker != null;
             if (open)
             {
                 if (!pickerShown)
-                    SetPickerSquares(picker, true);
-                pickerTimer.fillAmount = Mathf.Clamp01(picker.PickerTimeLeft01);
+                    pickerBar.Show(picker);
+                RectTransform dial = dialUi.Root;
+                Vector2 ultimate = hudCanvasRect.InverseTransformPoint(dial.TransformPoint(dial.rect.center));
+                pickerBar.Tick(picker.PickerTimeLeft01, PickerBarRules.Position(ultimate, Vector2.zero, theme.hudPickerBarBetween, theme.hudPickerBarOffset));
             }
             else if (pickerShown)
-                SetPickerSquares(picker, false);
+                pickerBar.Hide();
             pickerShown = open;
-            if (pickerTimer.gameObject.activeSelf != open)
-                pickerTimer.gameObject.SetActive(open);
         }
 
-        private void SetPickerSquares(ISlotPicker picker, bool on)
-        {
-            ApplyPickerSquare(weaponSlotUi, picker, Overpower.Combat.PickerKey.Shoot, on);
-            ApplyPickerSquare(abilitySlotUi[0], picker, Overpower.Combat.PickerKey.RightClick, on);
-            ApplyPickerSquare(abilitySlotUi[2], picker, Overpower.Combat.PickerKey.Shift, on);
-            ApplyPickerSquare(dialUi, picker, Overpower.Combat.PickerKey.Space, on);
-            if (!on)
-            {
-                // Each slot's own picture comes back.
-                RefreshWeaponSlotContent();
-                for (int i = 0; i < AbilitySlotOrder.Length; i++)
-                    RefreshAbilitySlotContent(i);
-            }
-        }
-
-        private static void ApplyPickerSquare(HudSlotWidget slot, ISlotPicker picker, Overpower.Combat.PickerKey key, bool on)
-        {
-            if (!on) { slot.SetPickerOverlay(false, "", null, Color.clear); return; }
-            PickerSquare square = picker.SquareFor(key);
-            slot.SetPickerOverlay(true, square.Label, square.Icon, square.Colour);
-        }
+        private ISlotPicker OpenPicker(AbilitySlot slot) =>
+            abilityRunner != null && abilityRunner.StatusFor(slot) is ISlotPicker picker && picker.PickerOpen ? picker : null;
 
         private void UpdateTeammates()
         {

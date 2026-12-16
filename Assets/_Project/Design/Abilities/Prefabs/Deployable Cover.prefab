@@ -48,3 +48,7 @@ MonoBehaviour:
   charges: 1
   coverPrefab: {fileID: 308846974893480960, guid: 80383ca5fe4411643b6bb70470e7ff18, type: 3}
   placementDistance: 3
+  rangeShareOfWeapon: 0.7
+  turnDegrees: 30
+  placeSeconds: 6
+  placeIcon: {fileID: 0}

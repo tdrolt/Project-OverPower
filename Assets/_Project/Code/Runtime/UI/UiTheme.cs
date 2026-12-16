@@ -2722,8 +2722,18 @@ namespace Overpower.UI
         public float chatLogHoldSeconds = 20f;
         [Tooltip("How long the chat lines take to fade in or out, in seconds.")]
         public float chatLogFadeSeconds = 0.6f;
-        [Tooltip("Height of the thin timer across the slot row while Tommy's element picker is open, in canvas units.")]
+        [Tooltip("Height of the timer strip under the picker bar (Tommy's element picker, Bruno's Cover placement), in canvas units; it runs out from the right.")]
         public float hudPickerTimerHeight = 5f;
+        [Tooltip("Where the picker bar sits on screen: this share of the way from the ultimate circle to the screen centre (0.5 = halfway). Fixed on screen: it does not follow the character.")]
+        [Range(0f, 1f)] public float hudPickerBarBetween = 0.5f;
+        [Tooltip("Moves the picker bar from that spot, in canvas units (x right, y up).")]
+        public Vector2 hudPickerBarOffset = Vector2.zero;
+        [Tooltip("Size of each of the picker bar's four cells (left click, Space, Shift, right click), in canvas units.")]
+        public float hudPickerCellSize = 72f;
+        [Tooltip("Gap between the picker bar's cells, in canvas units.")]
+        public float hudPickerCellGap = 10f;
+        [Tooltip("Text size of the word in each picker bar cell (Cancel, Water, Fire, Earth...).")]
+        public float hudPickerLabelSize = 15f;
 
         /// <summary>The numbers the in-match layout is made from (HudLayout), read off this asset.</summary>
         public HudMetrics HudNumbers()

@@ -70,6 +70,12 @@ namespace Overpower.Data
         [SerializeField] private bool lanersHelpFights = true;
         [Tooltip("Charge Charlie ducks back only to a cover spot within this many metres, seen in the last few seconds (Zone intel seconds); else he fights in the open.")]
         [SerializeField, Min(0f)] private float coverMaxMetres = 8f;
+        [Tooltip("Bruno sets his Cover this many metres to the side of the line to his target, so his rounds can bounce off it to the target.")]
+        [SerializeField, Min(0f)] private float coverBankSideMetres = 4f;
+        [Tooltip("How far one turn of Bruno's Cover is, in degrees: the ability's own Turn Degrees (30).")]
+        [SerializeField, Min(1f)] private float coverTurnDegrees = 30f;
+        [Tooltip("The most turns his bot gives the Cover either way (2 = up to 60 degrees).")]
+        [SerializeField, Range(0, 6)] private int coverMaxTurns = 2;
         [Tooltip("The items a laner buys, in order; each line is one level, so an item listed twice is bought up to level 2. Bought with gold in Conquest and with item points in Dominion, like a player.")]
         [SerializeField] private ItemDefinition[] lanerItems = new ItemDefinition[0];
         [Tooltip("The items a roamer buys, in order (see the laners' list).")]
@@ -148,6 +154,9 @@ namespace Overpower.Data
         public int LanerPushMaxDefenders => lanerPushMaxDefenders;
         public bool LanersHelpFights => lanersHelpFights;
         public float CoverMaxMetres => coverMaxMetres;
+        public float CoverBankSideMetres => coverBankSideMetres;
+        public float CoverTurnDegrees => coverTurnDegrees;
+        public int CoverMaxTurns => coverMaxTurns;
         public ItemDefinition[] LanerItems => lanerItems;
         public ItemDefinition[] RoamerItems => roamerItems;
 

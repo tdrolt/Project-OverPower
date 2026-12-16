@@ -496,10 +496,10 @@ MonoBehaviour:
   dominionBarClockWidth: 190
   dominionBar3ClockWidth: 200
   dominionBarEdgeThickness: 6
+  dominionClockSize: 36
   dominionClockWarnSeconds: 30
   dominionClockPulseSeconds: 15
   dominionClockPulseScale: 1.15
-  dominionClockSize: 36
   dominionClock3Size: 34
   dominionRoundLabelSize: 18
   dominionLabelSpacing: 3
@@ -1249,3 +1249,8 @@ MonoBehaviour:
   chatLogHoldSeconds: 20
   chatLogFadeSeconds: 0.6
   hudPickerTimerHeight: 5
+  hudPickerBarBetween: 0.5
+  hudPickerBarOffset: {x: 0, y: 0}
+  hudPickerCellSize: 72
+  hudPickerCellGap: 10
+  hudPickerLabelSize: 15

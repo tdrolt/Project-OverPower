@@ -119,7 +119,7 @@ namespace Overpower.Abilities
                 case PickerKey.RightClick: return new PickerSquare("Earth", earthIcon, TotemLook.ColourOf(look, TotemElement.Earth));
                 case PickerKey.Shift: return new PickerSquare("Fire", fireIcon, TotemLook.ColourOf(look, TotemElement.Fire));
                 case PickerKey.Space: return new PickerSquare("Water", waterIcon, TotemLook.ColourOf(look, TotemElement.Ice));
-                default: return new PickerSquare("Shoot", null, Color.white);
+                default: return new PickerSquare("Cancel", null, Color.white);
             }
         }
 
