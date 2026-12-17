@@ -125,20 +125,52 @@ namespace Overpower.Tests
         [Test]
         public void AChargingGunIsHeldThenLetGo()
         {
-            Assert.IsTrue(BotKitRules.HoldCharge(true, false, 0f, 1.2f), "starts holding");
-            Assert.IsTrue(BotKitRules.HoldCharge(true, true, 1f, 1.2f), "keeps holding");
-            Assert.IsFalse(BotKitRules.HoldCharge(true, true, 1.2f, 1.2f), "lets go at the strongest level");
-            Assert.IsFalse(BotKitRules.HoldCharge(false, true, 0.3f, 1.2f), "lets go when it no longer wants to shoot");
-            Assert.IsFalse(BotKitRules.HoldCharge(false, false, 0f, 1.2f));
+            Assert.IsTrue(BotKitRules.HoldCharge(true, false, 0f, 1.2f, true), "starts holding");
+            Assert.IsTrue(BotKitRules.HoldCharge(true, true, 1f, 1.2f, true), "keeps holding");
+            Assert.IsFalse(BotKitRules.HoldCharge(true, true, 1.2f, 1.2f, true), "lets go at the strongest level");
+            Assert.IsTrue(BotKitRules.HoldCharge(false, true, 0.3f, 1.2f, true), "aim off for a moment: it keeps the charge");
+            Assert.IsFalse(BotKitRules.HoldCharge(false, false, 0f, 1.2f, true));
         }
 
         [Test]
-        public void AGuidedRocketIsClickedThenTurnedOnce()
+        public void ACharlieKeepsHisChargeWhileTheTargetIsBehindAWall()
         {
-            Assert.IsTrue(BotKitRules.ClickRocket(true, false, false, 9f, 0.6f), "a click fires");
-            Assert.IsFalse(BotKitRules.ClickRocket(true, true, false, 9f, 0.6f), "a click is one frame down");
-            Assert.IsFalse(BotKitRules.ClickRocket(true, false, true, 0.3f, 0.6f), "the rocket flies a while first");
-            Assert.IsTrue(BotKitRules.ClickRocket(false, false, true, 0.6f, 0.6f), "then a click turns it");
+            Assert.IsTrue(BotKitRules.HoldCharge(true, true, 1.5f, 1.2f, false), "line shut: held past the strongest level, not fired into the wall");
+            Assert.IsTrue(BotKitRules.HoldCharge(false, true, 9f, 1.2f, false), "never let go blind, however long");
+            Assert.IsFalse(BotKitRules.HoldCharge(true, true, 1.2f, 1.2f, true), "line open and aimed, fully charged: released");
+            Assert.IsTrue(BotKitRules.HoldCharge(true, true, 0.6f, 1.2f, true), "line open, still charging");
+            Assert.IsFalse(BotKitRules.HoldCharge(false, false, 0f, 1.2f, false), "not holding: nothing starts");
+        }
+
+        [Test]
+        public void AGuidedRocketIsClickedThenTurnedOnlyTowardARealTarget()
+        {
+            Assert.IsTrue(BotKitRules.ClickRocket(true, false, false, true, false), "a click fires");
+            Assert.IsFalse(BotKitRules.ClickRocket(true, true, false, true, false), "a click is one frame down");
+            Assert.IsFalse(BotKitRules.ClickRocket(true, false, true, true, false), "a rocket in flight is never clicked without a turn wanted");
+            Assert.IsFalse(BotKitRules.ClickRocket(false, false, true, false, true), "out of his reach a click does nothing: no click");
+            Assert.IsTrue(BotKitRules.ClickRocket(false, false, true, true, true), "in reach with a turn wanted: it turns");
+        }
+
+        [Test]
+        public void TheRocketTurnsNearThePredictedPointOrJustBeforeItLeavesHisReach()
+        {
+            Assert.IsTrue(BotKitRules.RocketTurnNow(true, false, true, true, 2f, 8f, 2.5f, 14.5f), "near where the target will be");
+            Assert.IsTrue(BotKitRules.RocketTurnNow(true, false, true, true, 9f, 14.6f, 2.5f, 14.5f), "about to leave his reach");
+            Assert.IsFalse(BotKitRules.RocketTurnNow(true, false, true, true, 9f, 8f, 2.5f, 14.5f), "still on its way");
+            Assert.IsFalse(BotKitRules.RocketTurnNow(false, false, true, true, 2f, 8f, 2.5f, 14.5f), "no target seen");
+            Assert.IsFalse(BotKitRules.RocketTurnNow(true, true, true, true, 2f, 8f, 2.5f, 14.5f), "an ability is being aimed");
+            Assert.IsFalse(BotKitRules.RocketTurnNow(true, false, false, true, 2f, 8f, 2.5f, 14.5f), "a wall between rocket and target");
+            Assert.IsFalse(BotKitRules.RocketTurnNow(true, false, true, false, 2f, 8f, 2.5f, 14.5f), "never back past him");
+        }
+
+        [Test]
+        public void ATeamThatLostARoundSwapsItsLanersLanes()
+        {
+            Assert.AreEqual(0, BotKitRules.ComebackLane(0, 2, 0));
+            Assert.AreEqual(1, BotKitRules.ComebackLane(0, 2, 1));
+            Assert.AreEqual(0, BotKitRules.ComebackLane(1, 2, 1));
+            Assert.AreEqual(-1, BotKitRules.ComebackLane(-1, 2, 1), "the roamer holds no lane");
         }
 
         // ---- abilities ----
@@ -159,8 +191,9 @@ namespace Overpower.Tests
             Assert.IsTrue(BotKitAbilityRules.FireTrail(false, 99f, 4.5f, 18f, true, 10f, false, 0f), "to back off");
             Assert.IsTrue(BotKitAbilityRules.FireTrail(false, 99f, 4.5f, 18f, false, 99f, true, 30f), "a long quiet walk");
             Assert.IsFalse(BotKitAbilityRules.FireTrail(true, 3f, 4.5f, 18f, false, 3f, false, 0f), "in his own range");
-            Assert.IsTrue(BotKitAbilityRules.PortalHop(true, 8f, 12f, false, true, 0f, 30f));
-            Assert.IsFalse(BotKitAbilityRules.PortalHop(false, 8f, 12f, true, true, 40f, 30f), "not in a fight");
+            Assert.IsTrue(BotKitAbilityRules.PortalHop(true, 10f, 12f, 8f, false, true, 0f, 30f));
+            Assert.IsFalse(BotKitAbilityRules.PortalHop(true, 6f, 12f, 8f, false, true, 0f, 30f), "too close to stand on a pad");
+            Assert.IsFalse(BotKitAbilityRules.PortalHop(false, 8f, 12f, 8f, true, true, 40f, 30f), "not in a fight");
             Assert.IsTrue(BotKitAbilityRules.SkyBeam(true, 15f, 20f, true, false, 0f, 1f), "a fresh beam");
             Assert.IsTrue(BotKitAbilityRules.SkyBeam(true, 15f, 20f, false, true, 1f, 1f), "steering a burning one");
             Assert.IsFalse(BotKitAbilityRules.SkyBeam(true, 15f, 20f, false, true, 0.5f, 1f), "steered just now");
@@ -172,29 +205,90 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void MarcelArmsHisSecondChanceAsAFightStartsWhileHealthy()
+        public void MarcelArmsHisSecondChanceOnlyUnderRealThreat()
         {
-            Assert.IsTrue(BotKitAbilityRules.SecondChance(true, 0.9f, 0.6f));
-            Assert.IsFalse(BotKitAbilityRules.SecondChance(true, 0.4f, 0.6f), "too hurt: he would come back hurt");
-            Assert.IsFalse(BotKitAbilityRules.SecondChance(false, 1f, 0.6f), "no fight");
+            Assert.IsTrue(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 2, 15f, 10f, 0f, 0.25f, false, 0.8f), "two enemies on him, hit just now");
+            Assert.IsTrue(BotKitAbilityRules.SecondChance(0.7f, 0.6f, true, 1, 8f, 10f, 0f, 0.25f, false, 0.8f), "one enemy close");
+            Assert.IsTrue(BotKitAbilityRules.SecondChance(0.7f, 0.6f, true, 1, 15f, 10f, 0.3f, 0.25f, true, 0.8f), "losing health fast, even exposed");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, false, 2, 8f, 10f, 0f, 0.25f, false, 0.8f), "not hit lately: someone far off is no threat");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 1, 15f, 10f, 0.1f, 0.25f, false, 0.8f), "one far enemy, slow loss");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.5f, 0.6f, true, 2, 8f, 10f, 0.3f, 0.25f, false, 0.8f), "too hurt: he would come back hurt");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 2, 8f, 10f, 0f, 0.25f, true, 0.8f), "healthy in the open: he steps out of line first");
         }
 
         [Test]
-        public void MarcelsSecondLinkMarkerGoesToASecondEnemyElsePastTheFirst()
+        public void MarcelBlinksAwayWhenHurtAndShotOrCrowded()
         {
-            Vector3 second = new Vector3(5, 0, 5);
-            Assert.AreEqual(second, BotKitAbilityRules.SecondLinkPoint(Vector3.zero, new Vector3(10, 0, 0), true, second, 6f));
-            Assert.AreEqual(new Vector3(16, 0, 0), BotKitAbilityRules.SecondLinkPoint(Vector3.zero, new Vector3(10, 0, 0), false, second, 6f));
+            Assert.IsTrue(BotKitAbilityRules.BlinkEscape(0.4f, 0.45f, true, 20f, 8f), "shot by someone with a line to him");
+            Assert.IsTrue(BotKitAbilityRules.BlinkEscape(0.4f, 0.45f, false, 6f, 8f), "an enemy close");
+            Assert.IsFalse(BotKitAbilityRules.BlinkEscape(0.6f, 0.45f, true, 6f, 8f), "healthy enough");
+            Assert.IsFalse(BotKitAbilityRules.BlinkEscape(0.4f, 0.45f, false, 20f, 8f), "nobody on him");
+            var spots = new List<(Vector3, bool, bool)>
+            {
+                (new Vector3(9, 0, 0), true, false), (new Vector3(0, 0, 9), true, true), (new Vector3(0, 0, -9), false, true), (new Vector3(6, 0, 6), true, true),
+            };
+            Assert.AreEqual(3, BotKitAbilityRules.BlinkPick(spots, new Vector3(10, 0, 10)), "standable, out of the shooter's line, nearest his zone");
+            Assert.AreEqual(-1, BotKitAbilityRules.BlinkPick(new List<(Vector3, bool, bool)> { (Vector3.zero, true, false) }, Vector3.zero), "none hidden: no Blink");
+        }
+
+        [Test]
+        public void MarcelsLinkNeedsALineAndItsSecondMarkGoesOnAWallBesideTheTarget()
+        {
+            Assert.IsTrue(BotKitAbilityRules.Link(true, 12f, 18f, true));
+            Assert.IsFalse(BotKitAbilityRules.Link(true, 12f, 18f, false), "a wall between him and the target");
+            Vector3 target = new Vector3(0, 0, 12);
+            var hits = new List<(Vector3, bool)>
+            {
+                (new Vector3(0, 0, 16), true),   // straight behind the target: on his line to it
+                (new Vector3(5, 0, 12), false),  // he has no line to it
+                (new Vector3(-4, 0, 13), true),  // beside the target, in line from him
+                (new Vector3(-8, 0, 12), true),  // further from the target
+            };
+            Assert.IsTrue(BotKitAbilityRules.SecondLinkWall(Vector3.zero, target, hits, 15f, 18f, out Vector3 at));
+            Assert.AreEqual(new Vector3(-4, 0, 13), at);
+            Assert.IsFalse(BotKitAbilityRules.SecondLinkWall(Vector3.zero, target, new List<(Vector3, bool)> { (new Vector3(0, 0, 16), true) }, 15f, 18f, out _),
+                "no wall beside the target: no Link");
+        }
+
+        [Test]
+        public void BrunoUsesCoverAsABankWallAndMotionSightOnlyForEnemiesOutOfLine()
+        {
+            Assert.IsTrue(BotKitAbilityRules.CoverUse(true, false, 10f, 28f, 6f, 0.7f, false, 1f, 0.6f, 4f), "a target out of line in reach: a bank wall");
+            Assert.IsFalse(BotKitAbilityRules.CoverUse(true, true, 10f, 28f, 6f, 0.7f, true, 1f, 0.6f, 4f), "in line and healthy: just shoot");
+            Assert.IsFalse(BotKitAbilityRules.CoverUse(true, false, 22f, 28f, 6f, 0.7f, false, 1f, 0.6f, 4f), "beyond 70% of his range");
+            Assert.IsTrue(BotKitAbilityRules.CoverUse(true, true, 5f, 28f, 6f, 0.7f, true, 0.4f, 0.6f, 4f), "hurt: blocks a chaser 5 m off");
+            Assert.IsFalse(BotKitAbilityRules.CoverUse(true, true, 3f, 28f, 6f, 0.7f, true, 0.4f, 0.6f, 4f), "too close to help");
+            Assert.IsTrue(BotKitAbilityRules.MotionSight(3f, 8f, false), "an enemy near lately, out of his line now");
+            Assert.IsFalse(BotKitAbilityRules.MotionSight(3f, 8f, true), "it is in plain view: nothing to reveal");
+        }
+
+        [Test]
+        public void OtherKitsWaitForAUsefulMoment()
+        {
+            Assert.IsTrue(BotKitAbilityRules.Fuse(2, 2, false, 0.8f, 0.35f), "two enemies around him");
+            Assert.IsFalse(BotKitAbilityRules.Fuse(1, 2, false, 0.8f, 0.35f), "one free enemy walks out of it");
+            Assert.IsTrue(BotKitAbilityRules.Fuse(1, 2, true, 0.8f, 0.35f), "one held or slowed right on him");
+            Assert.IsFalse(BotKitAbilityRules.Fuse(3, 2, false, 0.3f, 0.35f), "too hurt: it would fizzle");
+            Assert.IsTrue(BotKitAbilityRules.SilviuFence(true, 0, false), "right after his Hook landed");
+            Assert.IsTrue(BotKitAbilityRules.SilviuFence(false, 1, true), "a hurt enemy close in his line");
+            Assert.IsFalse(BotKitAbilityRules.SilviuFence(false, 1, false), "a healthy enemy close");
+            Assert.IsTrue(BotKitAbilityRules.TotemBurst(true, BotTotemChoice.Fire, 4f, true, 0, 5f), "the target near the totem");
+            Assert.IsFalse(BotKitAbilityRules.TotemBurst(true, BotTotemChoice.Earth, 8f, true, 2, 5f), "the target far from the totem");
+            Assert.IsTrue(BotKitAbilityRules.TotemBurst(true, BotTotemChoice.Water, 20f, true, 1, 5f), "Water with a teammate at the totem");
+            Assert.IsFalse(BotKitAbilityRules.TotemBurst(false, BotTotemChoice.Fire, 1f, true, 0, 5f), "no totem out");
         }
 
         [Test]
         public void TommyPicksFireUpCloseEarthWhenPushedAndWaterFromTheBackLine()
         {
-            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(true, false, 99f, 6f, 14f));
-            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(false, true, 20f, 6f, 14f), "the fight is too far");
-            Assert.AreEqual(BotTotemChoice.Earth, BotKitAbilityRules.Totem(true, true, 4f, 6f, 14f), "pushed or defending a zone: Earth, even up close");
-            Assert.AreEqual(BotTotemChoice.Fire, BotKitAbilityRules.Totem(false, true, 5f, 6f, 14f), "close quarters: Fire");
-            Assert.AreEqual(BotTotemChoice.Water, BotKitAbilityRules.Totem(false, true, 10f, 6f, 14f), "a ranged trade from the back line: Water");
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(true, false, 99f, 6f, 14f, true, false, false));
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(false, true, 20f, 6f, 14f, true, true, false), "the fight is too far");
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(true, true, 4f, 6f, 14f, false, false, false), "no line to the target");
+            Assert.AreEqual(BotTotemChoice.Earth, BotKitAbilityRules.Totem(true, true, 4f, 6f, 14f, true, false, false), "pushed or defending a zone: Earth, even up close");
+            Assert.AreEqual(BotTotemChoice.Fire, BotKitAbilityRules.Totem(false, true, 5f, 6f, 14f, true, false, false), "close quarters: Fire");
+            Assert.AreEqual(BotTotemChoice.Water, BotKitAbilityRules.Totem(false, true, 10f, 6f, 14f, true, true, false), "from behind a teammate: Water");
+            Assert.AreEqual(BotTotemChoice.Water, BotKitAbilityRules.Totem(false, true, 10f, 6f, 14f, true, false, true), "against a ranged kit: Water");
+            Assert.AreEqual(BotTotemChoice.None, BotKitAbilityRules.Totem(false, true, 10f, 6f, 14f, true, false, false), "in front, against a close kit: none");
         }
 
         // ---- the roles' steps ----
@@ -374,6 +468,120 @@ namespace Overpower.Tests
             Assert.AreEqual(1, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0), "the other lane is defended: it holds");
             other.OwnerTeamDown = true; zones[0] = other;
             Assert.AreEqual(0, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0), "their team is down: it helps");
+        }
+
+        // ---- Dominion 3v3v3: Conquest's roles on the triangle map ----
+
+        // The triangle map: capitals (spawns) 6/7/8 of teams 0/1/2, Tier II 0/1/2 next to them, Tier III 3 (teams 0-1), 4 (1-2), 5 (0-2), centre 9.
+        private static readonly Dictionary<int, int[]> Triangle = new Dictionary<int, int[]>
+        {
+            { 0, new[] { 6, 3, 5, 9 } }, { 1, new[] { 7, 3, 4, 9 } }, { 2, new[] { 8, 4, 5, 9 } },
+            { 3, new[] { 0, 1 } }, { 4, new[] { 1, 2 } }, { 5, new[] { 0, 2 } },
+            { 6, new[] { 0 } }, { 7, new[] { 1 } }, { 8, new[] { 2 } }, { 9, new[] { 0, 1, 2 } },
+        };
+
+        private static int TriangleTier(int z) => z <= 2 ? 2 : z <= 5 ? 3 : z <= 8 ? 1 : 4;
+
+        [Test]
+        public void InDominion3v3v3EachTeamHasTwoTierThreeLanesSoItPlaysTwoLanersAndARoamer()
+        {
+            var lanes = new List<int>();
+            int[][] expected = { new[] { 3, 5 }, new[] { 3, 4 }, new[] { 4, 5 } };
+            for (int team = 0; team < 3; team++)
+            {
+                BotKitRules.TierThreeLanes(team, 10, z => z >= 6 && z <= 8 ? z - 6 : -1, z => Triangle[z], TriangleTier, lanes, out int tierTwo);
+                Assert.AreEqual(team, tierTwo, "its own Tier II");
+                CollectionAssert.AreEqual(expected[team], lanes, "the two Tier III zones beside it, never an enemy Tier II");
+                Assert.AreEqual(BotRole.Laner, BotKitRules.RoleFor(0, lanes.Count, true));
+                Assert.AreEqual(BotRole.Laner, BotKitRules.RoleFor(1, lanes.Count, true));
+                Assert.AreEqual(BotRole.Roamer, BotKitRules.RoleFor(2, lanes.Count, true));
+            }
+            BotKitRules.TierThreeLanes(0, 3, z => z == 2 ? 0 : -1, z => new[] { 0, 1 }, z => 3, lanes, out int none);
+            Assert.AreEqual(-1, none, "a map without a Tier II (2v2): no Tier III lanes, the shared list instead");
+            Assert.IsEmpty(lanes);
+        }
+
+        private static DominionZone C(int id, float x, bool ours = false, bool enemyOn = false, bool capturable = true) =>
+            new DominionZone { Id = id, Centre = new Vector3(x, 0, 0), IsCentre = true, Ours = ours, EnemyOnIt = enemyOn, Capturable = capturable };
+
+        [Test]
+        public void BeforeAPayoutOnlyTheRoamerAndAQuietLanerGoForTheCentre()
+        {
+            DominionZone lane = D(3, 5f, ours: true, lane: true);
+            var zones = new List<DominionZone> { lane, C(9, 40f) };
+            Assert.AreEqual(9, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f, 0f, 0f, BotRole.Roamer, 0), "the roamer goes");
+            Assert.AreEqual(9, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f, 0f, 0f, BotRole.Laner, 0), "its lane is ours and quiet: the laner joins");
+            lane.EnemiesNear = 1; zones[0] = lane;
+            Assert.AreEqual(3, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f, 0f, 0f, BotRole.Laner, 0), "an enemy near its lane: it stays");
+            zones[1] = C(9, 40f, ours: true);
+            Assert.AreEqual(3, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f, 0f, 0f, BotRole.Laner, 0), "the centre is ours and nobody is on it: no rush");
+            zones[1] = C(9, 40f, capturable: false);
+            Assert.AreNotEqual(9, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f, 0f, 0f, BotRole.Roamer, 0), "it cannot take the centre yet");
+            Assert.AreEqual(9, DominionGoalRules.Choose(zones, Vector3.zero, true, 10f), "without a role: the old rush");
+        }
+
+        [Test]
+        public void ARoleDefendsOnlyTheZonesInItsCareOrNearIt()
+        {
+            DominionZone far = D(5, 200f, ours: true); far.BeingTakenFromUs = true;
+            DominionZone lane = D(3, 5f, ours: true, lane: true);
+            var zones = new List<DominionZone> { lane, far };
+            Assert.AreEqual(3, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, false, false, 25f), "200 m off and not its care");
+            far.InMyCare = true; zones[1] = far;
+            Assert.AreEqual(5, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, false, false, 25f), "its Tier II: at any distance");
+        }
+
+        [Test]
+        public void TheRoamerPressesABusyTeamsTierTwoThenCoversADeadLanersLaneThenHoldsTheCentre()
+        {
+            DominionZone centre = C(9, 10f, ours: true);
+            DominionZone tierTwo = D(1, 30f); tierTwo.EnemyTierTwo = true; tierTwo.EnemiesNear = 1;
+            DominionZone deadLane = D(3, 20f, ours: true); deadLane.EnemiesNear = 1;
+            var zones = new List<DominionZone> { centre, tierTwo, deadLane };
+            Assert.AreEqual(9, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Roamer, 0), "nothing to press: it holds the centre");
+            deadLane.CoverForDeadMate = true; zones[2] = deadLane;
+            Assert.AreEqual(3, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Roamer, 0), "a dead laner's lane under threat");
+            tierTwo.OwnerTeamPressed = true; zones[1] = tierTwo;
+            Assert.AreEqual(1, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Roamer, 0), "that team is two down or busy");
+        }
+
+        [Test]
+        public void ALanerDoesNotLeaveItsLaneToHelpWhileAThirdTeamIsComing()
+        {
+            DominionZone other = D(0, 30f); other.TeammateFightsThere = true; other.EnemiesNear = 2;
+            DominionZone lane = D(1, 5f, ours: true, lane: true); lane.EnemiesApproaching = 1;
+            var zones = new List<DominionZone> { other, lane };
+            Assert.AreEqual(1, DominionGoalRules.Choose(zones, Vector3.zero, false, 10f, 0f, 0f, BotRole.Laner, 0, true));
+        }
+
+        // ---- three-team fights ----
+
+        private static ThirdPartyEnemy E(int actor, int team, float x, float distance, float health = 1f, bool hitMe = false) =>
+            new ThirdPartyEnemy { Actor = actor, Team = team, Position = new Vector3(x, 0, 20), Distance = distance, Health01 = health, HitMeLately = hitMe };
+
+        [Test]
+        public void ItWaitsWhileTwoEnemyTeamsFightThenTakesTheWeakest()
+        {
+            var fight = new List<ThirdPartyEnemy> { E(1, 1, 0f, 20f), E(2, 2, 5f, 22f) };
+            ThirdPartyChoice wait = BotThirdPartyRules.Choose(fight, 15f, 0.5f, 3f, -1);
+            Assert.IsTrue(wait.Hold, "both healthy: it stays out");
+            fight[1] = E(2, 2, 5f, 22f, 0.4f);
+            ThirdPartyChoice take = BotThirdPartyRules.Choose(fight, 15f, 0.5f, 3f, -1);
+            Assert.IsFalse(take.Hold);
+            Assert.AreEqual(2, take.Target, "one is below half: it takes that one");
+            fight[0] = E(1, 1, 0f, 20f, 1f, hitMe: true);
+            Assert.IsFalse(BotThirdPartyRules.Choose(fight, 15f, 0.5f, 3f, -1).Hold, "one of them shoots at it: it fights");
+        }
+
+        [Test]
+        public void OfCloseEnemiesItTakesTheWeakestTiesTowardTheRoundLeader()
+        {
+            var near = new List<ThirdPartyEnemy> { E(1, 1, 0f, 10f, 0.9f), E(2, 1, 1f, 12f, 0.5f), E(3, 1, 2f, 30f, 0.1f) };
+            Assert.AreEqual(2, BotThirdPartyRules.Choose(near, 15f, 0.5f, 3f, -1).Target, "the weakest about as close as the closest");
+            var tie = new List<ThirdPartyEnemy> { E(1, 1, 0f, 10f, 0.5f), E(2, 2, 40f, 11f, 0.5f) };
+            Assert.AreEqual(2, BotThirdPartyRules.Choose(tie, 15f, 0.5f, 3f, 2).Target, "equal: the round leader's player");
+            Assert.IsTrue(BotThirdPartyRules.SecondTeamArrived(tie, 1, 15f), "a player of a second team close to its duel");
+            Assert.IsFalse(BotThirdPartyRules.SecondTeamArrived(tie, 1, 5f));
         }
     }
 }

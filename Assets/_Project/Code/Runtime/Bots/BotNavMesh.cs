@@ -187,7 +187,7 @@ namespace Overpower.Bots
             return Vector2.Distance(new Vector2(hit.position.x, hit.position.z), new Vector2(from.x, from.z));
         }
 
-        /// <summary>Whether nothing on the tight map blocks a straight walk between two points (the Zip and the Blink check it).</summary>
+        /// <summary>Whether nothing on the tight map blocks a straight walk between two points (a kit bot's Blink landing is checked with it).</summary>
         public bool ClearWalk(Vector3 from, Vector3 to)
         {
             if (!Snap(narrow, from, SnapBodyMetres, out Vector3 start)) return false;

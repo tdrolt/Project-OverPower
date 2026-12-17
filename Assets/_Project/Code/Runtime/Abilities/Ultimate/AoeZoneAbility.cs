@@ -66,6 +66,9 @@ namespace Overpower.Abilities
 
         // ---- owner only ---------------------------------------------------------------------------
 
+        /// <summary>Owner only: the zone is out and following him, so a press throws it (no meter).</summary>
+        public bool CanThrow => CurrentChoice == AoeZoneRecast.Choice.Throw;
+
         public override bool IsReady => Owner.UltimateCharge != null && CurrentChoice != AoeZoneRecast.Choice.Refuse;
 
         public override bool TryBuildCast(in CastContext ctx, out CastPayload payload)

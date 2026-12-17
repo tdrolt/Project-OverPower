@@ -37,15 +37,26 @@ namespace Overpower.Bots
             || (retreating && nearestEnemyMetres <= trailMetres)
             || (!hasTarget && quiet && goalMetres >= trailMetres);
 
-        /// <summary>Firebob's Fuse: enough enemies around him.</summary>
-        public static bool Fuse(int enemiesWithin, int needed) => enemiesWithin >= needed;
+        /// <summary>Firebob's Fuse: enough enemies around him, or one held or slowed right on him; never while he is too hurt to see it go off.</summary>
+        public static bool Fuse(int enemiesWithin, int needed, bool closeEnemyHeldOrSlowed, float health01, float minHealth) =>
+            health01 > minHealth && (enemiesWithin >= needed || closeEnemyHeldOrSlowed);
 
-        /// <summary>Bruno's Portal hop along his way: backing off with an enemy near, or a long walk with nobody around.</summary>
-        public static bool PortalHop(bool retreating, float nearestEnemyMetres, float enemyMetres, bool quiet, bool fighting, float goalMetres, float travelMetres) =>
-            (retreating && nearestEnemyMetres <= enemyMetres) || (!fighting && quiet && goalMetres >= travelMetres);
+        /// <summary>Bruno's Portal hop along his way (he must stand on the first pad a moment to travel): backing off with an enemy near but
+        /// not closer than safeMetres, or a long walk with nobody around.</summary>
+        public static bool PortalHop(bool retreating, float nearestEnemyMetres, float enemyMetres, float safeMetres, bool quiet, bool fighting,
+            float goalMetres, float travelMetres) =>
+            (retreating && nearestEnemyMetres <= enemyMetres && nearestEnemyMetres > safeMetres) || (!fighting && quiet && goalMetres >= travelMetres);
 
-        /// <summary>Bruno's Motion Sight: an enemy seen near him lately.</summary>
-        public static bool MotionSight(float secondsSinceEnemyNear, float withinSeconds) => secondsSinceEnemyNear <= withinSeconds;
+        /// <summary>Bruno's Motion Sight: an enemy seen near him lately that he has no line to now (it went behind walls).</summary>
+        public static bool MotionSight(float secondsSinceEnemyNear, float withinSeconds, bool enemyInLineNow) =>
+            secondsSinceEnemyNear <= withinSeconds && !enemyInLineNow;
+
+        /// <summary>Bruno's Cover as a bank wall: a target known but out of his line, between minMetres and reachFraction of his gun's range;
+        /// or, hurt in a fight, to block a chaser no closer than hurtMinMetres.</summary>
+        public static bool CoverUse(bool targetKnown, bool lineOpen, float distance, float gunRange, float minMetres, float reachFraction,
+            bool inFight, float health01, float coverHealth, float hurtMinMetres) =>
+            targetKnown && ((!lineOpen && distance >= minMetres && distance <= gunRange * reachFraction)
+                            || (inFight && health01 < coverHealth && distance >= hurtMinMetres));
 
         /// <summary>Charlie's Scout drone over the zone he goes for: far enough, and nobody seen there lately.</summary>
         public static bool ScoutDrone(bool hasObjective, bool hasTarget, float objectiveMetres, float minMetres, float secondsSinceEnemyThere, float quietSeconds) =>
@@ -58,22 +69,65 @@ namespace Overpower.Bots
         public static bool SkyBeam(bool hasTarget, float distance, float maxMetres, bool meterFull, bool burning, float secondsSinceSteer, float steerSeconds) =>
             hasTarget && distance <= maxMetres && (meterFull || (burning && secondsSinceSteer >= steerSeconds));
 
-        /// <summary>Marcel's Link: a seen target in reach.</summary>
-        public static bool Link(bool targetSeen, float distance, float maxMetres) => targetSeen && distance <= maxMetres;
+        /// <summary>Marcel's Link: a seen target in reach that his marker can reach in a clear line.</summary>
+        public static bool Link(bool targetSeen, float distance, float maxMetres, bool clearLine) => targetSeen && clearLine && distance <= maxMetres;
 
-        /// <summary>Where Marcel's second Link marker goes: at a second enemy he sees, else just past the first along the same line (toward
-        /// whatever wall is behind it).</summary>
-        public static Vector3 SecondLinkPoint(Vector3 self, Vector3 first, bool hasSecond, Vector3 second, float pastMetres)
+        /// <summary>The wall spot for Marcel's second Link marker when there is no second enemy: of the wall hits found around the target, the
+        /// nearest to the target that he has a clear line to, within reach of him, and more than minDegrees off his line to the target (so the
+        /// marker misses the target's body). False with none: no Link.</summary>
+        public static bool SecondLinkWall(Vector3 self, Vector3 target, System.Collections.Generic.IReadOnlyList<(Vector3 point, bool clear)> hits,
+            float minDegrees, float reach, out Vector3 at)
         {
-            if (hasSecond) return second;
-            Vector3 along = first - self;
-            along.y = 0f;
-            if (along.sqrMagnitude < 0.0001f) return first;
-            return first + along.normalized * pastMetres;
+            at = default;
+            Vector3 toTarget = target - self; toTarget.y = 0f;
+            float best = float.MaxValue;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                var (point, clear) = hits[i];
+                Vector3 toPoint = point - self; toPoint.y = 0f;
+                if (!clear || toPoint.magnitude > reach || Vector3.Angle(toTarget, toPoint) <= minDegrees) continue;
+                Vector3 fromTarget = point - target; fromTarget.y = 0f;
+                float d = fromTarget.magnitude;
+                if (d < best) { best = d; at = point; }
+            }
+            return best < float.MaxValue;
         }
 
-        /// <summary>Marcel's Second Chance: armed as a fight starts while he is healthy, so a death in it brings him back strong.</summary>
-        public static bool SecondChance(bool inFight, float health01, float minHealth) => inFight && health01 >= minHealth;
+        /// <summary>Marcel's Second Chance, armed while he is healthy and under real threat right now: hit in the last moment, and two or more
+        /// enemies in his fight range, or one close, or a fast loss of health. Out in the open with plenty of health he first steps out of
+        /// the shooter's line (exposed), so he comes back somewhere safe.</summary>
+        public static bool SecondChance(float health01, float minHealth, bool hitJustNow, int enemiesInFightRange, float nearestMetres,
+            float closeMetres, float healthLostLately, float fastLoss, bool exposed, float waitHealth)
+        {
+            if (health01 < minHealth || !hitJustNow) return false;
+            bool threat = enemiesInFightRange >= 2 || nearestMetres <= closeMetres || healthLostLately >= fastLoss;
+            if (!threat) return false;
+            return !exposed || health01 < waitHealth || healthLostLately >= fastLoss;
+        }
+
+        /// <summary>Marcel's Blink as a long-range kit's escape: hurt and either shot by someone who has a line to him or with an enemy close.</summary>
+        public static bool BlinkEscape(float health01, float blinkHealth, bool hitByOneWithLine, float nearestMetres, float closeMetres) =>
+            health01 < blinkHealth && (hitByOneWithLine || nearestMetres <= closeMetres);
+
+        /// <summary>Which Blink landing to take: of the candidates that are standable and out of the attacker's line, the one nearest the spot
+        /// he wants to be (his team or zone); -1 with none (no Blink).</summary>
+        public static int BlinkPick(System.Collections.Generic.IReadOnlyList<(Vector3 at, bool standable, bool hidden)> candidates, Vector3 prefer)
+        {
+            int best = -1;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                var (at, standable, hidden) = candidates[i];
+                if (!standable || !hidden) continue;
+                Vector3 off = at - prefer; off.y = 0f;
+                if (off.magnitude < bestDistance) { bestDistance = off.magnitude; best = i; }
+            }
+            return best;
+        }
+
+        /// <summary>Silviu's Fence: right after his Hook pulled someone in, or an enemy in his line close by and below half health.</summary>
+        public static bool SilviuFence(bool hookLandedJustNow, int enemiesInLineWithinFence, bool closeEnemyHurt) =>
+            hookLandedJustNow || (enemiesInLineWithinFence >= 1 && closeEnemyHurt);
 
         /// <summary>Marcel's Shield: hurt in a fight.</summary>
         public static bool Shield(bool inFight, float health01, float shieldHealth) => inFight && health01 <= shieldHealth;
@@ -82,15 +136,23 @@ namespace Overpower.Bots
         public static bool AirTotem(bool hasTarget, float distance, float maxMetres) => hasTarget && distance <= maxMetres;
 
         /// <summary>Tommy's element (Tudor): Earth when he is pushed or defends a zone, Fire for close quarters, Water when he helps from the
-        /// back line or trades with a ranged kit; None out of a fight.</summary>
-        public static BotTotemChoice Totem(bool pushedOrDefending, bool hasTarget, float targetDistance, float closeMetres, float maxMetres)
+        /// back line (a teammate nearer the target than he is) or trades with a ranged kit; None out of a fight or with no line to the target.</summary>
+        public static BotTotemChoice Totem(bool pushedOrDefending, bool hasTarget, float targetDistance, float closeMetres, float maxMetres,
+            bool lineOpen, bool backLine, bool rangedTarget)
         {
-            if (!hasTarget || targetDistance > maxMetres) return BotTotemChoice.None;
+            if (!hasTarget || !lineOpen || targetDistance > maxMetres) return BotTotemChoice.None;
             if (pushedOrDefending) return BotTotemChoice.Earth;
-            return targetDistance <= closeMetres ? BotTotemChoice.Fire : BotTotemChoice.Water;
+            if (targetDistance <= closeMetres) return BotTotemChoice.Fire;
+            return backLine || rangedTarget ? BotTotemChoice.Water : BotTotemChoice.None;
         }
 
-        /// <summary>Tommy's burst: in a fight near his totem's reach.</summary>
-        public static bool TotemBurst(bool hasTarget, float distance, float maxMetres) => hasTarget && distance <= maxMetres;
+        /// <summary>Tommy's burst, judged where it goes off (his totem): Fire and Earth with the target within reach of the totem, Water with
+        /// a teammate within reach of it in a fight.</summary>
+        public static bool TotemBurst(bool hasTotem, BotTotemChoice element, float targetToTotemMetres, bool inFight, int teammatesNearTotem, float reachMetres)
+        {
+            if (!hasTotem || !inFight) return false;
+            if (element == BotTotemChoice.Water) return teammatesNearTotem >= 1;
+            return targetToTotemMetres <= reachMetres;
+        }
     }
 }

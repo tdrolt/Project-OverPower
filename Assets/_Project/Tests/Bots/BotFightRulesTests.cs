@@ -87,19 +87,55 @@ namespace Overpower.Tests
         [Test]
         public void ItShootsOnlyOnceReactedAimedInRangeAndAble()
         {
-            Assert.IsTrue(BotFireRules.ShouldFire(true, true, true, 10f, 18f, 0.2f, 0.8f, 1f, 0.25f, true));
-            Assert.IsFalse(BotFireRules.ShouldFire(false, true, true, 10f, 18f, 0.2f, 0.8f, 1f, 0.25f, true), "not seen");
-            Assert.IsFalse(BotFireRules.ShouldFire(true, false, true, 10f, 18f, 0.2f, 0.8f, 1f, 0.25f, true), "still reacting");
-            Assert.IsFalse(BotFireRules.ShouldFire(true, true, false, 10f, 18f, 0.2f, 0.8f, 1f, 0.25f, true), "not aimed");
-            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, 20f, 18f, 0.2f, 0.8f, 1f, 0.25f, true), "out of range");
-            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, 10f, 18f, 0.2f, 0.8f, 1f, 0.25f, false), "silenced, stunned or dead");
+            Assert.IsTrue(BotFireRules.ShouldFire(true, true, true, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true));
+            Assert.IsFalse(BotFireRules.ShouldFire(false, true, true, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true), "not seen");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, false, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true), "still reacting");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, false, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true), "not aimed");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, true, 20f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true), "out of range");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, false), "silenced, stunned or dead");
+        }
+
+        [Test]
+        public void ItNeverShootsIntoAWallItsTeamSeesPast()
+        {
+            Assert.IsFalse(BotFireRules.ShouldFire(true, false, true, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 1f, 0.25f, true),
+                "a teammate sees the target, but its own line is shut");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, false, true, true, 10f, 18f, 0.2f, 0.1f, 0.8f, 0.1f, 0.25f, true), "not even to finish it");
+        }
+
+        [Test]
+        public void OnlyAThroughWallsFormMayCrossAWall()
+        {
+            Assert.AreEqual(0, BotFireRules.AllowedWalls(false, 0), "a plain shot crosses none");
+            Assert.AreEqual(1, BotFireRules.AllowedWalls(true, 1), "Larry's through-one-wall form");
+            Assert.AreEqual(int.MaxValue, BotFireRules.AllowedWalls(true, -1), "any number");
         }
 
         [Test]
         public void ItStopsShootingWhenHotUnlessTheTargetIsAlmostDead()
         {
-            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, 10f, 18f, 0.85f, 0.8f, 0.6f, 0.25f, true));
-            Assert.IsTrue(BotFireRules.ShouldFire(true, true, true, 10f, 18f, 0.85f, 0.8f, 0.2f, 0.25f, true));
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, true, 10f, 18f, 0.85f, 0.1f, 0.8f, 0.6f, 0.25f, true));
+            Assert.IsTrue(BotFireRules.ShouldFire(true, true, true, true, 10f, 18f, 0.85f, 0.1f, 0.8f, 0.2f, 0.25f, true));
+        }
+
+        [Test]
+        public void AShotThatWouldOverheatTheGunWaitsUnlessItFinishesTheTarget()
+        {
+            Assert.IsFalse(BotFireRules.HeatAllows(0.65f, 0.386f, 0.8f, 1f, 0.25f), "65% plus 38.6% locks Marcel out");
+            Assert.IsTrue(BotFireRules.HeatAllows(0.65f, 0.386f, 0.8f, 0.2f, 0.25f), "the finishing shot goes anyway");
+            Assert.IsTrue(BotFireRules.HeatAllows(0.5f, 0.386f, 0.8f, 1f, 0.25f), "88.6%: still under the top");
+            Assert.IsFalse(BotFireRules.ShouldFire(true, true, true, true, 10f, 18f, 0.65f, 0.386f, 0.8f, 1f, 0.25f, true));
+        }
+
+        [Test]
+        public void AShotIsWastedWithNoTargetOutOfRangeOrIntoAWallItCannotCross()
+        {
+            Assert.IsFalse(BotFireRules.WastedShot(true, true, true, false, false), "an open line in range");
+            Assert.IsTrue(BotFireRules.WastedShot(false, true, true, false, false), "nobody to shoot");
+            Assert.IsTrue(BotFireRules.WastedShot(true, false, true, false, false), "into a wall");
+            Assert.IsTrue(BotFireRules.WastedShot(true, true, false, false, false), "out of range");
+            Assert.IsFalse(BotFireRules.WastedShot(true, false, true, true, false), "a bank shot off a wall");
+            Assert.IsFalse(BotFireRules.WastedShot(true, false, true, false, true), "Larry's shot through the one wall it may cross");
         }
 
         [Test]

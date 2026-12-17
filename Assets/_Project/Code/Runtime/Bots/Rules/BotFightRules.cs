@@ -79,14 +79,29 @@ namespace Overpower.Bots
             secondsOnThisSide > switchAfter ? -side : side;
     }
 
-    /// <summary>When a bot pulls the trigger: after its reaction, aimed, in range, able, and not overheating on purpose.</summary>
+    /// <summary>When a bot pulls the trigger: its team sees the target and its own muzzle has a line to it, after its reaction, aimed, in
+    /// range, able, and not overheating on purpose.</summary>
     public static class BotFireRules
     {
-        public static bool ShouldFire(bool targetVisible, bool reacted, bool aimed, float distance, float weaponRange, float heat01, float stopHeat,
-            float targetHealth01, float finishHealth, bool canAct) =>
-            targetVisible && reacted && aimed && canAct && distance <= weaponRange && (heat01 < stopHeat || targetHealth01 < finishHealth);
+        public static bool ShouldFire(bool targetVisible, bool lineOpen, bool reacted, bool aimed, float distance, float weaponRange, float heat01,
+            float perShot01, float stopHeat, float targetHealth01, float finishHealth, bool canAct) =>
+            targetVisible && lineOpen && reacted && aimed && canAct && distance <= weaponRange
+            && HeatAllows(heat01, perShot01, stopHeat, targetHealth01, finishHealth);
+
+        /// <summary>A shot is fired below stopHeat only when that shot itself does not overheat the gun (perShot01 = its heat over the gun's
+        /// most); a shot that may finish the target goes anyway.</summary>
+        public static bool HeatAllows(float heat01, float perShot01, float stopHeat, float targetHealth01, float finishHealth) =>
+            (heat01 < stopHeat && heat01 + perShot01 < 1f) || targetHealth01 < finishHealth;
 
         public static bool Reacted(float secondsSinceSeen, float reactionSeconds) => secondsSinceSeen >= reactionSeconds;
+
+        /// <summary>How many walls a shot may cross: the through-walls form's Max Walls (Lazer Larry: 1; below 0 = any), else none.</summary>
+        public static int AllowedWalls(bool hasIgnoreWalls, int maxWalls) => !hasIgnoreWalls ? 0 : maxWalls < 0 ? int.MaxValue : maxWalls;
+
+        /// <summary>A shot that left the gun for nothing: no target, out of range, or into a wall the shot cannot cross. A bank shot aimed off
+        /// a wall and a shot through walls its gun passes are not wasted.</summary>
+        public static bool WastedShot(bool hasTarget, bool open, bool inRange, bool banking, bool allowedWall) =>
+            !banking && (!hasTarget || !inRange || !(open || allowedWall));
     }
 
     /// <summary>The Vent: one press per lockout, inside the window, only on a lockout where the bot rolled to hit it.</summary>

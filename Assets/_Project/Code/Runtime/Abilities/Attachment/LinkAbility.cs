@@ -84,6 +84,8 @@ namespace Overpower.Abilities
 
         public float WindowSeconds => windowSeconds;
         public float MaxApart => maxApart;
+        public float MarkerRange => markerRange;
+        public float MarkerRadius => markerRadius;
 
         /// <summary>Owner only: the window for the second shot is open.</summary>
         public override bool IsActive => shotsFired == 1;

@@ -78,6 +78,16 @@ namespace Overpower.Bots
         public bool OwnerTeamDown;
         /// <summary>A bot of its team is fighting on or near the zone right now.</summary>
         public bool TeammateFightsThere;
+        /// <summary>A zone its role looks after (3v3v3): its team's Tier II for all; a laner's lane; the roamer's centre.</summary>
+        public bool InMyCare;
+        /// <summary>Another team's Tier II (next to that team's spawn).</summary>
+        public bool EnemyTierTwo;
+        /// <summary>The team that holds the zone has two or more down, or its players were last seen far from it fighting the third team.</summary>
+        public bool OwnerTeamPressed;
+        /// <summary>The lane of a teammate laner who is dead now (the roamer covers it).</summary>
+        public bool CoverForDeadMate;
+        /// <summary>Enemies its team saw lately within the defend distance of the zone: a team close enough to take it if it is left.</summary>
+        public int EnemiesApproaching;
     }
 
     /// <summary>A build as shop steps: catalogue ids and how many of each armour upgrade.</summary>

@@ -55,8 +55,7 @@ namespace Overpower.Tests
                          nameof(BotKitAbilityRules.Lance), nameof(BotKitAbilityRules.FlameWall), nameof(BotKitAbilityRules.FireTrail),
                          nameof(BotKitAbilityRules.Fuse), nameof(BotKitAbilityRules.PortalHop), nameof(BotKitAbilityRules.MotionSight),
                          nameof(BotKitAbilityRules.ScoutDrone), nameof(BotKitAbilityRules.Pulse), nameof(BotKitAbilityRules.SkyBeam),
-                         nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.SecondChance), nameof(BotKitAbilityRules.AirTotem),
-                         nameof(BotKitAbilityRules.TotemBurst) })
+                         nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.SecondChance), nameof(BotKitAbilityRules.AirTotem) })
                 Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), rule)), rule);
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "PlaceTotem", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.Totem))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.HoldCharge))));
@@ -66,6 +65,39 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TryBankShot", M(typeof(BotKitRules), nameof(BotKitRules.BankHits))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.LeadSeconds))), "the lead covers a wind-up");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
+        }
+
+        [Test]
+        public void TheTriggerNeedsTheBotsOwnLineAndCountsWhatItWastes()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "TargetWalls")), "its own line from the muzzle");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "AllowedWalls")), "Larry's one wall");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotFireRules), nameof(BotFireRules.WastedShot))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotFireRules), nameof(BotFireRules.HeatAllows))), "the bank shot's heat");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", typeof(BotBrain).GetProperty("HoldGun", Any).GetMethod), "queued keys hold the gun");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "RocketTurnPoint")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "RocketTurnPoint", M(typeof(BotKitRules), nameof(BotKitRules.RocketTurnNow))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Act", M(typeof(BotBrain), "NoteShotAndTrip")));
+            Assert.IsTrue(IlWiring.HandsOver(typeof(BotBrain), "OnEnable", M(typeof(BotBrain), "OnCast")), "real casts are counted");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "LineAround")), "it steps round to a spot with a line");
+        }
+
+        [Test]
+        public void EachKitsAbilitiesGoThroughTheirNewRules()
+        {
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.CoverUse))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.BlinkEscape))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.SilviuFence))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "BlinkSpot", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.BlinkPick))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "SecondLinkWallSpot", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.SecondLinkWall))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TotemBurstWanted", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.TotemBurst))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "PickTarget", M(typeof(BotBrain), "ThirdPartyPick")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "ThirdPartyPick", M(typeof(BotThirdPartyRules), nameof(BotThirdPartyRules.Choose))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotDirector), nameof(BotDirector.LanesOf), M(typeof(BotKitRules), nameof(BotKitRules.TierThreeLanes))),
+                "Dominion 3v3v3 gets Conquest's lanes: two laners and a roamer");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "UpdateRole", M(typeof(BotKitRules), nameof(BotKitRules.ComebackLane))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "DominionGoal", M(typeof(BuildingManager), nameof(BuildingManager.MayTeamCapture))),
+                "a Dominion bot weighs only zones next to its own");
         }
 
         [Test]
@@ -103,7 +135,9 @@ namespace Overpower.Tests
                 if (bots.KitBotFor(kit.Id) == null) problems.Add($"{kit.name}: no kit bot line");
                 if (System.Array.IndexOf(bots.LanerKits, kit) < 0) problems.Add($"{kit.name}: not in the laners' list");
                 bool laneOnly = bots.KitBotFor(kit.Id) != null && bots.KitBotFor(kit.Id).HoldsLane;
-                if (!laneOnly && System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
+                // A long-range kit may be a laner only (Missile Marcel), so a team's roamer is a brawler.
+                bool longRange = bots.KitBotFor(kit.Id) != null && bots.KitBotFor(kit.Id).Range == BotConfig.Laser;
+                if (!laneOnly && !longRange && System.Array.IndexOf(bots.RoamerKits, kit) < 0) problems.Add($"{kit.name}: not in the roamers' list");
                 if (laneOnly && System.Array.IndexOf(bots.RoamerKits, kit) >= 0) problems.Add($"{kit.name}: holds a lane but is in the roamers' list");
             }
             if (bots.LanerItems.Length == 0 || System.Array.IndexOf(bots.LanerItems, null) >= 0) problems.Add("the laners' item list is empty or has a hole");

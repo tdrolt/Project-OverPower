@@ -23,6 +23,27 @@ namespace Overpower.Bots
             return modeHasCentre ? BotRole.Roamer : BotRole.Laner;
         }
 
+        /// <summary>A team's lanes in a map with Tier II and Tier III zones (Conquest, and Dominion 3v3v3): the Tier III zones next to the Tier II
+        /// that touches its own capital (its spawn), lowest first; ownTierTwo is that Tier II, -1 (and no lanes) on a map without one.</summary>
+        public static void TierThreeLanes(int team, int zoneCount, System.Func<int, int> capitalTeamOf, System.Func<int, IReadOnlyList<int>> adjacentTo,
+            System.Func<int, int> baseTierOf, List<int> into, out int ownTierTwo)
+        {
+            into.Clear();
+            ownTierTwo = -1;
+            for (int z = 0; z < zoneCount && ownTierTwo < 0; z++)
+            {
+                if (capitalTeamOf(z) != team) continue;
+                IReadOnlyList<int> next = adjacentTo(z);
+                for (int i = 0; i < next.Count; i++)
+                    if (baseTierOf(next[i]) == 2) { ownTierTwo = next[i]; break; }
+            }
+            if (ownTierTwo < 0) return;
+            IReadOnlyList<int> lanes = adjacentTo(ownTierTwo);
+            for (int i = 0; i < lanes.Count; i++)
+                if (baseTierOf(lanes[i]) == 3) into.Add(lanes[i]);
+            into.Sort();
+        }
+
         /// <summary>Which lane (0-based) a laner at index holds; -1 for a bot that holds none.</summary>
         public static int LaneFor(int indexAmongTeamBots, int laneCount, bool modeHasCentre) =>
             RoleFor(indexAmongTeamBots, laneCount, modeHasCentre) == BotRole.Laner && laneCount > 0 ? indexAmongTeamBots % laneCount : -1;
@@ -159,21 +180,36 @@ namespace Overpower.Bots
         /// <summary>The OverPower key (X): pressed in a fight when it carries an item and the key is ready.</summary>
         public static bool PressOverPower(bool carriesItems, bool keyReady, bool fighting) => carriesItems && keyReady && fighting;
 
-        /// <summary>A charging gun (Charge Charlie): held while it wants to shoot, let go (which fires) once held releaseSeconds or when it
-        /// no longer wants to shoot.</summary>
-        public static bool HoldCharge(bool wantFire, bool holding, float heldSeconds, float releaseSeconds)
+        /// <summary>A charging gun (Charge Charlie): pressed when it wants to shoot, let go (which fires) only once the charge has been held
+        /// releaseSeconds and it wants to shoot with its own line open (aimed, in range). With the line shut or the aim off it keeps the charge
+        /// rather than fire it into a wall or at nothing.</summary>
+        public static bool HoldCharge(bool wantFire, bool holding, float heldSeconds, float releaseSeconds, bool lineOpen)
         {
             if (!holding) return wantFire;
-            return wantFire && heldSeconds < releaseSeconds;
+            if (!lineOpen || !wantFire) return true;
+            return heldSeconds < releaseSeconds;
         }
 
         /// <summary>A guided rocket (Missile Marcel) fires and turns one click at a time: a click is one frame down. With a rocket in flight
-        /// still to turn, it clicks once turnSeconds after firing; otherwise it clicks when it wants to shoot.</summary>
-        public static bool ClickRocket(bool wantFire, bool wasDown, bool rocketWaiting, float secondsSinceFired, float turnSeconds)
+        /// still to turn, it clicks only when that rocket is within his turning reach and a turn is wanted (RocketTurnNow); otherwise it
+        /// clicks when it wants to shoot.</summary>
+        public static bool ClickRocket(bool wantFire, bool wasDown, bool rocketWaiting, bool inReach, bool turnWanted)
         {
             if (wasDown) return false;
-            if (rocketWaiting) return secondsSinceFired >= turnSeconds;
+            if (rocketWaiting) return inReach && turnWanted;
             return wantFire;
         }
+
+        /// <summary>Whether to turn a waiting rocket now: onto a target its team sees, with no ability being aimed, a clear flight from the
+        /// rocket to the turn point, the turn point ahead of him (never back past him), and either the rocket already near that point
+        /// (nearMetres) or about to leave his turning reach (lastMetres from him).</summary>
+        public static bool RocketTurnNow(bool targetSeen, bool aimingAbility, bool pathClear, bool pointAhead, float rocketToPointMetres,
+            float rocketFromSelfMetres, float nearMetres, float lastMetres) =>
+            targetSeen && !aimingAbility && pathClear && pointAhead
+            && (rocketToPointMetres <= nearMetres || rocketFromSelfMetres >= lastMetres);
+
+        /// <summary>A laner of a team that lost rounds takes the other lane each lost round, so the duels change from round to round.</summary>
+        public static int ComebackLane(int lane, int laneCount, int lostRounds) =>
+            lane < 0 || laneCount <= 0 ? lane : (lane + System.Math.Max(0, lostRounds)) % laneCount;
     }
 }

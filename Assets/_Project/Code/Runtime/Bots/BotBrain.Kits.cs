@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using Overpower.Abilities;
 using Overpower.Combat;
 using Overpower.Data;
+using Overpower.Dominion;
 using Overpower.Match;
+using Overpower.Net;
 using Photon.Pun;
+using Photon.Realtime;
 using UnityEngine;
 
 namespace Overpower.Bots
@@ -45,7 +48,45 @@ namespace Overpower.Bots
         private Vector3 coverSpot;
         private float coverSeenAt = -99f;
         private float hideUntil;
-        private float rocketFiredAt = -99f;
+        private bool rocketWasWaiting;
+
+        // Its own line of fire to its target (AimAndFire): open now, since when, shut since when; which aim point passed the wall check.
+        private bool lineWasOpen;
+        private float openSince = -99f;
+        private float lineShutSince = -99f;
+        private int aimPick;
+        // What a shot fired now would be (read when the gun reports a shot): a bank shot, with an open line, or wasted.
+        private bool shotBanking, shotLineOpen, shotWasted;
+        private float seenShotAt = float.NegativeInfinity;
+        private bool shotClockRead;
+        private bool actAlive;
+        private Vector3 actLastAt;
+        // Bruno's hop: the first pad he stands on until he travels.
+        private float portalStandUntil;
+        private Vector3 portalPad;
+        // Bruno's Cover, placed as a bank wall: where and when.
+        private Vector3 coverWallAt;
+        private float coverWallSince = -99f;
+        // Whether each slot's last press had a line to the enemy it was for (a line-needing cast without one is counted as wasted).
+        private readonly bool[] pressHadLine = { true, true, true, true };
+        private float lastHookAt = -99f;
+        private bool thirdPartyHold;
+        private readonly List<ThirdPartyEnemy> thirdEnemies = new List<ThirdPartyEnemy>();
+        private readonly List<(float time, float health)> healthSamples = new List<(float, float)>();
+        private readonly List<(Vector3 point, bool clear)> wallHits = new List<(Vector3, bool)>();
+        private readonly List<(Vector3 at, bool standable, bool hidden)> blinkSpots = new List<(Vector3, bool, bool)>();
+
+        // A portal trip moves the body further than this in one frame (nothing else a portal kit has does).
+        private const float TripMetres = 4f;
+        private const float LineCacheSeconds = 0.1f;
+        // Short of the target's centre, so its own body is not counted as a wall.
+        private const float LineStopShortMetres = 0.4f;
+        private const int LinkWallDirections = 12;
+        private static readonly float[] BlinkTurns = { 0f, 45f, -45f, 90f, -90f };
+        private static int wallMask = -1;
+        private static int WallMask => wallMask >= 0 ? wallMask : (wallMask = LayerMask.GetMask("Building"));
+        private readonly RaycastHit[] lineHits = new RaycastHit[16];
+        private readonly HashSet<Collider> lineColliders = new HashSet<Collider>();
 
         /// <summary>The kit version (GameplayConfig has a kit catalogue), with or without a kit held yet.</summary>
         private bool KitVersion => director != null && director.Gameplay != null && director.Gameplay.Kits != null;
@@ -91,6 +132,7 @@ namespace Overpower.Bots
             if (team < 0) return;
             director.LanesOf(team, lanes, out ownTierTwo);
             role = director.RoleOf(view.OwnerActorNr, team, lanes.Count, out int lane);
+            if (role == BotRole.Laner && DominionMode.IsActive()) lane = BotKitRules.ComebackLane(lane, lanes.Count, LostRounds());
             laneZone = lane >= 0 && lane < lanes.Count ? lanes[lane] : -1;
         }
 
@@ -175,7 +217,31 @@ namespace Overpower.Bots
             bool hasCover = Time.time - coverSeenAt <= cfg.ZoneIntelSeconds;
             if (BotKitRules.DuckBack(kitBot.PeeksFromCover, Time.time < hideUntil, hasCover, Flat(coverSpot, Position), cfg.CoverMaxMetres))
                 return coverSpot;
+            // A full charge held in cover: peek out a step or two to the side of the cover spot where the target is in line.
+            bool chargeFull = chargeSince >= 0f && Time.time - chargeSince >= cfg.ChargeReleaseSeconds;
+            if (kitBot.PeeksFromCover && hasCover && chargeFull && TryTargetPosition(out Vector3 enemy) && PeekSpot(enemy, out Vector3 peek)) return peek;
             return objectiveZone >= 0 ? BotKitRules.Anchor(fight, objectiveCentre, kitBot.AnchorMetres) : fight;
+        }
+
+        private static readonly float[] PeekMetres = { 1.5f, -1.5f, 2f, -2f };
+
+        /// <summary>A spot 1.5-2 m to either side of the cover spot (across the line to the target) from which the target is in line.</summary>
+        private bool PeekSpot(Vector3 enemy, out Vector3 at)
+        {
+            Vector3 toEnemy = enemy - coverSpot; toEnemy.y = 0f;
+            at = coverSpot;
+            if (toEnemy.sqrMagnitude < 0.01f) return false;
+            Vector3 across = Vector3.Cross(Vector3.up, toEnemy.normalized);
+            float height = Muzzle().y - Position.y;
+            foreach (float side in PeekMetres)
+            {
+                Vector3 spot = coverSpot + across * side;
+                if (!UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit hit, 0.75f, UnityEngine.AI.NavMesh.AllAreas)) continue;
+                if (WallsBetween(hit.position + Vector3.up * height, enemy, ShotRadius()) > 0) continue;
+                at = hit.position;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>For a peeking kit: the last spot where its target had no clear line to it.</summary>
@@ -209,6 +275,261 @@ namespace Overpower.Bots
             return beamCached;
         }
 
+        // ---- its own line of fire ----
+
+        private Vector3 Muzzle() => weapon != null ? weapon.SafeMuzzlePosition : Position + Vector3.up;
+
+        /// <summary>The radius of the shot its gun fires next (the walls a fat rocket clips, a thin round slips past).</summary>
+        private float ShotRadius()
+        {
+            WeaponDefinition next = weapon != null ? weapon.WeaponForNextShot : null;
+            return next != null ? Mathf.Max(0.02f, next.ProjectileRadius) : 0.1f;
+        }
+
+        /// <summary>How many walls its next shot may cross (BotFireRules.AllowedWalls): Lazer Larry's through-walls form, once his ring is full.</summary>
+        private int AllowedWalls()
+        {
+            WeaponDefinition next = weapon != null ? weapon.WeaponForNextShot : null;
+            Overpower.Weapons.IgnoreWalls through = next != null && next.ProjectilePrefab != null ? next.ProjectilePrefab.GetComponent<Overpower.Weapons.IgnoreWalls>() : null;
+            return BotFireRules.AllowedWalls(through != null, through != null ? through.MaxWalls : 0);
+        }
+
+        /// <summary>The walls (distinct Building colliders; Barrier and Dome never stop a shot) a shot of this radius crosses from `from` to
+        /// just short of `to`, at the height it leaves from.</summary>
+        private int WallsBetween(Vector3 from, Vector3 to, float radius)
+        {
+            Vector3 end = new Vector3(to.x, from.y, to.z);
+            Vector3 leg = end - from;
+            float length = leg.magnitude - LineStopShortMetres;
+            if (length <= 0.01f) return 0;
+            int count = Physics.SphereCastNonAlloc(from, radius, leg / leg.magnitude, lineHits, length, WallMask, QueryTriggerInteraction.Ignore);
+            lineColliders.Clear();
+            for (int i = 0; i < count; i++)
+                if (lineHits[i].collider != null) lineColliders.Add(lineHits[i].collider);
+            return lineColliders.Count;
+        }
+
+        private float targetWallsAt = -99f;
+        private int targetWallsFor = -1;
+        private int targetWalls;
+
+        /// <summary>WallsBetween its muzzle and its target, looked at ten times a second.</summary>
+        private int TargetWalls(Vector3 at)
+        {
+            if (targetWallsFor == target && Time.time - targetWallsAt < LineCacheSeconds) return targetWalls;
+            targetWallsFor = target;
+            targetWallsAt = Time.time;
+            targetWalls = WallsBetween(Muzzle(), at, ShotRadius());
+            return targetWalls;
+        }
+
+        /// <summary>A clear line (no wall at all) from its muzzle to a point, for an ability shot of the given radius.</summary>
+        private bool LineTo(Vector3 at, float radius) => WallsBetween(Muzzle(), at, radius) == 0;
+
+        /// <summary>A clear line from an enemy body to this bot, at shoulder height: whether that enemy can shoot it.</summary>
+        private bool EnemyLineTo(Vector3 enemy, Vector3 to) => WallsBetween(enemy + Vector3.up * (Muzzle().y - Position.y), to, 0.1f) == 0;
+
+        /// <summary>A queued follow-up (a picked element, a Cover's turn and placing, the second marker or pad) or an open picker or Cover
+        /// hologram: the gun stays quiet until it is done, or its shot would close the picker or cancel the Cover.</summary>
+        private bool HoldGun =>
+            hasQueued
+            || (Module(AbilitySlot.Mobility) is ElementTotemAbility totem && totem.PickerOpen)
+            || (Module(AbilitySlot.Attachment) is DeployableCoverAbility cover && cover.PickerOpen);
+
+        /// <summary>Each frame: a shot that left the gun since the last frame (its counts read from what AimAndFire found then), and a portal
+        /// trip (Bruno: a jump of several metres in one frame).</summary>
+        private void NoteShotAndTrip()
+        {
+            if (weapon != null && weapon.LastShotTime != seenShotAt)
+            {
+                bool counted = shotClockRead;
+                shotClockRead = true;
+                seenShotAt = weapon.LastShotTime;
+                if (counted)
+                {
+                    tally.Shots++;
+                    if (shotBanking) tally.Banks++;
+                    else if (shotWasted) tally.WastedShots++;
+                    if (weapon.Weapon != null && weapon.Weapon.CanCharge && !shotLineOpen) tally.BlindReleases++;
+                }
+            }
+            shotClockRead = true;
+            if (actAlive && Flat(actLastAt, Position) > TripMetres && HasPortals())
+            {
+                tally.PortalTravels++;
+                portalStandUntil = 0f;
+            }
+            actAlive = true;
+            actLastAt = Position;
+        }
+
+        private bool HasPortals() =>
+            Module(AbilitySlot.Mobility) is PortalPadsAbility || Module(AbilitySlot.Attachment) is PortalPadsAbility || Module(AbilitySlot.Ultimate) is PortalPadsAbility;
+
+        /// <summary>A real cast (AbilityRunner.Cast: on this machine, after the cast went out; not a follow-up, not a refused press).</summary>
+        private void OnCast(AbilitySlot slot, int abilityId)
+        {
+            if (slot == AbilitySlot.Attachment) tally.CastsAttach++;
+            else if (slot == AbilitySlot.Mobility) tally.CastsMove++;
+            else if (slot == AbilitySlot.Ultimate) tally.CastsUlt++;
+            AbilityModule module = abilities != null ? Module(slot) : null;
+            if (module is HookAbility) lastHookAt = Time.time;
+            bool needsLine = module is LinkAbility || module is SonicPulseAbility || module is DomeAbility || module is MineAbility || module is FlameWallAbility;
+            if (needsLine && !pressHadLine[(int)ToPress(slot)]) tally.WastedCasts++;
+        }
+
+        /// <summary>Its health a few times a second over the last seconds (how fast it is losing it).</summary>
+        private void NoteHealth()
+        {
+            healthSamples.Add((Time.time, Health01));
+            float keep = cfg.SecondChanceLossSeconds;
+            while (healthSamples.Count > 0 && Time.time - healthSamples[0].time > keep) healthSamples.RemoveAt(0);
+        }
+
+        private float HealthLostLately()
+        {
+            float most = Health01;
+            foreach (var (_, h) in healthSamples) most = Mathf.Max(most, h);
+            return most - Health01;
+        }
+
+        private bool HitWithin(float seconds)
+        {
+            foreach (var pair in hitAt)
+                if (Time.time - pair.Value <= seconds) return true;
+            return false;
+        }
+
+        /// <summary>Hit lately by an enemy that has a line to it now.</summary>
+        private bool HitByOneWithLine()
+        {
+            foreach (var pair in hitAt)
+            {
+                if (Time.time - pair.Value > cfg.HitMemorySeconds || !enemyBodies.TryGetValue(pair.Key, out PhotonView body) || body == null) continue;
+                if (EnemyLineTo(body.transform.position, Position)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Seen enemies within metres that its own muzzle has a clear line to (for the abilities that need one).</summary>
+        private int EnemiesInLineWithin(float metres)
+        {
+            int count = 0;
+            foreach (var (actor, distance) in visible)
+                if (distance <= metres && enemyBodies.TryGetValue(actor, out PhotonView body) && body != null && LineTo(body.transform.position, 0.1f)) count++;
+            return count;
+        }
+
+        /// <summary>The nearest seen enemy its muzzle has a clear line to: metres (float.MaxValue with none) and where.</summary>
+        private float NearestInLine(out Vector3 at)
+        {
+            at = Position + transform.forward;
+            float best = float.MaxValue;
+            foreach (var (actor, distance) in visible)
+            {
+                if (distance >= best || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null || !LineTo(body.transform.position, 0.1f)) continue;
+                best = distance;
+                at = body.transform.position;
+            }
+            return best;
+        }
+
+        // ---- three teams ----
+
+        /// <summary>Three-team fights in Dominion (BotThirdPartyRules): wait while two enemy teams fight each other, then take the weakest;
+        /// else the weakest of the closest, ties toward the round leader. Two-team matches keep the plain pick.</summary>
+        private int ThirdPartyPick(int picked)
+        {
+            thirdPartyHold = false;
+            if (!KitMode || !DominionMode.IsActive()) return picked;
+            thirdEnemies.Clear();
+            int firstTeam = -1;
+            bool twoTeams = false;
+            foreach (var (actor, distance) in candidates)
+            {
+                if (!enemyBodies.TryGetValue(actor, out PhotonView body) || body == null || !enemyTeams.TryGetValue(actor, out int team)) continue;
+                PlayerHealth theirs = body.GetComponent<PlayerHealth>();
+                float h = theirs != null && theirs.MaxHealth > 0f ? theirs.Health / theirs.MaxHealth : 1f;
+                thirdEnemies.Add(new ThirdPartyEnemy { Actor = actor, Team = team, Position = body.transform.position, Distance = distance, Health01 = h, HitMeLately = HitMeLately(actor) });
+                if (firstTeam < 0) firstTeam = team;
+                else if (team != firstTeam) twoTeams = true;
+            }
+            if (thirdEnemies.Count == 0) return picked;
+            ThirdPartyChoice choice = BotThirdPartyRules.Choose(thirdEnemies, cfg.TeammateFightMetres, cfg.ThirdPartyPickHealth, cfg.TargetSwitchMetres, RoundLeader());
+            if (!twoTeams) return choice.Target >= 0 && choice.Target != picked && picked >= 0 ? KeepUnlessWeaker(picked, choice.Target) : picked;
+            thirdPartyHold = choice.Hold;
+            return choice.Target >= 0 ? choice.Target : picked;
+        }
+
+        /// <summary>With one enemy team in sight, a switch to a weaker enemy is made only from a target not already being shot at.</summary>
+        private int KeepUnlessWeaker(int current, int weaker) => current == target && lineWasOpen ? current : weaker;
+
+        /// <summary>The team with the most points this round, or -1.</summary>
+        private static int RoundLeader()
+        {
+            DominionDirector dominion = DominionDirector.Instance;
+            int[] points = dominion != null ? dominion.RoomState.Points : null;
+            if (points == null) return -1;
+            int best = -1;
+            for (int t = 0; t < points.Length; t++)
+                if (best < 0 || points[t] > points[best]) best = t;
+            return best >= 0 && points[best] > 0 ? best : -1;
+        }
+
+        /// <summary>In a duel with one team, a player of another enemy team close (BotThirdPartyRules.SecondTeamArrived): where to back off to
+        /// (its nearest held zone, else its Tier II).</summary>
+        private bool SecondTeamAtMyDuel(out Vector3 at)
+        {
+            at = default;
+            if (!KitMode || !DominionMode.IsActive() || target < 0 || !enemyTeams.TryGetValue(target, out int duelTeam) || objectiveStanding) return false;
+            if (!BotThirdPartyRules.SecondTeamArrived(thirdEnemies, duelTeam, cfg.OutnumberedRadiusMetres) || thirdPartyHold) return false;
+            BuildingManager zones = BuildingManager.Instance;
+            if (zones == null || zones.Current == null) return false;
+            float best = float.MaxValue;
+            int team = Team;
+            for (int z = 0; z < zones.ZoneCount; z++)
+            {
+                if (zones.Current.OwnerOf(z) != team || zones.IsSpawnZone(z) || !zones.TryGetZoneCentre(z, out Vector3 centre)) continue;
+                float d = Flat(centre, Position);
+                if (d < best) { best = d; at = SpotIn(z); }
+            }
+            if (best == float.MaxValue && ownTierTwo >= 0) { at = SpotIn(ownTierTwo); best = 0f; }
+            return best < float.MaxValue && Flat(at, Position) > ArriveMetres * 3f;
+        }
+
+        /// <summary>A team whose players its team saw lately are all far from a zone, and at least one of them close to a player of the third
+        /// team (they are fighting each other): its zone is open to the roamer.</summary>
+        private bool TeamBusyAway(int team, Vector3 zone)
+        {
+            bool any = false, fighting = false;
+            foreach (var pair in lastSeen)
+            {
+                if (!enemyTeams.TryGetValue(pair.Key, out int theirs) || theirs != team || Time.time - pair.Value.time > cfg.ZoneIntelSeconds) continue;
+                any = true;
+                if (Flat(pair.Value.position, zone) < cfg.BusyAwayMetres) return false;
+                foreach (var other in lastSeen)
+                    if (enemyTeams.TryGetValue(other.Key, out int third) && third != team && Time.time - other.Value.time <= cfg.ZoneIntelSeconds
+                        && Flat(other.Value.position, pair.Value.position) <= cfg.TeammateFightMetres) fighting = true;
+            }
+            return any && fighting;
+        }
+
+        /// <summary>Rounds its team did not win so far this match (Dominion).</summary>
+        private int LostRounds()
+        {
+            DominionDirector dominion = DominionDirector.Instance;
+            if (dominion == null) return 0;
+            DominionRoomState room = dominion.RoomState;
+            int finished = room.HistoryWinners != null ? room.HistoryWinners.Length : Mathf.Max(0, room.Round - 1);
+            int team = Team, lost = 0;
+            for (int r = 0; r < finished; r++)
+            {
+                int[] winners = DominionHistory.WinnersOfRound(room.History, room.HistoryWinners, r);
+                if (winners == null || System.Array.IndexOf(winners, team) < 0) lost++;
+            }
+            return lost;
+        }
+
         // ---- bank shots ----
 
         private const int BankRays = 24;
@@ -237,26 +558,48 @@ namespace Overpower.Bots
             if (Time.time - bankLookedAt < BankLookSeconds) { at = bankPoint; return bankFound; }
             bankLookedAt = Time.time;
             bankFound = false;
-            int walls = LayerMask.GetMask("Building", "Barrier");
+            // Only Building stops (and bounces) a round: Barrier and Dome let every shot through. The round is a sphere, so both legs are swept
+            // with its radius and the bounce takes the sphere's own contact normal.
+            float radius = Mathf.Max(0.02f, def.ProjectileRadius);
             Vector3 from = weapon.SafeMuzzlePosition;
             float range = WeaponRange();
             float best = float.MaxValue;
-            for (int i = 0; i < BankRays; i++)
+            bool coverWall = Time.time - coverWallSince <= CoverWallSeconds;
+            for (int i = 0; i < BankRays + (coverWall ? CoverWallRays : 0); i++)
             {
-                float angle = i * (360f / BankRays) * Mathf.Deg2Rad;
-                Vector3 dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                if (!Physics.Raycast(from, dir, out RaycastHit hit, range * 0.6f, walls, QueryTriggerInteraction.Ignore)) continue;
-                Vector3 bounce = Vector3.Reflect(dir, hit.normal);
-                if (!BotKitRules.BankHits(hit.point, bounce, target, BankTolerance, range - hit.distance)) continue;
-                Vector3 off = hit.point + hit.normal * 0.2f;
+                Vector3 dir;
+                bool atCover = i >= BankRays;
+                if (atCover)
+                {
+                    Vector3 toWall = coverWallAt - from; toWall.y = 0f;
+                    dir = Quaternion.Euler(0f, (i - BankRays - CoverWallRays / 2) * 4f, 0f) * toWall.normalized;
+                }
+                else
+                {
+                    float angle = i * (360f / BankRays) * Mathf.Deg2Rad;
+                    dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                }
+                if (!Physics.SphereCast(from, radius, dir, out RaycastHit hit, range * 0.6f, WallMask, QueryTriggerInteraction.Ignore)) continue;
+                Vector3 normal = hit.normal; normal.y = 0f;
+                if (normal.sqrMagnitude < 1e-4f) continue;
+                Vector3 centre = from + dir * hit.distance;
+                Vector3 bounce = Vector3.Reflect(dir, normal.normalized);
+                if (!BotKitRules.BankHits(centre, bounce, target, BankTolerance, range - hit.distance)) continue;
+                Vector3 off = centre + normal.normalized * 0.05f;
                 Vector3 end = new Vector3(target.x, off.y, target.z);
-                if (Physics.Linecast(off, end, walls, QueryTriggerInteraction.Ignore)) continue;
-                float length = hit.distance + Flat(hit.point, target);
-                if (length < best) { best = length; bankPoint = hit.point; bankFound = true; }
+                Vector3 leg = end - off;
+                if (leg.magnitude > LineStopShortMetres
+                    && Physics.SphereCast(off, radius, leg.normalized, out _, leg.magnitude - LineStopShortMetres, WallMask, QueryTriggerInteraction.Ignore)) continue;
+                // His own Cover, placed for this, is taken first.
+                float length = hit.distance + Flat(centre, target) - (atCover ? 1000f : 0f);
+                if (length < best) { best = length; bankPoint = centre; bankFound = true; }
             }
             at = bankPoint;
             return bankFound;
         }
+
+        private const float CoverWallSeconds = 10f;
+        private const int CoverWallRays = 5;
 
         // ---- items ----
 
@@ -310,16 +653,16 @@ namespace Overpower.Bots
 
         // ---- the gun ----
 
-        /// <summary>The trigger for the kit's gun: a charging gun held then let go (BotKitRules.HoldCharge), a guided rocket clicked and turned
-        /// (BotKitRules.ClickRocket); every other gun as the fire rule says.</summary>
-        private bool KitTrigger(bool want, bool wasDown, bool canAct)
+        /// <summary>The trigger for the kit's gun: a charging gun held then let go (BotKitRules.HoldCharge; kept while its line is shut), a
+        /// guided rocket clicked, and turned only at turnAt (BotKitRules.ClickRocket); every other gun as the fire rule says.</summary>
+        private bool KitTrigger(bool want, bool wasDown, bool canAct, bool lineOpen, Vector3? turnAt)
         {
             WeaponDefinition def = weapon != null ? weapon.Weapon : null;
             if (!KitMode || def == null) return want;
             if (def.CanCharge)
             {
                 if (wasDown && chargeSince < 0f) chargeSince = Time.time;
-                bool hold = BotKitRules.HoldCharge(want, wasDown, wasDown ? Time.time - chargeSince : 0f, cfg.ChargeReleaseSeconds);
+                bool hold = BotKitRules.HoldCharge(want, wasDown, wasDown ? Time.time - chargeSince : 0f, cfg.ChargeReleaseSeconds, lineOpen);
                 if (hold && !wasDown) chargeSince = Time.time;
                 if (!hold) chargeSince = -1f;
                 // The release fired the shot: a peeking kit hops back into cover.
@@ -329,24 +672,53 @@ namespace Overpower.Bots
             if (def.IsGuided)
             {
                 bool waiting = weapon.GuidedRocketWaiting;
-                bool click = BotKitRules.ClickRocket(want && canAct, wasDown, waiting, Time.time - rocketFiredAt, cfg.RocketTurnSeconds);
-                if (click && !waiting) rocketFiredAt = Time.time;
+                bool click = BotKitRules.ClickRocket(want && canAct, wasDown, waiting, weapon.GuidedRocketInReach, turnAt.HasValue);
+                if (click && waiting) tally.RocketTurns++;
+                // Once a rocket has turned or gone off, a peeking kit ducks back into cover before the next.
+                if (rocketWasWaiting && !waiting && kitBot != null && kitBot.PeeksFromCover) hideUntil = Time.time + kitBot.HideSeconds;
+                rocketWasWaiting = waiting;
                 return click;
             }
             return want;
+        }
+
+        /// <summary>Where to turn Missile Marcel's waiting rocket now (BotKitRules.RocketTurnNow): onto the point the target will be at when the
+        /// rocket gets there; null for no turn.</summary>
+        private Vector3? RocketTurnPoint(bool seen, PhotonView body, bool aimingAbility)
+        {
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            if (def == null || !def.IsGuided || !weapon.GuidedRocketWaiting || body == null) return null;
+            Vector3? flying = weapon.GuidedRocketPosition;
+            if (!flying.HasValue || !weapon.GuidedRocketInReach) return null;
+            Vector3 rocket = flying.Value;
+            Vector3 enemy = body.transform.position;
+            Vector3 point = enemy + targetVelocity * (Flat(rocket, enemy) / Mathf.Max(1f, weapon.GuidedRocketSpeed));
+            point.y = enemy.y;
+            Vector3 leg = new Vector3(point.x, rocket.y, point.z) - rocket;
+            bool clear = leg.magnitude < 0.05f
+                || !Physics.SphereCast(rocket, def.ProjectileRadius, leg.normalized, out _, leg.magnitude, WallMask, QueryTriggerInteraction.Ignore);
+            Vector3 toRocket = rocket - Position; toRocket.y = 0f;
+            Vector3 toPoint = point - Position; toPoint.y = 0f;
+            bool ahead = Vector3.Dot(toRocket, toPoint) > 0f;
+            bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres,
+                def.GuidedRedirectRange - cfg.RocketTurnLastMetres);
+            return now ? point : (Vector3?)null;
         }
 
         // ---- the abilities ----
 
         private AbilityModule Module(AbilitySlot slot) => abilities.StatusFor(slot) as AbilityModule;
 
-        private bool ReadyKit(AbilitySlot slot) =>
-            abilities.BlockFor(slot) == CastBlock.None && !abilities.CasterLocked && pending.Slot == PressSlot.None && !hasQueued
+        /// <summary>A slot it may press now. An emergency press (an escape Blink, Second Chance under fire) does not wait for queued follow-ups:
+        /// it drops them.</summary>
+        private bool ReadyKit(AbilitySlot slot, bool emergency = false) =>
+            abilities.BlockFor(slot) == CastBlock.None && !abilities.CasterLocked && pending.Slot == PressSlot.None && (!hasQueued || emergency)
             && BotPressRules.MayPressAgain(Time.time - lastPressAt[(int)ToPress(slot)], cfg.PressRetrySeconds);
 
         private bool MeterFull => ultimate != null && ultimate.IsFull;
 
-        /// <summary>Each slot's ability by its own rule; one press per think (the first that wants it). Nothing else while Tommy's picker is open.</summary>
+        /// <summary>Each slot's ability by its own rule; one press per think (the first that wants it). Nothing else while Tommy's picker is open.
+        /// Silviu weighs his Hook before his Zip (the better catch for a shotgun).</summary>
         private void ChooseKitAbilities()
         {
             if (Module(AbilitySlot.Mobility) is ElementTotemAbility picker && picker.PickerOpen) return;
@@ -355,14 +727,24 @@ namespace Overpower.Bots
             float distance = hasTarget ? Flat(targetAt, Position) : float.MaxValue;
             float nearest = NearestVisibleEnemyMetres();
             Vector3 nearestAt = NearestVisibleEnemyPosition();
+            float nearestInLine = NearestInLine(out Vector3 nearestInLineAt);
             if (nearest <= cfg.MotionSightMetres) lastEnemyNearAt = Time.time;
             var v = new KitView
             {
                 HasTarget = hasTarget, Seen = seen, TargetAt = targetAt, Distance = distance, Nearest = nearest, NearestAt = nearestAt,
+                NearestInLine = nearestInLine, NearestInLineAt = nearestInLineAt,
+                InLine = seen && LineTo(targetAt, 0.1f),
                 Retreating = stance == BotStance.Retreat,
                 Quiet = Time.time - lastEnemySeenAt >= cfg.SprintQuietSeconds,
                 GoalMetres = goal.HasValue ? Flat(goal.Value, Position) : 0f,
             };
+            if (Module(AbilitySlot.Attachment) is HookAbility)
+            {
+                Use(AbilitySlot.Attachment, PressSlot.Attachment, v);
+                Use(AbilitySlot.Mobility, PressSlot.Mobility, v);
+                Use(AbilitySlot.Ultimate, PressSlot.Ultimate, v);
+                return;
+            }
             Use(AbilitySlot.Mobility, PressSlot.Mobility, v);
             Use(AbilitySlot.Ultimate, PressSlot.Ultimate, v);
             Use(AbilitySlot.Attachment, PressSlot.Attachment, v);
@@ -370,9 +752,17 @@ namespace Overpower.Bots
 
         private struct KitView
         {
-            public bool HasTarget, Seen, Retreating, Quiet;
-            public Vector3 TargetAt, NearestAt;
-            public float Distance, Nearest, GoalMetres;
+            public bool HasTarget, Seen, InLine, Retreating, Quiet;
+            public Vector3 TargetAt, NearestAt, NearestInLineAt;
+            public float Distance, Nearest, NearestInLine, GoalMetres;
+        }
+
+        /// <summary>A press of an ability that needs a line, noting whether it had one (a cast without one counts as wasted).</summary>
+        private void PressWithLine(PressSlot key, Vector3? aimAt, bool hadLine)
+        {
+            if (pending.Slot != PressSlot.None) return;
+            pressHadLine[(int)key] = hadLine;
+            Press(key, aimAt);
         }
 
         private void Use(AbilitySlot slot, PressSlot key, KitView v)
@@ -381,6 +771,7 @@ namespace Overpower.Bots
             if (module == null) return;
             bool ready = ReadyKit(slot);
             bool ultimateReady = ready && MeterFull;
+            bool rocketOut = weapon != null && weapon.Weapon != null && weapon.Weapon.IsGuided && weapon.GuidedRocketWaiting;
             switch (module)
             {
                 // The three old builds' abilities keep their rules.
@@ -404,52 +795,71 @@ namespace Overpower.Bots
                         Press(key, v.TargetAt);
                     break;
                 case DeployableCoverAbility _:
-                    if (ready && BotAbilityRules.Cover(v.Seen, Health01, cfg.CoverHealth, v.Distance, cfg.CoverMinMetres)) PlaceCover(key, v);
+                    if (ready && BotKitAbilityRules.CoverUse(v.HasTarget, lineWasOpen, v.Distance, WeaponRange(), cfg.CoverBankMinMetres, cfg.CoverReachFraction,
+                            v.Seen, Health01, cfg.CoverHealth, cfg.CoverHurtMinMetres))
+                        PlaceCover(key, v);
                     break;
-                case AoeZoneAbility _:
-                    if (ultimateReady && BotAbilityRules.HealZone(v.HasTarget || v.Retreating, Health01, LowestTeammateHealthNear(cfg.HealZoneTeammateMetres), cfg.HealZoneHealth))
+                case AoeZoneAbility zone:
+                    if (zone.CanThrow)
+                    {
+                        // The zone is out and follows him: throw it onto a hurt teammate near him (no meter).
+                        if (ready && HurtTeammateNear(cfg.HerbertHealZoneMetres, cfg.FenceHurtHealth, out Vector3 mateAt)) Press(key, mateAt);
+                    }
+                    else if (ultimateReady && BotAbilityRules.HealZone(v.HasTarget || v.Retreating, Health01, LowestTeammateHealthNear(cfg.HerbertHealZoneMetres), cfg.HealZoneHealth))
                         Press(key, null);
                     break;
                 case ElectricFenceAbility _:
-                    if (ultimateReady && BotAbilityRules.Fence(EnemiesWithin(cfg.FenceMetres), EnemiesWithin(cfg.FenceTwoEnemiesMetres))) Press(key, null);
+                    bool hookLanded = Time.time - lastHookAt <= cfg.FenceAfterHookSeconds && v.HasTarget && v.Distance <= cfg.FenceMetres;
+                    bool closeHurt = NearestInLineHealth01(cfg.FenceMetres) < cfg.FenceHurtHealth;
+                    if (ultimateReady && BotKitAbilityRules.SilviuFence(hookLanded, EnemiesInLineWithin(cfg.FenceMetres), closeHurt)) Press(key, null);
                     break;
                 case BlinkAbility _:
-                    if (ready && v.Nearest < float.MaxValue && BotAbilityRules.Blink(Health01, cfg.BlinkHealth, v.Nearest, cfg.BlinkEnemyMetres))
-                        Press(key, BotAbilityRules.AwayFrom(Position, v.NearestAt, BlinkAwayMetres));
+                    if (ReadyKit(slot, true) && BotKitAbilityRules.BlinkEscape(Health01, cfg.KitBlinkHealth, HitByOneWithLine(), v.Nearest, cfg.KitBlinkEnemyMetres)
+                        && BlinkSpot(v, out Vector3 landing))
+                    {
+                        queuedPresses.Clear();
+                        Press(key, landing);
+                    }
                     break;
 
                 // The kits' own.
-                case HookAbility _:
-                    if (ready && BotKitAbilityRules.Hook(v.Seen, v.Distance, cfg.HookMinMetres, cfg.HookMaxMetres, v.Seen && ClearShot(v.TargetAt), Health01, cfg.HookMinHealth))
+                case HookAbility hook:
+                    if (ready && BotKitAbilityRules.Hook(v.Seen, v.Distance, cfg.HookMinMetres, Mathf.Min(cfg.HookMaxMetres, hook.Range), v.Seen && ClearShot(v.TargetAt),
+                            Health01, cfg.HookMinHealth))
                         Press(key, v.TargetAt);
                     break;
                 case DomeAbility _:
-                    if (ready && BotKitAbilityRules.Dome(v.HasTarget, Health01, cfg.DomeHealth, v.Nearest, cfg.DomeEnemyMetres))
-                        Press(key, Position + aimDirection * 0.5f);
+                    if (ready && BotKitAbilityRules.Dome(v.Seen, Health01, cfg.DomeHealth, v.NearestInLine, cfg.DomeEnemyMetres))
+                        PressWithLine(key, Position + aimDirection * 0.5f, v.NearestInLine <= cfg.DomeEnemyMetres || Health01 <= cfg.DomeHealth);
                     break;
                 case MineAbility _:
-                    if (ready && BotKitAbilityRules.Trap(v.Nearest, cfg.TrapEnemyMetres)) Press(key, v.NearestAt);
+                    if (ready && BotKitAbilityRules.Trap(v.NearestInLine, cfg.TrapEnemyMetres)) PressWithLine(key, v.NearestInLineAt, true);
                     break;
                 case LazerLanceAbility _:
                     if (ultimateReady && BotKitAbilityRules.Lance(v.Seen, v.Distance, cfg.LanceMetres, Time.time - targetSeenSince, cfg.LanceSeenSeconds))
                         Press(key, v.TargetAt);
                     break;
                 case FlameWallAbility _:
-                    if (ready && BotKitAbilityRules.FlameWall(v.Seen, v.Distance, cfg.FlameWallMetres)) Press(key, v.TargetAt);
+                    if (ready && BotKitAbilityRules.FlameWall(v.InLine, v.Distance, cfg.FlameWallMetres))
+                        PressWithLine(key, v.Retreating ? Position + (v.TargetAt - Position).normalized * cfg.FlameWallRetreatMetres : v.TargetAt, true);
                     break;
                 case FireTrailAbility _:
                     if (ready && BotKitAbilityRules.FireTrail(v.HasTarget, v.Distance, FightMax, cfg.FireTrailMetres, v.Retreating, v.Nearest, v.Quiet, v.GoalMetres))
                         Press(key, null);
                     break;
                 case FuseAbility _:
-                    if (ultimateReady && BotKitAbilityRules.Fuse(EnemiesWithin(cfg.FuseMetres), cfg.FuseEnemies)) Press(key, null);
+                    if (ultimateReady && BotKitAbilityRules.Fuse(EnemiesInLineWithin(cfg.FuseMetres), cfg.FuseEnemies, CloseEnemyHeldOrSlowed(cfg.FuseCloseMetres),
+                            Health01, cfg.FuseMinHealth))
+                        Press(key, null);
                     break;
                 case PortalPadsAbility _:
-                    if (ready && BotKitAbilityRules.PortalHop(v.Retreating, v.Nearest, cfg.PortalEnemyMetres, v.Quiet, v.HasTarget, v.GoalMetres, cfg.PortalTravelMetres))
+                    if (ready && BotKitAbilityRules.PortalHop(v.Retreating, v.Nearest, cfg.PortalEnemyMetres, cfg.PortalSafeMetres, v.Quiet, v.HasTarget, v.GoalMetres,
+                            cfg.PortalTravelMetres))
                         HopByPortal(key);
                     break;
                 case MotionSightAbility _:
-                    if (ultimateReady && BotKitAbilityRules.MotionSight(Time.time - lastEnemyNearAt, cfg.ZoneIntelSeconds)) Press(key, null);
+                    if (ultimateReady && BotKitAbilityRules.MotionSight(Time.time - lastEnemyNearAt, cfg.ZoneIntelSeconds, v.NearestInLine <= cfg.MotionSightMetres))
+                        Press(key, null);
                     break;
                 case ScoutDroneAbility _:
                     bool quietThere = objectiveZone >= 0 && EnemiesKnownNear(objectiveCentre, cfg.ObjectiveGuardMetres, cfg.DroneQuietSeconds) == 0;
@@ -460,75 +870,236 @@ namespace Overpower.Bots
                         Press(key, null);
                     }
                     break;
-                case SonicPulseAbility _:
-                    if (ready && BotKitAbilityRules.Pulse(v.Nearest, cfg.PulseMetres)) Press(key, v.NearestAt);
+                case SonicPulseAbility pulse:
+                    if (ready && BotKitAbilityRules.Pulse(v.NearestInLine, Mathf.Min(cfg.PulseMetres, pulse.ConeRange))) PressWithLine(key, v.NearestInLineAt, true);
                     break;
                 case SkyBeamAbility sky:
                     // A burning beam is steered without the meter (the ability's own readiness allows it).
-                    if (ready && BotKitAbilityRules.SkyBeam(v.Seen, v.Distance, cfg.SkyBeamMetres, MeterFull, sky.IsActive, Time.time - lastSteerAt, cfg.SkyBeamSteerSeconds))
+                    if (ready && BotKitAbilityRules.SkyBeam(v.Seen, v.Distance, Mathf.Min(cfg.SkyBeamMetres, sky.Range), MeterFull, sky.IsActive,
+                            Time.time - lastSteerAt, cfg.SkyBeamSteerSeconds))
                     {
                         lastSteerAt = Time.time;
                         Press(key, v.TargetAt);
                     }
                     break;
-                case LinkAbility _:
-                    if (ready && BotKitAbilityRules.Link(v.Seen, v.Distance, cfg.LinkMetres))
+                case LinkAbility link:
+                    if (ready && !rocketOut && BotKitAbilityRules.Link(v.Seen, v.Distance, Mathf.Min(cfg.LinkMetres, link.MarkerRange),
+                            v.Seen && LineTo(v.TargetAt, link.MarkerRadius)))
                     {
-                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out Vector3 second);
-                        Press(key, v.TargetAt);
-                        Queue(key, BotKitAbilityRules.SecondLinkPoint(Position, v.TargetAt, hasSecond, second, LinkPastMetres), cfg.LinkSecondSeconds);
+                        Vector3 second;
+                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second) && LineTo(second, link.MarkerRadius);
+                        if (!hasSecond && !SecondLinkWallSpot(v.TargetAt, link, out second)) break;
+                        PressWithLine(key, v.TargetAt, true);
+                        Queue(key, second, cfg.LinkSecondSeconds);
                     }
                     break;
                 case SecondChanceAbility _:
-                    if (ultimateReady && BotKitAbilityRules.SecondChance(v.Seen, Health01, cfg.SecondChanceHealth)) Press(key, null);
+                    bool exposed = v.Nearest < float.MaxValue && EnemyLineTo(v.NearestAt, Position);
+                    if (!rocketOut && ReadyKit(slot, true) && MeterFull
+                        && BotKitAbilityRules.SecondChance(Health01, cfg.SecondChanceHealth, HitWithin(cfg.SecondChanceHitSeconds), EnemiesWithin(FightMax), v.Nearest,
+                            cfg.SecondChanceCloseMetres, HealthLostLately(), cfg.SecondChanceLossFraction, exposed, cfg.SecondChanceWaitHealth))
+                    {
+                        queuedPresses.Clear();
+                        Press(key, null);
+                    }
                     break;
                 case InvulnerabilityAbility _:
                     if (ultimateReady && BotKitAbilityRules.Shield(v.HasTarget, Health01, cfg.ShieldHealth)) Press(key, null);
                     break;
                 case AirTotemAbility _:
-                    if (ready && BotKitAbilityRules.AirTotem(v.Seen, v.Distance, cfg.AirTotemMetres)) Press(key, v.TargetAt);
+                    if (ready && BotKitAbilityRules.AirTotem(v.InLine, v.Distance, cfg.AirTotemMetres)) Press(key, v.TargetAt);
                     break;
                 case ElementTotemAbility _:
                     if (ready) PlaceTotem(key, v);
                     break;
                 case TotemBurstAbility _:
-                    if (ultimateReady && BotKitAbilityRules.TotemBurst(v.Seen, v.Distance, cfg.TotemBurstMetres)) Press(key, null);
+                    if (ultimateReady && TotemBurstWanted(v)) Press(key, null);
                     break;
             }
         }
 
-        /// <summary>Tommy opens his picker and places the element BotKitAbilityRules.Totem chooses with the key that picks it (Shift Fire,
-        /// right click Earth, Space Water), in one go.</summary>
-        private void PlaceTotem(PressSlot key, KitView v)
+        /// <summary>Tommy's burst where it goes off, at his totem (BotKitAbilityRules.TotemBurst).</summary>
+        private bool TotemBurstWanted(KitView v)
         {
-            bool onZone = (objectiveUrgent || (kitBot != null && kitBot.TotemOnZone)) && objectiveStanding;
-            bool pushed = onZone || stance != BotStance.Fight;
-            BotTotemChoice choice = BotKitAbilityRules.Totem(pushed, v.Seen, v.Distance, cfg.TotemCloseMetres, cfg.ElementTotemMetres);
-            if (choice == BotTotemChoice.None) return;
-            PressSlot pick = choice == BotTotemChoice.Earth ? PressSlot.Attachment : choice == BotTotemChoice.Water ? PressSlot.Ultimate : PressSlot.Mobility;
-            Vector3 spot = choice == BotTotemChoice.Earth ? objectiveCentre : choice == BotTotemChoice.Water ? Position + aimDirection * 0.5f : v.TargetAt;
-            Press(key, spot);
-            Queue(pick, spot, PickerFollowUpSeconds);
+            ElementTotem totem = ElementTotem.LiveFor(view.OwnerActorNr);
+            if (totem == null) return false;
+            BotTotemChoice element = totem.Element == TotemElement.Ice ? BotTotemChoice.Water : totem.Element == TotemElement.Earth ? BotTotemChoice.Earth
+                : totem.Element == TotemElement.Fire ? BotTotemChoice.Fire : BotTotemChoice.None;
+            int matesNear = 0;
+            foreach (var (_, at) in mates)
+                if (Flat(at, totem.Position) <= TotemBurstReach) matesNear++;
+            return BotKitAbilityRules.TotemBurst(true, element, v.HasTarget ? Flat(v.TargetAt, totem.Position) : float.MaxValue, v.Seen, matesNear, TotemBurstReach);
         }
 
-        /// <summary>Bruno's Cover, angled for a bank shot: the wall to one side of the line to his target, turned (BotKitRules.CoverTurns) so
-        /// his rounds bounce off it toward the target; right click shows it, Space/Shift turn it, right click places it.</summary>
+        // Totem Burst's reach round the totem (Totem Burst.prefab: earth and ice radius 5).
+        private const float TotemBurstReach = 5f;
+
+        /// <summary>A living teammate within metres below health01, the most hurt first (Herbert throws his Heal Zone onto them).</summary>
+        private bool HurtTeammateNear(float metres, float health01, out Vector3 at)
+        {
+            at = default;
+            float lowest = health01;
+            int team = Team;
+            foreach (Photon.Realtime.Player player in PhotonNetwork.CurrentRoom.Players.Values)
+            {
+                if (player.ActorNumber == view.OwnerActorNr || Overpower.Net.Teams.IsSpectator(player) || !Overpower.Net.Teams.TryGetTeam(player, out int theirs) || theirs != team) continue;
+                PhotonView body = PlayerLookup.GetPhotonViewFor(player.ActorNumber);
+                PlayerHealth h = body != null ? body.GetComponent<PlayerHealth>() : null;
+                if (h == null || !h.IsAlive || h.MaxHealth <= 0f || Flat(body.transform.position, Position) > metres) continue;
+                float f = h.Health / h.MaxHealth;
+                if (f >= lowest) continue;
+                lowest = f;
+                at = body.transform.position;
+            }
+            return lowest < health01;
+        }
+
+        /// <summary>The health (0..1) of the nearest enemy in its line within metres; 1 with none.</summary>
+        private float NearestInLineHealth01(float metres)
+        {
+            float best = float.MaxValue, health01 = 1f;
+            foreach (var (actor, distance) in visible)
+            {
+                if (distance > metres || distance >= best || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null || !LineTo(body.transform.position, 0.1f)) continue;
+                PlayerHealth h = body.GetComponent<PlayerHealth>();
+                if (h == null || h.MaxHealth <= 0f) continue;
+                best = distance;
+                health01 = h.Health / h.MaxHealth;
+            }
+            return health01;
+        }
+
+        /// <summary>A seen enemy within metres that is held, stunned or slowed (Firebob's one-enemy Fuse).</summary>
+        private bool CloseEnemyHeldOrSlowed(float metres)
+        {
+            foreach (var (actor, distance) in visible)
+            {
+                if (distance > metres || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null) continue;
+                PlayerStatusEffects status = body.GetComponent<PlayerStatusEffects>();
+                if (status != null && (status.IsHeld || status.IsStunned || status.Slow > 0f)) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Marcel's Blink landing (BotKitAbilityRules.BlinkPick): straight away from the nearest enemy, or 45 or 90 degrees off it, on
+        /// the map, reachable in a straight line, and out of that enemy's line; the one nearest his zone or Tier II.</summary>
+        private bool BlinkSpot(KitView v, out Vector3 at)
+        {
+            at = default;
+            Vector3 threat = v.Nearest < float.MaxValue ? v.NearestAt : v.HasTarget ? v.TargetAt : Position - transform.forward;
+            Vector3 away = Position - threat; away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = -transform.forward;
+            away.Normalize();
+            blinkSpots.Clear();
+            foreach (float turn in BlinkTurns)
+            {
+                Vector3 spot = Position + Quaternion.Euler(0f, turn, 0f) * away * BlinkAwayMetres;
+                bool standable = UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas)
+                    && (director == null || director.NavMesh.ClearWalk(Position, hit.position));
+                Vector3 landing = standable ? hit.position : spot;
+                blinkSpots.Add((landing, standable, !EnemyLineTo(threat, landing)));
+            }
+            Vector3 prefer = objectiveZone >= 0 ? objectiveCentre : ownTierTwo >= 0 && BuildingManager.Instance != null
+                && BuildingManager.Instance.TryGetZoneCentre(ownTierTwo, out Vector3 tierTwo) ? tierTwo : HomePoint();
+            int pick = BotKitAbilityRules.BlinkPick(blinkSpots, prefer);
+            if (pick < 0) return false;
+            at = blinkSpots[pick].at;
+            return true;
+        }
+
+        /// <summary>Marcel's second Link marker with no second enemy: a wall beside the target (BotKitAbilityRules.SecondLinkWall), found by
+        /// rays from the target in twelve directions as far as the marks may be apart and his marker still reaches.</summary>
+        private bool SecondLinkWallSpot(Vector3 first, LinkAbility link, out Vector3 at)
+        {
+            wallHits.Clear();
+            float reach = link.MarkerRange;
+            float length = Mathf.Min(link.MaxApart, reach - Flat(first, Position));
+            Vector3 from = new Vector3(first.x, Muzzle().y, first.z);
+            if (length > 0.5f)
+                for (int i = 0; i < LinkWallDirections; i++)
+                {
+                    Vector3 dir = Quaternion.Euler(0f, i * (360f / LinkWallDirections), 0f) * Vector3.forward;
+                    if (!Physics.Raycast(from, dir, out RaycastHit hit, length, WallMask, QueryTriggerInteraction.Ignore)) continue;
+                    Vector3 point = hit.point - dir * (link.MarkerRadius + 0.05f);
+                    Vector3 toWall = hit.point - Muzzle(); toWall.y = 0f;
+                    // The marker must reach this wall itself: the first wall on its way from him is this one.
+                    bool clear = toWall.magnitude > 0.1f && Physics.SphereCast(Muzzle(), link.MarkerRadius, toWall.normalized, out RaycastHit first2, toWall.magnitude + 0.5f,
+                        WallMask, QueryTriggerInteraction.Ignore) && first2.collider == hit.collider;
+                    wallHits.Add((point, clear));
+                }
+            return BotKitAbilityRules.SecondLinkWall(Position, first, wallHits, cfg.LinkWallMinDegrees, reach, out at);
+        }
+
+        /// <summary>Tommy opens his picker and places the element BotKitAbilityRules.Totem chooses with the key that picks it (Shift Fire,
+        /// right click Earth, Space Water), in one go. Earth goes between the zone he holds and the target, or in front of a chaser.</summary>
+        private void PlaceTotem(PressSlot key, KitView v)
+        {
+            bool onZone = (objectiveUrgent || (kitBot != null && kitBot.TotemOnZone)) && objectiveStanding && objectiveZone >= 0;
+            bool pushed = onZone || stance != BotStance.Fight;
+            bool backLine = false;
+            foreach (var (_, at) in mates)
+                if (Flat(at, v.TargetAt) < v.Distance - 1f) backLine = true;
+            bool rangedTarget = false;
+            Photon.Realtime.Player enemy = target >= 0 && PhotonNetwork.CurrentRoom != null ? PhotonNetwork.CurrentRoom.GetPlayer(target) : null;
+            if (enemy != null)
+            {
+                BotConfig.KitBot line = cfg.KitBotFor(KitClaims.KitOf(enemy));
+                rangedTarget = line != null && line.Range == BotConfig.Laser;
+            }
+            BotTotemChoice choice = BotKitAbilityRules.Totem(pushed, v.Seen, v.Distance, cfg.TotemCloseMetres, cfg.ElementTotemMetres, v.InLine, backLine, rangedTarget);
+            if (choice == BotTotemChoice.None) return;
+            PressSlot pick = choice == BotTotemChoice.Earth ? PressSlot.Attachment : choice == BotTotemChoice.Water ? PressSlot.Ultimate : PressSlot.Mobility;
+            Vector3 spot;
+            if (choice == BotTotemChoice.Earth)
+            {
+                Vector3 from = onZone ? objectiveCentre : v.TargetAt;
+                Vector3 toward = onZone ? v.TargetAt - objectiveCentre : Position - v.TargetAt;
+                toward.y = 0f;
+                spot = from + (toward.sqrMagnitude > 0.01f ? toward.normalized * Mathf.Min(cfg.TotemEarthAheadMetres, toward.magnitude) : Vector3.zero);
+            }
+            else spot = choice == BotTotemChoice.Water ? Position + aimDirection * 0.5f : v.TargetAt;
+            Press(key, spot);
+            Queue(pick, spot, PickerFollowUpSeconds, NeedsPicker.Totem);
+        }
+
+        /// <summary>Bruno's Cover as a bank wall: to one side of the line to his target, turned (BotKitRules.CoverTurns) so his rounds bounce off it
+        /// to the target; the side whose bounce reaches it (BotKitRules.BankHits), none when neither does. Right click shows it, Space/Shift turn
+        /// it, right click places it; TryBankShot then tries this wall first.</summary>
         private void PlaceCover(PressSlot key, KitView v)
         {
             Vector3 toTarget = v.TargetAt - Position;
             toTarget.y = 0f;
             if (toTarget.sqrMagnitude < 0.01f) return;
-            Vector3 side = Vector3.Cross(Vector3.up, toTarget.normalized) * (strafeSide >= 0 ? 1f : -1f);
-            Vector3 spot = Position + toTarget * 0.5f + side * cfg.CoverBankSideMetres;
-            int turns = BotKitRules.CoverTurns(Position, spot, v.TargetAt, cfg.CoverTurnDegrees, cfg.CoverMaxTurns);
-            Press(key, spot);
-            PressSlot turnKey = turns > 0 ? PressSlot.Ultimate : PressSlot.Mobility;
-            for (int i = 0; i < Mathf.Abs(turns); i++)
-                Queue(turnKey, spot, PickerFollowUpSeconds);
-            Queue(key, spot, PickerFollowUpSeconds);
+            float range = WeaponRange();
+            Vector3 chosen = default;
+            int chosenTurns = 0;
+            bool found = false;
+            for (int s = 0; s < 2 && !found; s++)
+            {
+                float sideSign = (s == 0 ? 1f : -1f) * (strafeSide >= 0 ? 1f : -1f);
+                Vector3 side = Vector3.Cross(Vector3.up, toTarget.normalized) * sideSign;
+                Vector3 spot = Position + toTarget * 0.5f + side * cfg.CoverBankSideMetres;
+                int turns = BotKitRules.CoverTurns(Position, spot, v.TargetAt, cfg.CoverTurnDegrees, cfg.CoverMaxTurns);
+                Vector3 incoming = spot - Position; incoming.y = 0f;
+                Vector3 normal = Quaternion.Euler(0f, turns * cfg.CoverTurnDegrees, 0f) * incoming.normalized;
+                Vector3 bounce = Vector3.Reflect(incoming.normalized, normal);
+                if (!BotKitRules.BankHits(spot, bounce, v.TargetAt, BankTolerance * 2f, range - incoming.magnitude)) continue;
+                if (!LineTo(spot, 0.1f) || WallsBetween(new Vector3(spot.x, Muzzle().y, spot.z), v.TargetAt, 0.1f) > 0) continue;
+                chosen = spot;
+                chosenTurns = turns;
+                found = true;
+            }
+            if (!found) return;
+            coverWallAt = chosen;
+            coverWallSince = Time.time;
+            Press(key, chosen);
+            PressSlot turnKey = chosenTurns > 0 ? PressSlot.Ultimate : PressSlot.Mobility;
+            for (int i = 0; i < Mathf.Abs(chosenTurns); i++)
+                Queue(turnKey, chosen, PickerFollowUpSeconds, NeedsPicker.Cover);
+            Queue(key, chosen, PickerFollowUpSeconds, NeedsPicker.Cover);
         }
 
-        /// <summary>Bruno's hop: the first pad a step ahead on his way, the second further along; walking on he steps through the first.</summary>
+        /// <summary>Bruno's hop: the first pad a step ahead on his way, the second further along; then he stands on the first until he travels.</summary>
         private void HopByPortal(PressSlot key)
         {
             Vector3 way = goal.HasValue ? goal.Value - Position : aimDirection;
@@ -543,6 +1114,8 @@ namespace Overpower.Bots
             Vector3 first = Position + way * cfg.PortalFirstPadMetres;
             Press(key, first);
             Queue(key, first + way * cfg.PortalHopMetres, PadFollowUpSeconds);
+            portalPad = first;
+            portalStandUntil = Time.time + PadFollowUpSeconds + cfg.PortalStandSeconds;
         }
 
         /// <summary>The nearest other seen enemy within metres of the target, for Marcel's second Link marker.</summary>
@@ -559,11 +1132,14 @@ namespace Overpower.Bots
             return best < float.MaxValue;
         }
 
+        /// <summary>What a queued key needs still open when it goes: Tommy's element picker or Bruno's Cover hologram.</summary>
+        private enum NeedsPicker { None, Totem, Cover }
+
         /// <summary>A follow-up press (the second marker, the second pad, the picked element) after seconds.</summary>
-        private void Queue(PressSlot slot, Vector3? aimAt, float seconds)
+        private void Queue(PressSlot slot, Vector3? aimAt, float seconds, NeedsPicker needs = NeedsPicker.None)
         {
             float after = queuedPresses.Count > 0 ? queuedPresses[queuedPresses.Count - 1].At : Time.time;
-            queuedPresses.Add((new PendingPress { Slot = slot, Stage = 0, AimAt = aimAt }, Mathf.Max(after, Time.time) + seconds));
+            queuedPresses.Add((new PendingPress { Slot = slot, Stage = 0, AimAt = aimAt, Needs = (int)needs }, Mathf.Max(after, Time.time) + seconds));
         }
 
         private void StartQueuedPress()
@@ -572,6 +1148,14 @@ namespace Overpower.Bots
             PendingPress queued = queuedPresses[0].Press;
             queuedPresses.RemoveAt(0);
             if (!Alive) return;
+            // Its picker or hologram closed (cancelled, or timed out): the keys left would cast other abilities. Drop them.
+            bool open = queued.Needs == (int)NeedsPicker.Totem ? Module(AbilitySlot.Mobility) is ElementTotemAbility t && t.PickerOpen
+                : queued.Needs != (int)NeedsPicker.Cover || (Module(AbilitySlot.Attachment) is DeployableCoverAbility c && c.PickerOpen);
+            if (!open)
+            {
+                queuedPresses.Clear();
+                return;
+            }
             pending = queued;
         }
 

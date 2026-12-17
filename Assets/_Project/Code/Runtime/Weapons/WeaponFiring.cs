@@ -456,6 +456,13 @@ namespace Overpower.Weapons
         public bool GuidedRocketInReach =>
             guidedOwnCopy == null || GuidedRocketRule.InRedirectReach(guidedOwnCopy.transform.position, transform.position, weapon.GuidedRedirectRange);
 
+        /// <summary>Owner only: where his waiting rocket is now; null before its own copy is back or once it has gone off.</summary>
+        public Vector3? GuidedRocketPosition => guidedOwnCopy != null && guidedOwnCopy.Alive ? guidedOwnCopy.transform.position : (Vector3?)null;
+
+        /// <summary>Owner only: how fast his waiting rocket flies now, in metres a second (its flight bonus included).</summary>
+        public float GuidedRocketSpeed => weapon == null ? 0f
+            : weapon.ProjectileSpeed * (guidedOwnCopy != null ? GuidedRocketRule.Scale(guidedOwnCopy.Bonus) : 1f);
+
         /// <summary>Every client: this body's newest guided rocket while it still flies (the reach circle shows while one does).</summary>
         public bool GuidedRocketInFlight => latestGuided != null && latestGuided.Alive;
 

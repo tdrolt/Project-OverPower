@@ -143,33 +143,22 @@ namespace Overpower.Bots
             return BotKitRules.RoleFor(index, laneCount, centre);
         }
 
-        /// <summary>A team's lanes, lowest zone first: in Conquest the two Tier III zones next to its own Tier II (its capital's
-        /// neighbour), in Dominion every zone a team may take but the centre. ownTierTwo is that Tier II in Conquest, else -1.</summary>
+        /// <summary>A team's lanes, lowest zone first: the two Tier III zones next to its own Tier II (its capital's neighbour) in Conquest and in
+        /// Dominion 3v3v3 (BotKitRules.TierThreeLanes), so a team plays two laners and a roamer; on a Dominion map without a Tier II (2v2) every
+        /// zone a team may take but the centre. ownTierTwo is that Tier II, else -1.</summary>
         public void LanesOf(int team, List<int> into, out int ownTierTwo)
         {
             into.Clear();
             ownTierTwo = -1;
             BuildingManager zones = BuildingManager.Instance;
             if (zones == null || zones.Map == null) return;
-            if (DominionMode.IsActive())
-            {
-                int centre = DominionDirector.Instance != null ? DominionDirector.Instance.CentreZone : -1;
-                for (int z = 0; z < zones.ZoneCount; z++)
-                    if (z != centre && zones.IsCapturableZone(z) && !zones.IsSpawnZone(z)) into.Add(z);
-                return;
-            }
-            for (int z = 0; z < zones.ZoneCount && ownTierTwo < 0; z++)
-            {
-                if (zones.Map.CapitalTeamOf(z) != team) continue;
-                IReadOnlyList<int> next = zones.Map.AdjacentTo(z);
-                for (int i = 0; i < next.Count; i++)
-                    if (zones.BaseTierOf(next[i]) == 2) { ownTierTwo = next[i]; break; }
-            }
-            if (ownTierTwo < 0) return;
-            IReadOnlyList<int> lanes = zones.Map.AdjacentTo(ownTierTwo);
-            for (int i = 0; i < lanes.Count; i++)
-                if (zones.BaseTierOf(lanes[i]) == 3) into.Add(lanes[i]);
-            into.Sort();
+            BotKitRules.TierThreeLanes(team, zones.ZoneCount, zones.Map.CapitalTeamOf, zones.Map.AdjacentTo, zones.BaseTierOf, into, out ownTierTwo);
+            if (!DominionMode.IsActive() || (ownTierTwo >= 0 && into.Count > 0)) return;
+            into.Clear();
+            ownTierTwo = -1;
+            int centre = DominionDirector.Instance != null ? DominionDirector.Instance.CentreZone : -1;
+            for (int z = 0; z < zones.ZoneCount; z++)
+                if (z != centre && zones.IsCapturableZone(z) && !zones.IsSpawnZone(z)) into.Add(z);
         }
 
         public static bool ModeHasCentre()

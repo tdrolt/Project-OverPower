@@ -41,7 +41,7 @@ namespace Overpower.Bots
         private const float OnZoneMarginMetres = 1f;
 
         /// <summary>What a goal is for. The goal hold compares this and its key (zone, pack, target, teammate or Heal Zone), never the point.</summary>
-        private enum GoalKind { None, Home, Pack, Regroup, Fight, Memory, Objective, HealZone, WalkOut }
+        private enum GoalKind { None, Home, Pack, Regroup, Fight, Memory, Objective, HealZone, WalkOut, Portal }
 
         private BotDirector director;
         private BotConfig cfg;
@@ -170,21 +170,29 @@ namespace Overpower.Bots
             public PressSlot Slot;
             public int Stage;
             public Vector3? AimAt;
+            // A queued key's picker (BotBrain.Kits NeedsPicker): it is dropped if that picker has closed.
+            public int Needs;
         }
 
         /// <summary>What this bot has done so far, for the checks and tuning: key presses per ability slot, trigger pulls, Vent presses, packs
         /// taken, purchases (Dominion picks included), times it backed off, fell back to regroup, stopped to scout ahead, started hunting a
         /// team in its last stand, started pushing a capital, finished a capture instead of going home (a trade), picked another zone to
         /// spread out, took a new partner (the Laser bot), waited to walk out with a teammate, walked into a teammate's Heal Zone, shot back
-        /// at an enemy in its spawn, and routes planned on the wide and on the tight map.</summary>
+        /// at an enemy in its spawn, and routes planned on the wide and on the tight map.
+        /// The kit bots' own counts: shots that really left the gun, of them the ones wasted (no target, out of range, or into a wall the shot
+        /// cannot cross), bank shots, guided rocket turns, charges let go with no line, real casts per slot (not key presses; a follow-up
+        /// such as a thrown Heal Zone is not a cast), casts of a line-needing ability with no line, and portal trips.</summary>
         public struct Tally
         {
             public int Attachment, Movement, Ultimate, Pulls, Vents, Packs, Purchases, Retreats, Regroups, Scouts;
             public int Hunts, Pushes, Trades, Spreads, Partners, WalkOuts, HealZones, ShotsBack, WideRoutes, TightRoutes;
+            public int Shots, WastedShots, Banks, RocketTurns, BlindReleases, CastsAttach, CastsMove, CastsUlt, WastedCasts, PortalTravels;
             public override string ToString() =>
                 $"attach {Attachment} move {Movement} ult {Ultimate} pulls {Pulls} vents {Vents} packs {Packs} buys {Purchases} retreats {Retreats} regroups {Regroups} scouts {Scouts}"
                 + $" hunts {Hunts} pushes {Pushes} trades {Trades} spreads {Spreads} partners {Partners} walkouts {WalkOuts} healzones {HealZones}"
-                + $" shotsback {ShotsBack} wide {WideRoutes} tight {TightRoutes}";
+                + $" shotsback {ShotsBack} wide {WideRoutes} tight {TightRoutes}"
+                + $" | shots {Shots} wasted {WastedShots} banks {Banks} turns {RocketTurns} blind {BlindReleases} casts {CastsAttach}/{CastsMove}/{CastsUlt}"
+                + $" wastedcasts {WastedCasts} portals {PortalTravels}";
         }
 
         private Tally tally;
@@ -237,11 +245,13 @@ namespace Overpower.Bots
         private void OnEnable()
         {
             if (health != null) health.Damaged += OnDamaged;
+            if (abilities != null) abilities.Cast += OnCast;
         }
 
         private void OnDisable()
         {
             if (health != null) health.Damaged -= OnDamaged;
+            if (abilities != null) abilities.Cast -= OnCast;
         }
 
         private void OnDestroy()
@@ -327,6 +337,7 @@ namespace Overpower.Bots
 
             ReadKit();
             See();
+            NoteHealth();
             ReadScan();
             ReadLastStands();
             UpdateRole();
@@ -444,6 +455,7 @@ namespace Overpower.Bots
                 && Time.time - seen.time <= cfg.TargetLostSeconds && !LeftAlone(target, seen.position))
                 candidates.Add((target, Flat(seen.position, Position)));
             int picked = BotTargetRules.Pick(candidates, target, cfg.TargetSwitchMetres);
+            picked = ThirdPartyPick(picked);
             helping = false;
             if (picked < 0)
             {
@@ -455,6 +467,7 @@ namespace Overpower.Bots
                 target = picked;
                 targetSeenSince = Time.time;
                 targetAimedSince = Time.time;
+                lineWasOpen = false;
                 aimingAtTarget = false;
                 rangeMove = RangeMove.Hold;
                 if (target >= 0 && enemyBodies.TryGetValue(target, out PhotonView body)) targetLastPosition = body.transform.position;
@@ -798,13 +811,20 @@ namespace Overpower.Bots
                     Ours = owner == team,
                     BeingTakenFromUs = losing,
                     IsCentre = z == centreZone,
-                    Capturable = zones.IsCapturableZone(z),
+                    // Next to a zone its team holds (Conquest's rule too): a bot never parks on a zone it cannot take yet.
+                    Capturable = zones.MayTeamCapture(team, z) || owner == team,
                     EnemiesNear = EnemiesKnownNear(centre, cfg.ObjectiveGuardMetres, cfg.ZoneIntelSeconds),
                     EnemyOnIt = EnemiesKnownNear(centre, radius + OnZoneMarginMetres, cfg.FreeZoneEnemySeconds) > 0,
                     Standing = Flat(Position, centre) <= radius,
                     IsMyLane = z == laneZone,
                     OwnerTeamDown = owner >= 0 && owner != team && TeamDown(owner),
                     TeammateFightsThere = TeammateFightsNear(centre),
+                    InMyCare = role == BotRole.Laner ? z == laneZone || z == ownTierTwo
+                        : role == BotRole.Roamer && (z == ownTierTwo || z == centreZone),
+                    EnemyTierTwo = owner != team && EnemyTierTwo(z, team, zones),
+                    OwnerTeamPressed = owner >= 0 && owner != team && (downByTeam[owner] >= 2 || TeamBusyAway(owner, centre)),
+                    CoverForDeadMate = role == BotRole.Roamer && DeadMatesLane(z),
+                    EnemiesApproaching = EnemiesKnownNear(centre, cfg.DefendZoneMetres, cfg.ZoneIntelSeconds),
                 });
             }
 
@@ -818,10 +838,12 @@ namespace Overpower.Bots
                 dominionZones[i] = z;
             }
 
+            int centreOwner = centreZone >= 0 ? zones.Current.OwnerOf(centreZone) : -1;
+            float centreLead = role == BotRole.Roamer && centreOwner >= 0 && centreOwner != team ? cfg.RoamerCentreEarlySeconds : cfg.CentreBeforePayoutSeconds;
             bool centreSoon = director != null && centreZone >= 0 && director.SecondsToCentrePayout > 0f
-                && director.SecondsToCentrePayout <= cfg.CentreBeforePayoutSeconds;
+                && director.SecondsToCentrePayout <= centreLead;
             int zone = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres, spreading ? cfg.SpreadMetres : 0f,
-                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders, cfg.LanersHelpFights, HoldsLane);
+                cfg.FreeZoneSpreadMetres, role, cfg.LanerPushMaxDefenders, cfg.LanersHelpFights, HoldsLane, cfg.DefendZoneMetres);
             int plain = DominionGoalRules.Choose(dominionZones, from, centreSoon, cfg.EnemyNearZonePenaltyMetres);
             bool free = false;
             foreach (DominionZone z in dominionZones)
@@ -1005,9 +1027,11 @@ namespace Overpower.Bots
         /// ChoosePartner then pairs it with that teammate. One wait per life.</summary>
         private bool WaitingToWalkOut()
         {
-            if (bot.Build != BotConfig.Laser || KitMode || walkedOut) return false;
+            // Kit bots in Dominion wait too (a lone respawn walking back into the same duel feeds the team that won it).
+            bool kitWalkOut = KitMode && DominionMode.IsActive();
+            if ((bot.Build != BotConfig.Laser && !kitWalkOut) || (KitMode && !kitWalkOut) || walkedOut) return false;
             float soonest = SoonestTeammateBack(out int who);
-            if (BotSupportRules.WaitForTeammate(Time.time - respawnedAt, cfg.WalkOutWaitSeconds, soonest))
+            if (BotSupportRules.WaitForTeammate(Time.time - respawnedAt, kitWalkOut ? cfg.KitWalkOutSeconds : cfg.WalkOutWaitSeconds, soonest))
             {
                 if (walkOutWith < 0) tally.WalkOuts++;
                 walkOutWith = who;
@@ -1027,7 +1051,8 @@ namespace Overpower.Bots
             int team = Team;
             foreach (Player player in PhotonNetwork.CurrentRoom.Players.Values)
             {
-                if (player.ActorNumber == view.OwnerActorNr || !IsPartnerKind(player) || !Teams.TryGetTeam(player, out int theirs) || theirs != team) continue;
+                if (player.ActorNumber == view.OwnerActorNr || (!KitMode && !IsPartnerKind(player)) || Teams.IsSpectator(player)
+                    || !Teams.TryGetTeam(player, out int theirs) || theirs != team) continue;
                 PhotonView body = PlayerLookup.GetPhotonViewFor(player.ActorNumber);
                 PlayerLifecycle life = body != null ? body.GetComponent<PlayerLifecycle>() : null;
                 float left = life != null ? life.RespawnSecondsLeft : 0f;
@@ -1093,7 +1118,20 @@ namespace Overpower.Bots
             int key = 0;
             Vector3? point;
             string doing;
-            if (TryHealZone(out int healZone, out Vector3 healAt))
+            if (Time.time < portalStandUntil)
+            {
+                kind = GoalKind.Portal;
+                point = portalPad;
+                doing = "standing on its portal pad to travel";
+            }
+            else if (engaged && SecondTeamAtMyDuel(out Vector3 ownZoneAt))
+            {
+                kind = GoalKind.Regroup;
+                key = -2;
+                point = ownZoneAt;
+                doing = "backing off to its zone: a second team joined its fight";
+            }
+            else if (TryHealZone(out int healZone, out Vector3 healAt))
             {
                 kind = GoalKind.HealZone;
                 key = healZone;
@@ -1143,7 +1181,7 @@ namespace Overpower.Bots
             {
                 kind = GoalKind.WalkOut;
                 key = walkOutWith;
-                point = null;
+                point = KitMode && ownTierTwo >= 0 ? SpotIn(ownTierTwo) : (Vector3?)null;
                 doing = "waiting to walk out with " + NameOf(walkOutWith);
             }
             else if (!objectiveFree && RecentMemory(out Vector3 lastPlace))
@@ -1180,7 +1218,7 @@ namespace Overpower.Bots
             // Back to a free zone at once; a fight with an enemy at the edge of weapon range is still held, or it would flip every think.
             bool toFreeZone = objectiveFree && kind == GoalKind.Objective;
             if (differs && heldKind != GoalKind.None
-                && BotPaceRules.KeepGoal(Time.time - heldSince, cfg.GoalHoldSeconds, situationChanged, objectiveUrgent || toFreeZone))
+                && BotPaceRules.KeepGoal(Time.time - heldSince, cfg.GoalHoldSeconds, situationChanged, objectiveUrgent || toFreeZone || kind == GoalKind.Portal))
             {
                 if (heldKind == GoalKind.Pack) wantedPack = heldKey;
                 return;
@@ -1253,8 +1291,32 @@ namespace Overpower.Bots
                 strafeSwitchAfter = NextStrafeTime();
             }
             if (HoldsStillToShoot(distance, min)) return Position;
+            // Two enemy teams fighting each other: it waits just outside their fight (BotThirdPartyRules).
+            if (thirdPartyHold) keep = Mathf.Max(keep, max + cfg.ThirdPartyHoldExtraMetres);
+            else if (KitMode && !lineWasOpen && Time.time - lineShutSince > cfg.LineShutMoveSeconds && LineAround(enemy, away, keep, out Vector3 around))
+                return around;
+            else if (KitMode && !lineWasOpen && Time.time - lineShutSince > cfg.LineShutMoveSeconds) keep = Mathf.Min(keep, min + band);
             Vector3 side = Vector3.Cross(Vector3.up, away) * (strafeStill ? 0 : strafeSide);
             return enemy + away * keep + side * 2.5f;
+        }
+
+        private static readonly float[] AroundDegrees = { 20f, -20f, 40f, -40f };
+
+        /// <summary>With its own line to the target shut: the keep-distance spot turned 20 or 40 degrees round the target, first that has a line
+        /// to it and stands on the map.</summary>
+        private bool LineAround(Vector3 enemy, Vector3 away, float keep, out Vector3 at)
+        {
+            float height = weapon != null ? weapon.SafeMuzzlePosition.y - Position.y : 1f;
+            foreach (float degrees in AroundDegrees)
+            {
+                Vector3 spot = enemy + Quaternion.Euler(0f, degrees, 0f) * away * keep;
+                if (!NavMesh.SamplePosition(spot, out NavMeshHit hit, 1f, NavMesh.AllAreas)) continue;
+                if (WallsBetween(hit.position + Vector3.up * height, enemy, ShotRadius()) > 0) continue;
+                at = hit.position;
+                return true;
+            }
+            at = default;
+            return false;
         }
 
         private float NextStrafeTime() => cfg != null ? Random.Range(cfg.StrafeSwitchMinSeconds, cfg.StrafeSwitchMaxSeconds) : 2f;
@@ -1630,9 +1692,11 @@ namespace Overpower.Bots
                 chargeSince = -1f;
                 primaryHeld = attachmentHeld = ultimateHeld = mobilityHeld = false;
                 router?.SetBotInput(Vector3.zero, false, false, false, false);
+                actAlive = false;
                 return;
             }
 
+            NoteShotAndTrip();
             TrackTarget();
             Vector3 move = Steer();
             AimAndFire();
@@ -1686,6 +1750,14 @@ namespace Overpower.Bots
             }
             float distance = hasTarget ? Flat(targetPosition, Position) : 0f;
             float range = WeaponRange();
+            // The team's sight finds the target; the trigger also needs this bot's own line from its muzzle, crossing no wall its next shot
+            // cannot cross (Larry's through-wall form crosses one).
+            int allowed = AllowedWalls();
+            int walls = hasTarget ? TargetWalls(targetPosition) : int.MaxValue;
+            bool open = seen && walls <= allowed;
+            if (open && !lineWasOpen) openSince = Time.time;
+            if (!open && lineWasOpen) lineShutSince = Time.time;
+            lineWasOpen = open;
             // Off a fight it watches its route and turns to an enemy only once it is in range (an opportunity): walking with its back to
             // its aim would slow it like a player walking backwards.
             bool onTarget = hasTarget && (engaged || distance <= range);
@@ -1694,12 +1766,23 @@ namespace Overpower.Bots
 
             Vector3 desired;
             float targetHealth01 = 1f;
-            bool pointing = pending.Slot != PressSlot.None && pending.AimAt.HasValue;
+            // A queued follow-up (a picked element, a Cover's turn, the second marker) or an open picker keeps the gun quiet: a shot would
+            // close the picker or cancel the Cover and send the keys left in the queue to other abilities.
+            bool holdGun = HoldGun;
+            Vector3? pointAt = pending.Slot != PressSlot.None && pending.AimAt.HasValue ? pending.AimAt
+                : hasQueued ? queuedPresses[0].Press.AimAt : null;
+            bool pointing = pointAt.HasValue;
+            Vector3? turnAt = KitMode ? RocketTurnPoint(seen, body, pointing || holdGun) : null;
+            bool rocketOut = KitMode && weapon != null && weapon.Weapon != null && weapon.Weapon.IsGuided && weapon.GuidedRocketWaiting;
             Vector3 bankAt = default;
-            bool banking = !pointing && onTarget && !seen && TryBankShot(targetPosition, out bankAt);
+            bool banking = !pointing && !holdGun && !rocketOut && onTarget && !open && TryBankShot(targetPosition, out bankAt);
             if (pointing)
             {
-                desired = pending.AimAt.Value - Position;
+                desired = pointAt.Value - Position;
+            }
+            else if (turnAt.HasValue)
+            {
+                desired = turnAt.Value - Position;
             }
             else if (banking)
             {
@@ -1707,7 +1790,7 @@ namespace Overpower.Bots
             }
             else if (onTarget)
             {
-                WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+                WeaponDefinition def = weapon != null ? weapon.WeaponForNextShot : null;
                 float leadSeconds = def != null ? BotAimRules.LeadSeconds(distance, def.ProjectileSpeed, IsBeam(def), def.WindupSeconds) : 0f;
                 Vector3 lead = BotAimRules.LeadBy(targetPosition, seen ? targetVelocity : Vector3.zero, leadSeconds, cfg.LeadFraction);
                 if (Time.time - aimOffsetAt > cfg.AimWobbleSeconds)
@@ -1716,10 +1799,18 @@ namespace Overpower.Bots
                     float error = BotAimRules.ErrorMetres(Time.time - targetAimedSince, cfg.AimErrorStartMetres, cfg.AimErrorMinMetres, cfg.AimSettleSeconds);
                     Vector3 across = Vector3.Cross(Vector3.up, (targetPosition - Position).normalized);
                     aimOffset = across * Random.Range(-error, error);
+                    // A led or wobbled aim point behind a wall is pulled back onto the target: first without the wobble, then without the lead.
+                    aimPick = !open ? 0 : WallsBetween(Muzzle(), lead + aimOffset, ShotRadius()) <= allowed ? 0
+                        : WallsBetween(Muzzle(), lead, ShotRadius()) <= allowed ? 1 : 2;
                 }
-                desired = lead + aimOffset - Position;
+                desired = (aimPick == 0 ? lead + aimOffset : aimPick == 1 ? lead : targetPosition) - Position;
                 PlayerHealth theirs = body.GetComponent<PlayerHealth>();
                 if (theirs != null && theirs.MaxHealth > 0f) targetHealth01 = theirs.Health / theirs.MaxHealth;
+            }
+            else if (rocketOut)
+            {
+                // A rocket that waits for a turn is never pointed at a spot on the route: the next click would turn it there.
+                desired = aimDirection;
             }
             else if (Time.time < scoutUntil)
             {
@@ -1736,9 +1827,10 @@ namespace Overpower.Bots
 
             desired.y = 0f;
             float reach = Mathf.Max(3f, onTarget ? distance : 0f);
-            if (pointing && KitMode && desired.sqrMagnitude > 0.0001f)
+            if ((pointing || turnAt.HasValue) && KitMode && desired.sqrMagnitude > 0.0001f)
             {
-                // A kit ability lands where the cursor is (a pad, a dome, a beam): the press points straight there, at that distance.
+                // A kit ability lands where the cursor is (a pad, a dome, a beam), and a rocket turns toward it: the press points straight
+                // there, at that distance.
                 aimDirection = desired.normalized;
                 reach = Mathf.Max(0.5f, desired.magnitude);
             }
@@ -1746,28 +1838,40 @@ namespace Overpower.Bots
                 aimDirection = BotAimRules.TurnToward(aimDirection, desired, cfg.TurnDegreesPerSecond * Time.deltaTime);
             aim.SetAimOverride(new Vector3(Position.x, Position.y, Position.z) + aimDirection * reach);
 
+            bool canAct = (overheat == null || !overheat.IsSilenced) && (abilities == null || !abilities.CasterLocked);
+            float heat01 = overheat != null ? overheat.Normalised : 0f;
+            float perShot01 = overheat != null && overheat.MaxHeat > 0f && weapon != null && weapon.Weapon != null
+                ? weapon.Weapon.OverheatPerShot / overheat.MaxHeat : 0f;
+            bool inRange = distance <= range;
+            shotBanking = banking;
+            shotLineOpen = open;
+            shotWasted = BotFireRules.WastedShot(hasTarget && seen, walls == 0, inRange, banking, walls > 0 && walls <= allowed);
+
             if (banking)
             {
                 bool bankAimed = BotAimRules.OnTarget(aimDirection, bankAt - Position, AimToleranceFloorDegrees);
-                bool cool = (overheat == null || !overheat.IsSilenced) && (overheat == null || overheat.Normalised < cfg.StopFiringHeat);
-                primaryHeld = KitTrigger(bankAimed && cool, wasPulling, cool);
+                bool cool = canAct && BotFireRules.HeatAllows(heat01, perShot01, cfg.StopFiringHeat, 1f, cfg.FinishTargetHealth);
+                primaryHeld = KitTrigger(bankAimed && cool, wasPulling, cool, true, null);
                 if (primaryHeld && !wasPulling) tally.Pulls++;
                 return;
             }
-            if (!onTarget || !seen || pointing)
+            if (!onTarget || !open || pointing || holdGun || thirdPartyHold)
             {
-                primaryHeld = KitTrigger(false, wasPulling, false);
+                primaryHeld = KitTrigger(false, wasPulling, canAct && !pointing && !holdGun, open && onTarget && !pointing && !holdGun && !thirdPartyHold, turnAt);
                 return;
             }
 
             float error01 = BotAimRules.ErrorMetres(Time.time - targetAimedSince, cfg.AimErrorStartMetres, cfg.AimErrorMinMetres, cfg.AimSettleSeconds);
             float tolerance = Mathf.Max(AimToleranceFloorDegrees, Mathf.Atan2(BodyHalfWidth + error01, Mathf.Max(1f, distance)) * Mathf.Rad2Deg);
             bool aimed = BotAimRules.OnTarget(aimDirection, targetPosition - Position, tolerance);
-            bool canAct = overheat == null || !overheat.IsSilenced;
-            canAct &= abilities == null || !abilities.CasterLocked;
-            primaryHeld = BotFireRules.ShouldFire(seen, BotFireRules.Reacted(Time.time - targetSeenSince, cfg.ReactionSeconds), aimed, distance, range,
-                overheat != null ? overheat.Normalised : 0f, cfg.StopFiringHeat, targetHealth01, cfg.FinishTargetHealth, canAct);
-            primaryHeld = KitTrigger(primaryHeld, wasPulling, canAct);
+            // A lost line opening again needs only a short re-aim; a new target the full reaction time.
+            bool reacted = BotFireRules.Reacted(Time.time - targetSeenSince, cfg.ReactionSeconds)
+                && BotFireRules.Reacted(Time.time - openSince, cfg.ReacquireSeconds);
+            primaryHeld = BotFireRules.ShouldFire(seen, open, reacted, aimed, distance, range, heat01, perShot01, cfg.StopFiringHeat, targetHealth01,
+                cfg.FinishTargetHealth, canAct);
+            // Silviu keeps his empowered shot for a target inside his fight range.
+            if (weapon != null && weapon.EmpoweredReady && distance > FightMax) primaryHeld = false;
+            primaryHeld = KitTrigger(primaryHeld, wasPulling, canAct, open, turnAt);
             if (primaryHeld && !wasPulling) tally.Pulls++;
         }
 

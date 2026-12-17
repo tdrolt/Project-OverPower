@@ -128,8 +128,10 @@ namespace Overpower.Data
         [SerializeField, Min(0.1f)] private float skyBeamSteerSeconds = 1f;
         [Tooltip("Charge Charlie lets go of his charged shot after holding it this many seconds (1.2 = the strongest level).")]
         [SerializeField, Min(0f)] private float chargeReleaseSeconds = 1.2f;
-        [Tooltip("Missile Marcel turns his rocket onto the target with a second click this many seconds after he fired it (it grows with flight).")]
-        [SerializeField, Min(0f)] private float rocketTurnSeconds = 0.6f;
+        [Tooltip("Missile Marcel turns his rocket onto the target with a second click once the rocket is this close (metres) to where the target will be...")]
+        [SerializeField, Min(0f)] private float rocketTurnNearMetres = 2.5f;
+        [Tooltip("...or, at the latest, when it is this many metres short of leaving his turning reach (Guided Redirect Range), so the turn still lands.")]
+        [SerializeField, Min(0f)] private float rocketTurnLastMetres = 1.5f;
         [Tooltip("Missile Marcel fires his Link at a target within this many metres...")]
         [SerializeField, Min(0f)] private float linkMetres = 18f;
         [Tooltip("...and the second marker this many seconds after the first: at a second enemy if he sees one, else just past the first toward a wall.")]
@@ -146,6 +148,90 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float totemCloseMetres = 6f;
         [Tooltip("Totem Tommy bursts his totem in a fight with his target within this many metres.")]
         [SerializeField, Min(0f)] private float totemBurstMetres = 10f;
+
+        [Header("Kit bots: line of fire, escapes and three teams")]
+        [Tooltip("After its own line to a target was shut (the target went behind a wall) and opens again, it shoots after this many seconds (a first sight still waits the full reaction time).")]
+        [SerializeField, Min(0f)] private float reacquireSeconds = 0.3f;
+        [Tooltip("In a fight, once its own line to the target has been shut this many seconds, it steps around the target (20 or 40 degrees either way) to a spot with a line, or walks in.")]
+        [SerializeField, Min(0f)] private float lineShutMoveSeconds = 0.5f;
+        [Tooltip("Bruno sets his Cover as a bank wall for a target he has no line to that is at least this many metres away...")]
+        [SerializeField, Min(0f)] private float coverBankMinMetres = 6f;
+        [Tooltip("...and no further than this share of his gun's range (the Cover's own reach is 70% of it).")]
+        [SerializeField, Range(0f, 1f)] private float coverReachFraction = 0.7f;
+        [Tooltip("Hurt in a fight (below Cover Health), he also sets it to block a chaser, but only one at least this many metres away.")]
+        [SerializeField, Min(0f)] private float coverHurtMinMetres = 4f;
+        [Tooltip("Bruno backs off through his Portals only while the nearest enemy is further than this many metres: he has to stand on the pad a moment to travel.")]
+        [SerializeField, Min(0f)] private float portalSafeMetres = 8f;
+        [Tooltip("After placing his second pad he stands on the first for at most this many seconds waiting to travel.")]
+        [SerializeField, Min(0f)] private float portalStandSeconds = 2.5f;
+        [Tooltip("Marcel's second Link marker, with no second enemy, goes on a wall beside the target at least this many degrees off his line to the target, so it misses the target's body.")]
+        [SerializeField, Min(0f)] private float linkWallMinDegrees = 15f;
+        [Tooltip("Marcel arms Second Chance only when he was hit within this many seconds...")]
+        [SerializeField, Min(0f)] private float secondChanceHitSeconds = 1f;
+        [Tooltip("...and an enemy is within this many metres, or two enemies are in his fight range...")]
+        [SerializeField, Min(0f)] private float secondChanceCloseMetres = 10f;
+        [Tooltip("...or he lost at least this share of his health (0.25 = 25%)...")]
+        [SerializeField, Range(0f, 1f)] private float secondChanceLossFraction = 0.25f;
+        [Tooltip("...within this many seconds.")]
+        [SerializeField, Min(0.1f)] private float secondChanceLossSeconds = 2f;
+        [Tooltip("Above this much health, standing in the shooter's line, he first steps out of it before arming, so he comes back somewhere safe.")]
+        [SerializeField, Range(0f, 1f)] private float secondChanceWaitHealth = 0.8f;
+        [Tooltip("Marcel blinks away below this much health (0.45 = 45%)...")]
+        [SerializeField, Range(0f, 1f)] private float kitBlinkHealth = 0.45f;
+        [Tooltip("...when the one who shot him has a line to him, or an enemy is within this many metres.")]
+        [SerializeField, Min(0f)] private float kitBlinkEnemyMetres = 8f;
+        [Tooltip("Firebob lights his Fuse with one enemy only when it is within this many metres and held or slowed.")]
+        [SerializeField, Min(0f)] private float fuseCloseMetres = 3f;
+        [Tooltip("He never lights it below this much health: it fizzles if he dies before it goes off.")]
+        [SerializeField, Range(0f, 1f)] private float fuseMinHealth = 0.35f;
+        [Tooltip("Backing off, Firebob throws his Flame wall this many metres toward the chaser, between them.")]
+        [SerializeField, Min(0f)] private float flameWallRetreatMetres = 3f;
+        [Tooltip("Silviu raises his Fence this many seconds after his Hook pulled someone in...")]
+        [SerializeField, Min(0f)] private float fenceAfterHookSeconds = 1.5f;
+        [Tooltip("...or when an enemy in his line within Fence metres is below this much health.")]
+        [SerializeField, Range(0f, 1f)] private float fenceHurtHealth = 0.5f;
+        [Tooltip("Heal Herbert counts teammates within this many metres for his Heal Zone, and throws it onto one of them below Fence Hurt Health.")]
+        [SerializeField, Min(0f)] private float herbertHealZoneMetres = 10f;
+        [Tooltip("Tommy's Earth totem goes this many metres from the zone centre toward the target when he holds a zone, or this far in front of a chaser.")]
+        [SerializeField, Min(0f)] private float totemEarthAheadMetres = 3f;
+        [Tooltip("Three teams: when two enemy teams fight each other and neither shoots at it, it waits outside their fight until one of them is below this much health, then takes the weakest.")]
+        [SerializeField, Range(0f, 1f)] private float thirdPartyPickHealth = 0.5f;
+        [Tooltip("While waiting it keeps this many metres beyond its fight range from them.")]
+        [SerializeField, Min(0f)] private float thirdPartyHoldExtraMetres = 3f;
+        [Tooltip("A team's players last seen this many metres or more from their own Tier II, fighting the third team, leave it open to the roamer.")]
+        [SerializeField, Min(0f)] private float busyAwayMetres = 20f;
+        [Tooltip("Dominion roamer: when another team holds the centre it leaves for it this many seconds before the payout (others: Centre Before Payout Seconds).")]
+        [SerializeField, Min(0f)] private float roamerCentreEarlySeconds = 20f;
+        [Tooltip("A kit bot just back from a respawn waits up to this many seconds at its team's Tier II for a teammate about to come back, and walks out with it.")]
+        [SerializeField, Min(0f)] private float kitWalkOutSeconds = 3f;
+
+        public float ReacquireSeconds => reacquireSeconds;
+        public float LineShutMoveSeconds => lineShutMoveSeconds;
+        public float CoverBankMinMetres => coverBankMinMetres;
+        public float CoverReachFraction => coverReachFraction;
+        public float CoverHurtMinMetres => coverHurtMinMetres;
+        public float PortalSafeMetres => portalSafeMetres;
+        public float PortalStandSeconds => portalStandSeconds;
+        public float LinkWallMinDegrees => linkWallMinDegrees;
+        public float SecondChanceHitSeconds => secondChanceHitSeconds;
+        public float SecondChanceCloseMetres => secondChanceCloseMetres;
+        public float SecondChanceLossFraction => secondChanceLossFraction;
+        public float SecondChanceLossSeconds => secondChanceLossSeconds;
+        public float SecondChanceWaitHealth => secondChanceWaitHealth;
+        public float KitBlinkHealth => kitBlinkHealth;
+        public float KitBlinkEnemyMetres => kitBlinkEnemyMetres;
+        public float FuseCloseMetres => fuseCloseMetres;
+        public float FuseMinHealth => fuseMinHealth;
+        public float FlameWallRetreatMetres => flameWallRetreatMetres;
+        public float FenceAfterHookSeconds => fenceAfterHookSeconds;
+        public float FenceHurtHealth => fenceHurtHealth;
+        public float HerbertHealZoneMetres => herbertHealZoneMetres;
+        public float TotemEarthAheadMetres => totemEarthAheadMetres;
+        public float ThirdPartyPickHealth => thirdPartyPickHealth;
+        public float ThirdPartyHoldExtraMetres => thirdPartyHoldExtraMetres;
+        public float BusyAwayMetres => busyAwayMetres;
+        public float RoamerCentreEarlySeconds => roamerCentreEarlySeconds;
+        public float KitWalkOutSeconds => kitWalkOutSeconds;
 
         public KitBot[] KitBots => kitBots;
         public KitDefinition[] LanerKits => lanerKits;
@@ -185,7 +271,8 @@ namespace Overpower.Data
         public float SkyBeamMetres => skyBeamMetres;
         public float SkyBeamSteerSeconds => skyBeamSteerSeconds;
         public float ChargeReleaseSeconds => chargeReleaseSeconds;
-        public float RocketTurnSeconds => rocketTurnSeconds;
+        public float RocketTurnNearMetres => rocketTurnNearMetres;
+        public float RocketTurnLastMetres => rocketTurnLastMetres;
         public float LinkMetres => linkMetres;
         public float LinkSecondSeconds => linkSecondSeconds;
         public float ShieldHealth => shieldHealth;
