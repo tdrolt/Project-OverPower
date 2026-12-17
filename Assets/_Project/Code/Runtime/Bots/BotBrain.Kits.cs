@@ -75,6 +75,8 @@ namespace Overpower.Bots
         private const float CurvePastSpotMetres = 3f;
         // Where a rocket past a corner with no open turn left may still be sent: the target and points beside it (metres across).
         private static readonly float[] RescueAcross = { 0f, 1f, -1f, 2f, -2f, 3f, -3f };
+        // A rocket (where it will be when a turn reaches it) with a wall this near straight ahead, short of the target, is about to be lost.
+        private const float WallAheadMetres = 2.5f;
         // The rocket grows as it flies: flights it must make are swept this much fatter than it leaves the gun.
         private const float RocketGrowthMargin = 1.5f;
 
@@ -929,7 +931,11 @@ namespace Overpower.Bots
             bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres, last);
             if (now) return point;
             // A rocket past a corner out at its corner spot with no open turn: sent where it gets nearest the target, if that beats flying on.
-            if (seen && !aimingAbility && curveTurnMetres > 0f && Flat(rocket, Position) >= curveTurnMetres && RocketRescue(rocket, enemy, def, out Vector3 rescue))
+            // Any rocket about to fly into a wall short of the target gets the same: its one turn is better spent than lost on the wall.
+            bool pastSpot = curveTurnMetres > 0f && Flat(rocket, Position) >= curveTurnMetres;
+            bool wallAhead = onward.sqrMagnitude > 1e-4f && Flat(rocket, Position) < Flat(enemy, Position)
+                && Physics.SphereCast(rocket, def.ProjectileRadius * RocketGrowthMargin, onward.normalized, out _, WallAheadMetres, WallMask, QueryTriggerInteraction.Ignore);
+            if (seen && !aimingAbility && (pastSpot || wallAhead) && RocketRescue(rocket, onward, enemy, def, out Vector3 rescue))
             {
                 rescueTurn = true;
                 return rescue;
@@ -939,10 +945,9 @@ namespace Overpower.Bots
 
         /// <summary>Of the target and points beside it, the turn whose flight (to that point, or to the first wall on the way) passes nearest
         /// the target, if nearer than the rocket flying straight on; turns back past him are not taken.</summary>
-        private bool RocketRescue(Vector3 rocket, Vector3 enemy, WeaponDefinition def, out Vector3 at)
+        private bool RocketRescue(Vector3 rocket, Vector3 onward, Vector3 enemy, WeaponDefinition def, out Vector3 at)
         {
             at = default;
-            Vector3 onward = rocket - Muzzle(); onward.y = 0f;
             Vector3 toEnemy = enemy - rocket; toEnemy.y = 0f;
             if (onward.sqrMagnitude < 0.01f || toEnemy.sqrMagnitude < 0.01f) return false;
             float radius = def.ProjectileRadius * RocketGrowthMargin;
@@ -1450,12 +1455,37 @@ namespace Overpower.Bots
         // The second enemy must stand this share of the Link's reach from the first (they move while the markers fly).
         private const float LinkApartShare = 0.75f;
 
+        /// <summary>Where a marker sent now meets this enemy (led by its pace since the first marker), if that is in reach, within the Link's
+        /// reach of the mark and in his line.</summary>
+        private bool LinkEnemyNear(LinkAbility link, Vector3 mark, int actor, out Vector3 at)
+        {
+            at = default;
+            if (actor < 0 || !Sees(actor) || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null) return false;
+            Vector3 now = body.transform.position;
+            Vector3 pace = actor == target ? targetVelocity : Vector3.zero;
+            pace.y = 0f;
+            Vector3 led = now + pace * (Flat(now, Position) / Mathf.Max(1f, link.MarkerSpeed) + SendLagSeconds);
+            led.y = now.y;
+            foreach (Vector3 spot in new[] { led, now })
+                if (Flat(spot, Position) <= link.MarkerRange && Flat(spot, mark) <= link.MaxApart * 0.9f && LineTo(spot, link.MarkerRadius))
+                {
+                    at = spot;
+                    return true;
+                }
+            return false;
+        }
+
         /// <summary>The second marker as it goes: the enemy it was meant for where it will be when the marker gets there (its pace since the
         /// first marker), or where it stands; with neither in his line, a wall beside the first marker; else the spot it was queued with.</summary>
         private Vector3? LinkSecondAim(Vector3? queuedAt)
         {
             LinkAbility link = Module(AbilitySlot.Attachment) as LinkAbility ?? Module(AbilitySlot.Mobility) as LinkAbility ?? Module(AbilitySlot.Ultimate) as LinkAbility;
-            if (link == null || linkSecond.actor < 0) return queuedAt;
+            if (link == null) return queuedAt;
+            // The first marker missed its enemy and marked a wall: two walls make no Link, so the second goes for an enemy near that mark.
+            if (link.FirstMarkLanded && !link.FirstMarkOnPlayer)
+                return LinkEnemyNear(link, link.FirstMarkPoint, linkSecond.firstActor, out Vector3 enemyAt)
+                    || LinkEnemyNear(link, link.FirstMarkPoint, linkSecond.actor, out enemyAt) ? enemyAt : queuedAt;
+            if (linkSecond.actor < 0) return queuedAt;
             if (Sees(linkSecond.actor) && enemyBodies.TryGetValue(linkSecond.actor, out PhotonView body) && body != null)
             {
                 Vector3 now = body.transform.position;

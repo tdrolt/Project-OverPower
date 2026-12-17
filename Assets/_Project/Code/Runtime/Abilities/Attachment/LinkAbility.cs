@@ -92,6 +92,11 @@ namespace Overpower.Abilities
         public int FirstMarksOnEnemy { get; private set; }
         public int Links { get; private set; }
         public int CallOffs { get; private set; }
+        /// <summary>Owner only: the first marker of the open Link has landed, on an enemy player or not (a wall), and where.</summary>
+        public bool FirstMarkLanded => shotsFired >= 1 && firstLanded;
+        public bool FirstMarkOnPlayer => FirstMarkLanded && firstIsPlayer;
+        public Vector3 FirstMarkPoint => firstPoint;
+
         /// <summary>Owner only, for counting: why Links were called off. No second marker in the window; the second marker flew out
         /// without landing; the first mark did not hold (it never landed, or its enemy died); the marks were too far apart or no pair.</summary>
         public int CallOffsNoSecond { get; private set; }
