@@ -317,9 +317,17 @@ namespace Overpower.EditorTools.Telemetry
                 {
                     var points = new JObject();
                     foreach (var pair in round.Points.OrderBy(p => p.Key)) points[pair.Key.ToString(CultureInfo.InvariantCulture)] = pair.Value;
-                    rounds.Add(new JObject { ["round"] = round.Number, ["winners"] = new JArray(round.Winners), ["points"] = points });
+                    rounds.Add(new JObject { ["round"] = round.Number, ["outcome"] = round.Outcome, ["winners"] = new JArray(round.Winners), ["points"] = points });
                 }
                 summary["rounds"] = rounds;
+                // A round's winner may hold fewer points (it took its sudden death), and a 1-1-1 is settled by the match's own sudden death.
+                var wins = new JObject();
+                foreach (var pair in report.DominionReport.Wins.OrderBy(p => p.Key)) wins[pair.Key.ToString(CultureInfo.InvariantCulture)] = pair.Value;
+                summary["roundWins"] = wins;
+                SuddenDeathData sudden = report.DominionReport.SuddenDeath;
+                summary["matchSuddenDeath"] = sudden != null && sudden.ForRound == 0
+                    ? new JObject { ["teams"] = new JArray(sudden.Teams), ["winner"] = sudden.Winner >= 0 ? new JValue(sudden.Winner) : JValue.CreateNull() }
+                    : (JToken)JValue.CreateNull();
             }
             BuildTiming.Result build = report.BuildTiming;
             if (build != null)

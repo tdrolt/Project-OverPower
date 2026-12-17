@@ -213,7 +213,8 @@ namespace Overpower.Tests
             Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, false, 2, 8f, 10f, 0f, 0.25f, false, 0.8f), "not hit lately: someone far off is no threat");
             Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 1, 15f, 10f, 0.1f, 0.25f, false, 0.8f), "one far enemy, slow loss");
             Assert.IsFalse(BotKitAbilityRules.SecondChance(0.5f, 0.6f, true, 2, 8f, 10f, 0.3f, 0.25f, false, 0.8f), "too hurt: he would come back hurt");
-            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 2, 8f, 10f, 0f, 0.25f, true, 0.8f), "healthy in the open: he steps out of line first");
+            Assert.IsFalse(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 1, 8f, 10f, 0f, 0.25f, true, 0.8f), "healthy in the open, one enemy: he steps out of line first");
+            Assert.IsTrue(BotKitAbilityRules.SecondChance(0.9f, 0.6f, true, 2, 8f, 10f, 0f, 0.25f, true, 0.8f), "healthy in the open, two enemies: no time to step out");
         }
 
         [Test]
@@ -582,6 +583,12 @@ namespace Overpower.Tests
             Assert.IsTrue(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, false, 6f, 12f, 1f), "a wall in front of its target");
             Assert.IsFalse(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, false, 15f, 12f, 1f), "missed, into the wall behind");
             Assert.IsFalse(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, true, 6f, 12f, 1f), "a bank shot");
+            int seenNumber = -1;
+            System.Action<int, Overpower.Weapons.ShotOutcome, bool, float, int> listen = (actor, outcome, bounced, metres, number) => seenNumber = number;
+            Overpower.Weapons.ShotOutcomes.Ended += listen;
+            try { Overpower.Weapons.ShotOutcomes.Report(5, Overpower.Weapons.ShotOutcome.Wall, false, 3f, 42); }
+            finally { Overpower.Weapons.ShotOutcomes.Ended -= listen; }
+            Assert.AreEqual(42, seenNumber, "each end names its own trigger pull, so overlapping shots are judged by their own target");
         }
 
         [Test]

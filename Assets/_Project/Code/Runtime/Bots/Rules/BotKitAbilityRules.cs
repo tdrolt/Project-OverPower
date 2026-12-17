@@ -95,14 +95,15 @@ namespace Overpower.Bots
 
         /// <summary>Marcel's Second Chance, armed while he is healthy and under real threat right now: hit in the last moment, and two or more
         /// enemies in his fight range, or one close, or a fast loss of health. Out in the open with plenty of health he first steps out of
-        /// the shooter's line (exposed), so he comes back somewhere safe.</summary>
+        /// the shooter's line (exposed), so he comes back somewhere safe, unless two enemies are on him.</summary>
         public static bool SecondChance(float health01, float minHealth, bool hitJustNow, int enemiesInFightRange, float nearestMetres,
             float closeMetres, float healthLostLately, float fastLoss, bool exposed, float waitHealth)
         {
             if (health01 < minHealth || !hitJustNow) return false;
             bool threat = enemiesInFightRange >= 2 || nearestMetres <= closeMetres || healthLostLately >= fastLoss;
             if (!threat) return false;
-            return !exposed || health01 < waitHealth || healthLostLately >= fastLoss;
+            // Two enemies on him take him below the cast line too fast to wait for a step out of line.
+            return !exposed || health01 < waitHealth || healthLostLately >= fastLoss || enemiesInFightRange >= 2;
         }
 
         /// <summary>Marcel's Blink as a long-range kit's escape: hurt and either shot by someone who has a line to him or with an enemy close.</summary>

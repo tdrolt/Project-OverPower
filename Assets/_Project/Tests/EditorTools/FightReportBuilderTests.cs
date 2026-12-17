@@ -353,6 +353,27 @@ namespace Overpower.Tests
             Assert.AreEqual(300, summary["rounds"][0]["points"].Value<int>("1"));
         }
 
+        [Test] public void TheSummarySaysHowEachRoundEndedAndWhetherASuddenDeathSettledTheMatch()
+        {
+            var report = new ModeReport
+            {
+                LengthSeconds = 900, FightReport = Build(Match()),
+                DominionReport = new DominionData { Winner = 2, SuddenDeath = new SuddenDeathData { Teams = new[] { 0, 1, 2 }, Winner = 2, ForRound = 0 } },
+            };
+            var round = new RoundRow { Number = 3, Winners = new[] { 1 }, Outcome = "won in sudden death" };
+            round.Points[1] = 1965; round.Points[2] = 2120;
+            report.DominionReport.Rounds.Add(round);
+            report.DominionReport.Wins[0] = 1; report.DominionReport.Wins[1] = 1; report.DominionReport.Wins[2] = 1;
+            JObject summary = JObject.Parse(FightReportBuilder.SummaryJson(report));
+            Assert.AreEqual("won in sudden death", summary["rounds"][0].Value<string>("outcome"), "a winner on fewer points is labelled");
+            Assert.AreEqual(1, summary["roundWins"].Value<int>("2"));
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, summary["matchSuddenDeath"]["teams"].ToObject<int[]>());
+            Assert.AreEqual(2, summary["matchSuddenDeath"].Value<int>("winner"));
+
+            report.DominionReport.SuddenDeath.ForRound = 3;
+            Assert.AreEqual(JTokenType.Null, JObject.Parse(FightReportBuilder.SummaryJson(report))["matchSuddenDeath"].Type, "a round's own sudden death is its outcome");
+        }
+
         [Test] public void NoReportWithoutALogGivesNoSummary()
         {
             Assert.IsNull(FightReportBuilder.SummaryJson(new ModeReport()));

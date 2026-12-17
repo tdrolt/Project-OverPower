@@ -183,21 +183,22 @@ namespace Overpower.Bots
         /// shut (WastedShots), bank shots, guided rockets curved round a corner, guided rocket turns, charges let go with no line, real casts per
         /// slot (not key presses; a follow-up such as a thrown Heal Zone is not a cast), casts of a line-needing ability with no line, portal
         /// trips. Where its shots ended (ShotOutcomes): ends seen, ends that hurt an enemy, ends on a wall or Cover having hurt nobody (of them
-        /// after a bounce; of them stopped short of its target, a wall in front; of them after a shot past a corner). Deaths, deaths with the ultimate meter full, and deaths within
+        /// after a bounce; of them stopped short of its target, a wall in front; of them after a shot past a corner), and rockets past a corner
+        /// with no open turn left sent where they pass nearest the target (CurveRescues). Deaths, deaths with the ultimate meter full, and deaths within
         /// BlinkDeathSeconds of a Blink.</summary>
         public struct Tally
         {
             public int Attachment, Movement, Ultimate, Pulls, Vents, Packs, Purchases, Retreats, Regroups, Scouts;
             public int Hunts, Pushes, Trades, Spreads, Partners, WalkOuts, HealZones, ShotsBack, WideRoutes, TightRoutes;
             public int Shots, WastedShots, Banks, RocketTurns, BlindReleases, CastsAttach, CastsMove, CastsUlt, WastedCasts, PortalTravels;
-            public int ShotEnds, ShotsHurt, WallShots, WallShotsBanked, WallShotsShort, CurveShots, CurveWalls, Deaths, DeathsUltReady, BlinkDeaths;
+            public int ShotEnds, ShotsHurt, WallShots, WallShotsBanked, WallShotsShort, CurveShots, CurveWalls, Deaths, DeathsUltReady, BlinkDeaths, CurveRescues;
             public override string ToString() =>
                 $"attach {Attachment} move {Movement} ult {Ultimate} pulls {Pulls} vents {Vents} packs {Packs} buys {Purchases} retreats {Retreats} regroups {Regroups} scouts {Scouts}"
                 + $" hunts {Hunts} pushes {Pushes} trades {Trades} spreads {Spreads} partners {Partners} walkouts {WalkOuts} healzones {HealZones}"
                 + $" shotsback {ShotsBack} wide {WideRoutes} tight {TightRoutes}"
                 + $" | shots {Shots} wasted {WastedShots} banks {Banks} turns {RocketTurns} blind {BlindReleases} casts {CastsAttach}/{CastsMove}/{CastsUlt}"
                 + $" wastedcasts {WastedCasts} portals {PortalTravels} | ends {ShotEnds} hurt {ShotsHurt} wall {WallShots} wallbanked {WallShotsBanked} wallshort {WallShotsShort}"
-                + $" curves {CurveShots} curvewalls {CurveWalls} deaths {Deaths} ultready {DeathsUltReady} blinkdeaths {BlinkDeaths}";
+                + $" curves {CurveShots} curvewalls {CurveWalls} deaths {Deaths} ultready {DeathsUltReady} blinkdeaths {BlinkDeaths} rescues {CurveRescues}";
         }
 
         private Tally tally;
@@ -1785,7 +1786,9 @@ namespace Overpower.Bots
             Vector3 bankAt = default;
             bool banking = !pointing && !holdGun && !rocketOut && onTarget && !open && TryBankShot(targetPosition, out bankAt);
             Vector3 curveAt = default;
+            // No rocket past a corner while backing off, or at a target beyond his fight range: those rockets fly away from the fight.
             bool curving = !pointing && !holdGun && !rocketOut && !banking && onTarget && seen && !open && !thirdPartyHold
+                && heldKind != GoalKind.Regroup && stance != BotStance.Retreat && distance <= FightMax
                 && TryCurveShot(targetPosition, out curveAt);
             if (pointing)
             {
@@ -1866,7 +1869,8 @@ namespace Overpower.Bots
 
             if (banking)
             {
-                bool bankAimed = BotAimRules.OnTarget(aimDirection, bankAt - Position, AimToleranceFloorDegrees);
+                // The round leaves along the gun's own aim: its bounce off the wall along that aim must reach the target too.
+                bool bankAimed = BotAimRules.OnTarget(aimDirection, bankAt - Position, AimToleranceFloorDegrees) && BankAlong(aimDirection, targetPosition);
                 bool cool = canAct && BotFireRules.HeatAllows(heat01, perShot01, cfg.StopFiringHeat, 1f, cfg.FinishTargetHealth);
                 primaryHeld = KitTrigger(bankAimed && cool, wasPulling, cool, true, null);
                 if (primaryHeld && !wasPulling) tally.Pulls++;
@@ -1875,7 +1879,8 @@ namespace Overpower.Bots
             if (curving)
             {
                 // Marcel past a corner: the rocket goes out at an open spot beside the corner and turns onto the target from there.
-                bool curveAimed = BotAimRules.OnTarget(aimDirection, curveAt - Position, AimToleranceFloorDegrees);
+                // The rocket leaves along the gun's own aim: that first leg, and the turn from where it ends, must be open too.
+                bool curveAimed = BotAimRules.OnTarget(aimDirection, curveAt - Position, AimToleranceFloorDegrees) && CurveAlong(aimDirection, curveAt, targetPosition);
                 bool cool = canAct && BotFireRules.HeatAllows(heat01, perShot01, cfg.StopFiringHeat, 1f, cfg.FinishTargetHealth);
                 primaryHeld = KitTrigger(curveAimed && cool, wasPulling, cool, true, null);
                 if (primaryHeld && !wasPulling)
@@ -1903,6 +1908,7 @@ namespace Overpower.Bots
             if (weapon != null && weapon.EmpoweredReady && distance > FightMax) primaryHeld = false;
             // The shot leaves along the gun's own aim, which may be off the clear line to the target by the aim tolerance: that ray must be open too.
             if (primaryHeld && KitMode && WallsBetween(Muzzle(), Muzzle() + aimDirection * distance, ShotRadius()) > allowed) primaryHeld = false;
+            if (primaryHeld && KitMode && allowed == 0 && !SpreadOpen(distance)) primaryHeld = false;
             primaryHeld = KitTrigger(primaryHeld, wasPulling, canAct, open, turnAt);
             if (primaryHeld && !wasPulling) tally.Pulls++;
         }

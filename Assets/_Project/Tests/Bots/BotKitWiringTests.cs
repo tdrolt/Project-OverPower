@@ -62,7 +62,13 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "KitTrigger", M(typeof(BotKitRules), nameof(BotKitRules.ClickRocket))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "KitTrigger")));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "TryBankShot")), "Bruno banks his rounds off walls");
-            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TryBankShot", M(typeof(BotKitRules), nameof(BotKitRules.BankHits))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TryBankShot", M(typeof(BotBrain), "BankRay")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "BankRay", M(typeof(BotKitRules), nameof(BotKitRules.BankHits))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "BankAlong")), "a bank shot's bounce along the gun's own aim");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "CurveAlong")), "a rocket past a corner along the gun's own aim");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "SpreadOpen")), "a scattering gun's cone is open");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "RocketTurnPoint", M(typeof(BotBrain), "RocketRescue")), "a rocket past a corner with no open turn");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "StartQueuedPress", M(typeof(BotBrain), "LinkSecondAim")), "the second marker is aimed as it goes");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.LeadSeconds))), "the lead covers a wind-up");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
         }

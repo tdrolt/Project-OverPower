@@ -305,6 +305,7 @@ namespace Overpower.Weapons
         {
             if (!photonView.IsMine)
                 return;
+            sentShotNumbers.Enqueue(0);
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, shot.WeaponId, origin, direction, shot.TargetPoint, shot.ConeAngle,
                            unchecked(shot.Seed * 31 + 17), shot.ChargeFraction, damageMultiplier, shot.RangeMultiplier);
         }
@@ -571,6 +572,8 @@ namespace Overpower.Weapons
             // damageMultiplier/rangeMultiplier are appended AFTER chargeFraction and BEFORE PhotonMessageInfo. Appending RPC parameters does not touch the
             // RpcList (it indexes method NAMES, not signatures - see PhotonServerSettings.RpcList), but every client must run this same build for the
             // extra parameters to line up, so rebuild every Player before a two-client check that exercises this RPC.
+            LastShotNumber++;
+            sentShotNumbers.Enqueue(LastShotNumber);
             photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
                            direction, targetPoint, coneAngle, seed, sentCharge,
                            shotDamageMultiplier, rangeMultiplier);
@@ -701,6 +704,11 @@ namespace Overpower.Weapons
         /// echo. Owner-only, like ChargeHeld.</summary>
         public float LastShotTime { get; private set; } = float.NegativeInfinity;
 
+        /// <summary>Owner only, for counting (ShotOutcomes): the number of its latest trigger pull, set with LastShotTime. The fire messages it
+        /// sent come back to it in order, each taking the next number off sentShotNumbers (0 for a copy such as the air totem's).</summary>
+        public int LastShotNumber { get; private set; }
+        private readonly System.Collections.Generic.Queue<int> sentShotNumbers = new System.Collections.Generic.Queue<int>();
+
         /// <summary>The fire interval (rate buffs included) of that last trigger pull. Owner-only, like LastShotTime.</summary>
         public float LastShotInterval { get; private set; }
 
@@ -754,6 +762,9 @@ namespace Overpower.Weapons
             ProjectileContext[] shots = BuildShots(fired, aimDirection, targetPoint, coneAngleDegrees,
                                                     seed, shooterActor, shooterTeam, chargeFraction,
                                                     damageMultiplier, rangeMultiplier);
+            int shotNumber = photonView.IsMine && sentShotNumbers.Count > 0 ? sentShotNumbers.Dequeue() : 0;
+            foreach (ProjectileContext shot in shots)
+                shot.ShotNumber = shotNumber;
             if (empowered)
             {
                 foreach (ProjectileContext shot in shots)

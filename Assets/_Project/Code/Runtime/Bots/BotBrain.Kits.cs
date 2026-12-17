@@ -59,11 +59,17 @@ namespace Overpower.Bots
         private bool shotBanking, shotCurving, shotLineOpen, shotWasted;
         // Marcel: a rocket fired past a corner turns once it is this far from him (0 = none out).
         private float curveTurnMetres;
+        // The turn RocketTurnPoint gave this frame is a rescue (RocketRescue), counted if the click goes.
+        private bool rescueTurn;
         private float lastBlinkAt = -99f;
         private const float BlinkDeathSeconds = 3f;
         private const float CurveSightSeconds = 1.5f;
         // A rocket past a corner may turn once it has flown this share of the way to its corner spot (it seldom flies exactly through it).
         private const float CurveTurnEarly = 0.8f;
+        // A rocket past a corner may fly on past its corner spot before it turns: that much of its way out must be open too (about 0.1 s).
+        private const float CurvePastSpotMetres = 3f;
+        // Where a rocket past a corner with no open turn left may still be sent: the target and points beside it (metres across).
+        private static readonly float[] RescueAcross = { 0f, 1f, -1f, 2f, -2f, 3f, -3f };
         // The rocket grows as it flies: flights it must make are swept this much fatter than it leaves the gun.
         private const float RocketGrowthMargin = 1.5f;
 
@@ -74,9 +80,10 @@ namespace Overpower.Bots
             return leg.magnitude < 0.05f
                 || !Physics.SphereCast(rocket, radius * RocketGrowthMargin, leg.normalized, out _, leg.magnitude, WallMask, QueryTriggerInteraction.Ignore);
         }
-        private bool shotWasCurve;
-        // Its target's distance at its latest shot (MaxValue with none), and how much short of it a wall end must stop to count as a wall in front.
-        private float shotTargetMetres = float.MaxValue;
+        // Each recent trigger pull (WeaponFiring.LastShotNumber): its target's distance then (MaxValue with none) and whether it went past a
+        // corner; read when that pull's shots end. A wall end this much short of that distance counts as a wall in front.
+        private readonly Dictionary<int, (float targetMetres, bool curve)> shotFacts = new Dictionary<int, (float, bool)>();
+        private readonly List<int> oldShotFacts = new List<int>();
         private const float ShortWallMarginMetres = 1f;
         private float aimTargetMetres = float.MaxValue;
         private readonly List<Vector3> shooterSpots = new List<Vector3>();
@@ -371,8 +378,15 @@ namespace Overpower.Bots
                 if (counted)
                 {
                     tally.Shots++;
-                    shotTargetMetres = aimTargetMetres;
-                    shotWasCurve = shotCurving;
+                    int number = weapon.LastShotNumber;
+                    shotFacts[number] = (aimTargetMetres, shotCurving);
+                    if (shotFacts.Count > 64)
+                    {
+                        oldShotFacts.Clear();
+                        foreach (int key in shotFacts.Keys)
+                            if (key < number - 32) oldShotFacts.Add(key);
+                        foreach (int key in oldShotFacts) shotFacts.Remove(key);
+                    }
                     if (shotBanking) tally.Banks++;
                     else if (shotCurving) tally.CurveShots++;
                     else if (shotWasted) tally.WastedShots++;
@@ -406,9 +420,10 @@ namespace Overpower.Bots
         }
 
         /// <summary>Where one of its own weapon shots ended (ShotOutcomes, raised on this machine for every shot it runs).</summary>
-        /// A wall end short of the distance to its target at its latest shot is a shot into a wall in front of it (WallShotsShort); the rest
-        /// of the wall ends are misses that flew past the target into the wall behind, and bank shots.
-        private void OnShotEnded(int shooter, Overpower.Weapons.ShotOutcome outcome, bool bounced, float metres)
+        /// A wall end short of the distance to its target when that shot's trigger was pulled is a shot into a wall in front of it
+        /// (WallShotsShort); the rest of the wall ends are misses that flew past the target into the wall behind, and bank shots. A copy of a
+        /// shot (Tommy's air totem, number 0) leaves from elsewhere: it counts as a wall end, never as short or past a corner.
+        private void OnShotEnded(int shooter, Overpower.Weapons.ShotOutcome outcome, bool bounced, float metres, int shotNumber)
         {
             if (view == null || shooter != view.OwnerActorNr || !KitMode) return;
             tally.ShotEnds++;
@@ -417,8 +432,9 @@ namespace Overpower.Bots
             {
                 tally.WallShots++;
                 if (bounced) tally.WallShotsBanked++;
-                if (Overpower.Weapons.ShotOutcomes.StoppedShort(outcome, bounced, metres, shotTargetMetres, ShortWallMarginMetres)) tally.WallShotsShort++;
-                if (shotWasCurve) tally.CurveWalls++;
+                if (shotNumber <= 0 || !shotFacts.TryGetValue(shotNumber, out var fact)) return;
+                if (Overpower.Weapons.ShotOutcomes.StoppedShort(outcome, bounced, metres, fact.targetMetres, ShortWallMarginMetres)) tally.WallShotsShort++;
+                if (fact.curve) tally.CurveWalls++;
             }
         }
 
@@ -648,23 +664,42 @@ namespace Overpower.Bots
                     float angle = i * (360f / BankRays) * Mathf.Deg2Rad;
                     dir = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
                 }
-                if (!Physics.SphereCast(from, radius, dir, out RaycastHit hit, range * 0.6f, WallMask, QueryTriggerInteraction.Ignore)) continue;
-                Vector3 normal = hit.normal; normal.y = 0f;
-                if (normal.sqrMagnitude < 1e-4f) continue;
-                Vector3 centre = from + dir * hit.distance;
-                Vector3 bounce = Vector3.Reflect(dir, normal.normalized);
-                if (!BotKitRules.BankHits(centre, bounce, target, BankTolerance, range - hit.distance)) continue;
-                Vector3 off = centre + normal.normalized * 0.05f;
-                Vector3 end = new Vector3(target.x, off.y, target.z);
-                Vector3 leg = end - off;
-                if (leg.magnitude > LineStopShortMetres
-                    && Physics.SphereCast(off, radius, leg.normalized, out _, leg.magnitude - LineStopShortMetres, WallMask, QueryTriggerInteraction.Ignore)) continue;
+                if (!BankRay(from, dir, radius, range, target, out Vector3 centre, out float firstLeg)) continue;
                 // His own Cover, placed for this, is taken first.
-                float length = hit.distance + Flat(centre, target) - (atCover ? 1000f : 0f);
+                float length = firstLeg + Flat(centre, target) - (atCover ? 1000f : 0f);
                 if (length < best) { best = length; bankPoint = centre; bankFound = true; }
             }
             at = bankPoint;
             return bankFound;
+        }
+
+        /// <summary>A round sent along dir: it meets a wall within 60% of its range, and its bounce off that wall (the sphere's own contact
+        /// normal) passes the target and reaches it in the open.</summary>
+        private bool BankRay(Vector3 from, Vector3 dir, float radius, float range, Vector3 target, out Vector3 centre, out float firstLeg)
+        {
+            centre = default;
+            firstLeg = 0f;
+            if (!Physics.SphereCast(from, radius, dir, out RaycastHit hit, range * 0.6f, WallMask, QueryTriggerInteraction.Ignore)) return false;
+            Vector3 normal = hit.normal; normal.y = 0f;
+            if (normal.sqrMagnitude < 1e-4f) return false;
+            firstLeg = hit.distance;
+            centre = from + dir * hit.distance;
+            Vector3 bounce = Vector3.Reflect(dir, normal.normalized);
+            if (!BotKitRules.BankHits(centre, bounce, target, BankTolerance, range - hit.distance)) return false;
+            Vector3 off = centre + normal.normalized * 0.05f;
+            Vector3 end = new Vector3(target.x, off.y, target.z);
+            Vector3 leg = end - off;
+            return leg.magnitude <= LineStopShortMetres
+                || !Physics.SphereCast(off, radius, leg.normalized, out _, leg.magnitude - LineStopShortMetres, WallMask, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>A bank shot along the gun's own aim (not the wall spot it turned toward) still reaches the target.</summary>
+        private bool BankAlong(Vector3 aimDir, Vector3 target)
+        {
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            Vector3 dir = aimDir; dir.y = 0f;
+            if (def == null || dir.sqrMagnitude < 1e-4f) return false;
+            return BankRay(weapon.SafeMuzzlePosition, dir.normalized, Mathf.Max(0.02f, def.ProjectileRadius), WeaponRange(), target, out _, out _);
         }
 
         // Marcel's rocket past a corner: the turns off the line to the target tried for the first leg, and the first-leg lengths (metres).
@@ -696,8 +731,8 @@ namespace Overpower.Bots
                 {
                     if (leg > reach) continue;
                     Vector3 spot = from + Quaternion.Euler(0f, turn, 0f) * toTarget.normalized * leg;
-                    bool first = WallsBetween(from, spot, radius) == 0 && WallsBetween(from, spot + (spot - from).normalized * (LineStopShortMetres + radius), radius) == 0;
-                    bool second = first && WallsBetween(spot, target, radius * RocketGrowthMargin) == 0;
+                    bool first = CurveFirstLegOpen(from, spot, radius);
+                    bool second = first && CurveSecondLegOpen(from, spot, target, radius);
                     curveSpots.Add((spot, first, second));
                 }
             int pick = BotKitRules.CurvePick(curveSpots, from, target);
@@ -705,6 +740,49 @@ namespace Overpower.Bots
             curveFound = true;
             curvePoint = curveSpots[pick].at;
             at = curvePoint;
+            return true;
+        }
+
+        /// <summary>The rocket's way out to its corner spot, and on past it this far (it may turn late, or not at all), crosses no wall.</summary>
+        private bool CurveFirstLegOpen(Vector3 from, Vector3 spot, float radius)
+        {
+            Vector3 way = spot - from; way.y = 0f;
+            if (way.sqrMagnitude < 0.01f) return false;
+            return WallsBetween(from, spot + way.normalized * (CurvePastSpotMetres + LineStopShortMetres), radius) == 0;
+        }
+
+        /// <summary>The turn onto the target is open from the corner spot and from the earliest point it may turn (CurveTurnEarly).</summary>
+        private bool CurveSecondLegOpen(Vector3 from, Vector3 spot, Vector3 target, float radius)
+        {
+            Vector3 early = from + (spot - from) * CurveTurnEarly;
+            return WallsBetween(spot, target, radius * RocketGrowthMargin) == 0 && WallsBetween(early, target, radius * RocketGrowthMargin) == 0;
+        }
+
+        /// <summary>A rocket past a corner fired along the gun's own aim (not exactly at the corner spot): its first leg and its turn are open.</summary>
+        private bool CurveAlong(Vector3 aimDir, Vector3 spot, Vector3 target)
+        {
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            Vector3 dir = aimDir; dir.y = 0f;
+            if (def == null || dir.sqrMagnitude < 1e-4f) return false;
+            float radius = Mathf.Max(0.02f, def.ProjectileRadius);
+            Vector3 from = Muzzle();
+            Vector3 aimedSpot = from + dir.normalized * Flat(spot, from);
+            return CurveFirstLegOpen(from, aimedSpot, radius) && CurveSecondLegOpen(from, aimedSpot, target, radius);
+        }
+
+        /// <summary>A gun whose rounds scatter in a cone (Herbert's SMG): the middle half of the cone it fires through now is open to the target
+        /// too, not only its centre line.</summary>
+        private bool SpreadOpen(float distance)
+        {
+            WeaponDefinition def = weapon != null ? weapon.WeaponForNextShot : null;
+            if (def == null || def.Simultaneous || aim == null) return true;
+            float half = aim.EffectiveConeAngle * 0.25f;
+            if (half < 0.5f) return true;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 edge = Quaternion.Euler(0f, side * half, 0f) * aimDirection;
+                if (WallsBetween(Muzzle(), Muzzle() + edge * distance, ShotRadius()) > 0) return false;
+            }
             return true;
         }
 
@@ -784,6 +862,7 @@ namespace Overpower.Bots
                 bool waiting = weapon.GuidedRocketWaiting;
                 bool click = BotKitRules.ClickRocket(want && canAct, wasDown, waiting, weapon.GuidedRocketInReach, turnAt.HasValue);
                 if (click && waiting) tally.RocketTurns++;
+                if (click && waiting && rescueTurn) tally.CurveRescues++;
                 // Once a rocket has turned or gone off, a peeking kit ducks back into cover before the next.
                 if (rocketWasWaiting && !waiting && kitBot != null && kitBot.PeeksFromCover) hideUntil = Time.time + kitBot.HideSeconds;
                 rocketWasWaiting = waiting;
@@ -799,6 +878,7 @@ namespace Overpower.Bots
             WeaponDefinition def = weapon != null ? weapon.Weapon : null;
             if (def != null && def.IsGuided && !weapon.GuidedRocketWaiting && Time.time - weapon.LastShotTime > 0.5f) curveTurnMetres = 0f;
             if (def == null || !def.IsGuided || !weapon.GuidedRocketWaiting || body == null) return null;
+            rescueTurn = false;
             Vector3? flying = weapon.GuidedRocketPosition;
             if (!flying.HasValue || !weapon.GuidedRocketInReach) return null;
             Vector3 rocket = flying.Value;
@@ -827,7 +907,49 @@ namespace Overpower.Bots
             // A rocket sent past a corner turns as soon as it is out beyond the corner with a clear flight to the target.
             if (curveTurnMetres > 0f) last = Mathf.Min(last, curveTurnMetres * CurveTurnEarly);
             bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres, last);
-            return now ? point : (Vector3?)null;
+            if (now) return point;
+            // A rocket past a corner out at its corner spot with no open turn: sent where it gets nearest the target, if that beats flying on.
+            if (seen && !aimingAbility && curveTurnMetres > 0f && Flat(rocket, Position) >= curveTurnMetres && RocketRescue(rocket, enemy, def, out Vector3 rescue))
+            {
+                rescueTurn = true;
+                return rescue;
+            }
+            return null;
+        }
+
+        /// <summary>Of the target and points beside it, the turn whose flight (to that point, or to the first wall on the way) passes nearest
+        /// the target, if nearer than the rocket flying straight on; turns back past him are not taken.</summary>
+        private bool RocketRescue(Vector3 rocket, Vector3 enemy, WeaponDefinition def, out Vector3 at)
+        {
+            at = default;
+            Vector3 onward = rocket - Muzzle(); onward.y = 0f;
+            Vector3 toEnemy = enemy - rocket; toEnemy.y = 0f;
+            if (onward.sqrMagnitude < 0.01f || toEnemy.sqrMagnitude < 0.01f) return false;
+            float radius = def.ProjectileRadius * RocketGrowthMargin;
+            float left = Mathf.Max(1f, def.MaxRange - Flat(rocket, Muzzle()));
+            float best = PassesAt(rocket, onward.normalized, left, radius, enemy) - 0.5f;
+            Vector3 across = Vector3.Cross(Vector3.up, toEnemy.normalized);
+            bool found = false;
+            foreach (float metres in RescueAcross)
+            {
+                Vector3 point = enemy + across * metres; point.y = enemy.y;
+                Vector3 way = point - rocket; way.y = 0f;
+                Vector3 fromSelf = point - Position; fromSelf.y = 0f;
+                if (way.sqrMagnitude < 0.01f || Vector3.Dot(rocket - Position, fromSelf) <= 0f) continue;
+                float passes = PassesAt(rocket, way.normalized, way.magnitude, radius, enemy);
+                if (passes < best) { best = passes; at = point; found = true; }
+            }
+            return found;
+        }
+
+        /// <summary>How near a rocket flying from `from` along dir for metres (or to the first wall) passes the target.</summary>
+        private float PassesAt(Vector3 from, Vector3 dir, float metres, float radius, Vector3 enemy)
+        {
+            float length = Physics.SphereCast(from, radius, dir, out RaycastHit hit, metres, WallMask, QueryTriggerInteraction.Ignore) ? hit.distance : metres;
+            Vector3 rel = enemy - from; rel.y = 0f;
+            float along = Mathf.Clamp(Vector3.Dot(rel, dir), 0f, length);
+            Vector3 nearest = from + dir * along;
+            return Flat(nearest, enemy);
         }
 
         // ---- the abilities ----
@@ -1012,7 +1134,7 @@ namespace Overpower.Bots
                             v.Seen && LineTo(v.TargetAt, link.MarkerRadius)))
                     {
                         Vector3 second;
-                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second) && LineTo(second, link.MarkerRadius);
+                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second, out int secondActor) && LineTo(second, link.MarkerRadius);
                         if (!hasSecond && !SecondLinkWallSpot(v.TargetAt, link, out second)) break;
                         // The first marker goes where the target will be when it gets there, unless that spot is behind a wall.
                         Vector3 led = v.TargetAt + targetVelocity * (v.Distance / Mathf.Max(1f, link.MarkerSpeed));
@@ -1020,11 +1142,12 @@ namespace Overpower.Bots
                         Vector3 linkAt = LineTo(led, link.MarkerRadius) ? led : v.TargetAt;
                         PressWithLine(key, linkAt, LineTo(linkAt, link.MarkerRadius));
                         Queue(key, second, cfg.LinkSecondSeconds);
+                        linkSecond = (hasSecond ? secondActor : -1, second, Time.time, linkAt, key, true);
                     }
                     break;
                 case SecondChanceAbility _:
                     bool exposed = v.Nearest < float.MaxValue && EnemyLineTo(v.NearestAt, Position);
-                    if (!rocketOut && ReadyKit(slot, true) && MeterFull
+                    if (ReadyKit(slot, true) && MeterFull
                         && BotKitAbilityRules.SecondChance(Health01, cfg.SecondChanceHealth, HitWithin(cfg.SecondChanceHitSeconds), EnemiesWithin(FightMax), v.Nearest,
                             cfg.SecondChanceCloseMetres, HealthLostLately(), cfg.SecondChanceLossFraction, exposed, cfg.SecondChanceWaitHealth))
                     {
@@ -1254,15 +1377,16 @@ namespace Overpower.Bots
         }
 
         /// <summary>The nearest other seen enemy within metres of the target, for Marcel's second Link marker.</summary>
-        private bool SecondEnemy(Vector3 first, float metres, out Vector3 at)
+        private bool SecondEnemy(Vector3 first, float metres, out Vector3 at, out int actorAt)
         {
             at = default;
+            actorAt = -1;
             float best = float.MaxValue;
             foreach (var (actor, distance) in visible)
             {
                 if (actor == target || distance > metres || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null) continue;
                 float d = Flat(body.transform.position, first);
-                if (d < best) { best = d; at = body.transform.position; }
+                if (d < best) { best = d; at = body.transform.position; actorAt = actor; }
             }
             return best < float.MaxValue;
         }
@@ -1291,7 +1415,35 @@ namespace Overpower.Bots
                 queuedPresses.Clear();
                 return;
             }
+            if (linkSecond.queued && queued.Slot == linkSecond.key)
+            {
+                linkSecond.queued = false;
+                queued.AimAt = LinkSecondAim(queued.AimAt);
+            }
             pending = queued;
+        }
+
+        // Marcel's second Link marker, queued: the enemy it was meant for (-1 for a wall), where and when that enemy stood, the first marker's spot.
+        private (int actor, Vector3 at, float when, Vector3 first, PressSlot key, bool queued) linkSecond = (-1, default, 0f, default, PressSlot.None, false);
+
+        /// <summary>The second marker as it goes: the enemy it was meant for where it will be when the marker gets there (its pace since the
+        /// first marker), or where it stands; with neither in his line, a wall beside the first marker; else the spot it was queued with.</summary>
+        private Vector3? LinkSecondAim(Vector3? queuedAt)
+        {
+            LinkAbility link = Module(AbilitySlot.Attachment) as LinkAbility ?? Module(AbilitySlot.Mobility) as LinkAbility ?? Module(AbilitySlot.Ultimate) as LinkAbility;
+            if (link == null || linkSecond.actor < 0) return queuedAt;
+            if (Sees(linkSecond.actor) && enemyBodies.TryGetValue(linkSecond.actor, out PhotonView body) && body != null)
+            {
+                Vector3 now = body.transform.position;
+                float seconds = Time.time - linkSecond.when;
+                Vector3 pace = seconds > 0.05f ? (now - linkSecond.at) / seconds : Vector3.zero;
+                pace.y = 0f;
+                Vector3 led = now + pace * (Flat(now, Position) / Mathf.Max(1f, link.MarkerSpeed));
+                led.y = now.y;
+                if (Flat(led, Position) <= link.MarkerRange && LineTo(led, link.MarkerRadius)) return led;
+                if (Flat(now, Position) <= link.MarkerRange && LineTo(now, link.MarkerRadius)) return now;
+            }
+            return SecondLinkWallSpot(linkSecond.first, link, out Vector3 wall) ? wall : queuedAt;
         }
 
         /// <summary>Once a press is released: Charlie's drone, whose right click starts the minimap aim, gets its spot as the minimap's click would.</summary>

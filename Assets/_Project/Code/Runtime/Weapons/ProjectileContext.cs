@@ -89,6 +89,10 @@ namespace Overpower.Weapons
         /// </summary>
         public float DamageMultiplier { get; private set; } = 1f;
 
+        /// <summary>For counting only (ShotOutcomes): on the shooter's own machine, which of its trigger pulls this shot came from
+        /// (WeaponFiring.LastShotNumber); 0 on every other machine and for a copy of a shot (Tommy's air totem).</summary>
+        public int ShotNumber { get; set; }
+
         /// <summary>Silviu's empowered shot: the enemy it hits is silenced this long (0 = no silence). Set on every client from the fire message.</summary>
         public float SilenceOnHitSeconds { get; set; }
 

@@ -489,7 +489,7 @@ namespace Overpower.Weapons
                 ExplodeOnImpact splash = GetComponent<ExplodeOnImpact>();
                 bool hurt = struckEnemy || (splash != null && splash.HurtAnEnemy);
                 Vector3 flown = at - spawnedAt; flown.y = 0f;
-                ShotOutcomes.Report(context.ShooterActorNumber, ShotOutcomes.Of(hurt, onImpact && lastHitGeometry), bouncedOffWall, flown.magnitude);
+                ShotOutcomes.Report(context.ShooterActorNumber, ShotOutcomes.Of(hurt, onImpact && lastHitGeometry), bouncedOffWall, flown.magnitude, context.ShotNumber);
             }
 
             // Destroy is what real play always uses (Application.isPlaying is true in every Play Mode session and build). The DestroyImmediate branch

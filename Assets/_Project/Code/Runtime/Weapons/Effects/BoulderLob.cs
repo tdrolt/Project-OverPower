@@ -84,7 +84,8 @@ namespace Overpower.Weapons
             lob.isBounce = true;
             hopMotor.Initialize(new ProjectileContext(context.Weapon, context.ShooterActorNumber, context.ShooterTeamId, heading,
                                                       BoulderRule.BouncePoint(landed, heading, bounceMetres), context.ChargeFraction,
-                                                      context.Weapon.Damage, context.RangeMultiplier, context.FireTimeDamageMultiplier));
+                                                      context.Weapon.Damage, context.RangeMultiplier, context.FireTimeDamageMultiplier)
+                                                      { ShotNumber = context.ShotNumber });
             VisibleWhenSeen.Attach(hop, context.ShooterTeamId);
         }
     }
