@@ -183,19 +183,20 @@ namespace Overpower.Bots
         /// shut (WastedShots), bank shots, guided rockets curved round a corner, guided rocket turns, charges let go with no line, real casts per
         /// slot (not key presses; a follow-up such as a thrown Heal Zone is not a cast), casts of a line-needing ability with no line, portal
         /// trips. Where its shots ended (ShotOutcomes): ends seen, ends that hurt an enemy, ends on a wall or Cover having hurt nobody (of them
-        /// after a bounce). Deaths, deaths with the ultimate meter full, and deaths within BlinkDeathSeconds of a Blink.</summary>
+        /// after a bounce; of them stopped short of its target, a wall in front). Deaths, deaths with the ultimate meter full, and deaths within
+        /// BlinkDeathSeconds of a Blink.</summary>
         public struct Tally
         {
             public int Attachment, Movement, Ultimate, Pulls, Vents, Packs, Purchases, Retreats, Regroups, Scouts;
             public int Hunts, Pushes, Trades, Spreads, Partners, WalkOuts, HealZones, ShotsBack, WideRoutes, TightRoutes;
             public int Shots, WastedShots, Banks, RocketTurns, BlindReleases, CastsAttach, CastsMove, CastsUlt, WastedCasts, PortalTravels;
-            public int ShotEnds, ShotsHurt, WallShots, WallShotsBanked, CurveShots, Deaths, DeathsUltReady, BlinkDeaths;
+            public int ShotEnds, ShotsHurt, WallShots, WallShotsBanked, WallShotsShort, CurveShots, Deaths, DeathsUltReady, BlinkDeaths;
             public override string ToString() =>
                 $"attach {Attachment} move {Movement} ult {Ultimate} pulls {Pulls} vents {Vents} packs {Packs} buys {Purchases} retreats {Retreats} regroups {Regroups} scouts {Scouts}"
                 + $" hunts {Hunts} pushes {Pushes} trades {Trades} spreads {Spreads} partners {Partners} walkouts {WalkOuts} healzones {HealZones}"
                 + $" shotsback {ShotsBack} wide {WideRoutes} tight {TightRoutes}"
                 + $" | shots {Shots} wasted {WastedShots} banks {Banks} turns {RocketTurns} blind {BlindReleases} casts {CastsAttach}/{CastsMove}/{CastsUlt}"
-                + $" wastedcasts {WastedCasts} portals {PortalTravels} | ends {ShotEnds} hurt {ShotsHurt} wall {WallShots} wallbanked {WallShotsBanked}"
+                + $" wastedcasts {WastedCasts} portals {PortalTravels} | ends {ShotEnds} hurt {ShotsHurt} wall {WallShots} wallbanked {WallShotsBanked} wallshort {WallShotsShort}"
                 + $" curves {CurveShots} deaths {Deaths} ultready {DeathsUltReady} blinkdeaths {BlinkDeaths}";
         }
 
@@ -1859,6 +1860,7 @@ namespace Overpower.Bots
             bool inRange = distance <= range;
             shotBanking = banking;
             shotCurving = curving;
+            aimTargetMetres = hasTarget ? distance : float.MaxValue;
             shotLineOpen = open;
             shotWasted = BotFireRules.WastedShot(hasTarget && seen, walls == 0, inRange, banking || curving, walls > 0 && walls <= allowed);
 

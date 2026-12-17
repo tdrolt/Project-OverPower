@@ -61,6 +61,10 @@ namespace Overpower.Bots
         private float curveTurnMetres;
         private float lastBlinkAt = -99f;
         private const float BlinkDeathSeconds = 3f;
+        // Its target's distance at its latest shot (MaxValue with none), and how much short of it a wall end must stop to count as a wall in front.
+        private float shotTargetMetres = float.MaxValue;
+        private const float ShortWallMarginMetres = 1f;
+        private float aimTargetMetres = float.MaxValue;
         private readonly List<Vector3> shooterSpots = new List<Vector3>();
         private float seenShotAt = float.NegativeInfinity;
         private bool shotClockRead;
@@ -353,6 +357,7 @@ namespace Overpower.Bots
                 if (counted)
                 {
                     tally.Shots++;
+                    shotTargetMetres = aimTargetMetres;
                     if (shotBanking) tally.Banks++;
                     else if (shotCurving) tally.CurveShots++;
                     else if (shotWasted) tally.WastedShots++;
@@ -386,7 +391,9 @@ namespace Overpower.Bots
         }
 
         /// <summary>Where one of its own weapon shots ended (ShotOutcomes, raised on this machine for every shot it runs).</summary>
-        private void OnShotEnded(int shooter, Overpower.Weapons.ShotOutcome outcome, bool bounced)
+        /// A wall end short of the distance to its target at its latest shot is a shot into a wall in front of it (WallShotsShort); the rest
+        /// of the wall ends are misses that flew past the target into the wall behind, and bank shots.
+        private void OnShotEnded(int shooter, Overpower.Weapons.ShotOutcome outcome, bool bounced, float metres)
         {
             if (view == null || shooter != view.OwnerActorNr || !KitMode) return;
             tally.ShotEnds++;
@@ -395,6 +402,7 @@ namespace Overpower.Bots
             {
                 tally.WallShots++;
                 if (bounced) tally.WallShotsBanked++;
+                if (Overpower.Weapons.ShotOutcomes.StoppedShort(outcome, bounced, metres, shotTargetMetres, ShortWallMarginMetres)) tally.WallShotsShort++;
             }
         }
 

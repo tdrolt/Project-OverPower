@@ -579,6 +579,9 @@ namespace Overpower.Tests
             Assert.AreEqual(Overpower.Weapons.ShotOutcome.Hurt, Overpower.Weapons.ShotOutcomes.Of(true, true), "its blast reached someone past the wall");
             Assert.AreEqual(Overpower.Weapons.ShotOutcome.Wall, Overpower.Weapons.ShotOutcomes.Of(false, true));
             Assert.AreEqual(Overpower.Weapons.ShotOutcome.Missed, Overpower.Weapons.ShotOutcomes.Of(false, false), "ran out of range in the open");
+            Assert.IsTrue(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, false, 6f, 12f, 1f), "a wall in front of its target");
+            Assert.IsFalse(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, false, 15f, 12f, 1f), "missed, into the wall behind");
+            Assert.IsFalse(Overpower.Weapons.ShotOutcomes.StoppedShort(Overpower.Weapons.ShotOutcome.Wall, true, 6f, 12f, 1f), "a bank shot");
         }
 
         [Test]

@@ -107,7 +107,7 @@ namespace Overpower.Weapons
                     receiver?.ApplyStatus(BurnStackRule.OneStack(-1), shot.ShooterActorNumber);
                 }
             }
-            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, blocked), false);
+            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, blocked), false, 0f);
         }
 
         private bool Blocked(Vector3 muzzle, Vector3 target)

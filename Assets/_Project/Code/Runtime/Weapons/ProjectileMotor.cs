@@ -109,6 +109,7 @@ namespace Overpower.Weapons
         private bool struckEnemy;
         private bool lastHitGeometry;
         private bool bouncedOffWall;
+        private Vector3 spawnedAt;
 
         public ProjectileContext Context => context;
         public RangeBudget Range => range;
@@ -135,6 +136,7 @@ namespace Overpower.Weapons
             firstStep = true;
             spareBounces = 0;
             struckEnemy = lastHitGeometry = bouncedOffWall = false;
+            spawnedAt = transform.position;
             initialised = true;
 
             for (int i = 0; i < behaviours.Length; i++)
@@ -486,7 +488,8 @@ namespace Overpower.Weapons
             {
                 ExplodeOnImpact splash = GetComponent<ExplodeOnImpact>();
                 bool hurt = struckEnemy || (splash != null && splash.HurtAnEnemy);
-                ShotOutcomes.Report(context.ShooterActorNumber, ShotOutcomes.Of(hurt, onImpact && lastHitGeometry), bouncedOffWall);
+                Vector3 flown = at - spawnedAt; flown.y = 0f;
+                ShotOutcomes.Report(context.ShooterActorNumber, ShotOutcomes.Of(hurt, onImpact && lastHitGeometry), bouncedOffWall, flown.magnitude);
             }
 
             // Destroy is what real play always uses (Application.isPlaying is true in every Play Mode session and build). The DestroyImmediate branch

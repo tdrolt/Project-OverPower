@@ -183,7 +183,7 @@ namespace Overpower.Weapons
                 if (beam.Struck[i].IsStructure) cover = true;
                 else hurt = true;
             }
-            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, beam.StoppedOnGeometry || cover), false);
+            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, beam.StoppedOnGeometry || cover), false, beam.Length);
         }
 
         /// <summary>

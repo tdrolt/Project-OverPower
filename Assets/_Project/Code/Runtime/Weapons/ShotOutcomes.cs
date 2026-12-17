@@ -10,12 +10,18 @@ namespace Overpower.Weapons
     /// </summary>
     public static class ShotOutcomes
     {
-        /// <summary>Shooter's actor number, the outcome, and whether it had bounced off a wall first (a bank shot).</summary>
-        public static event System.Action<int, ShotOutcome, bool> Ended;
+        /// <summary>Shooter's actor number, the outcome, whether it had bounced off a wall first (a bank shot), and how far from where it left
+        /// it ended, in metres on the ground (0 for a flame pulse stopped by a wall).</summary>
+        public static event System.Action<int, ShotOutcome, bool, float> Ended;
 
         public static ShotOutcome Of(bool hurtSomeone, bool stoppedOnWall) =>
             hurtSomeone ? ShotOutcome.Hurt : stoppedOnWall ? ShotOutcome.Wall : ShotOutcome.Missed;
 
-        public static void Report(int shooterActor, ShotOutcome outcome, bool bounced) => Ended?.Invoke(shooterActor, outcome, bounced);
+        public static void Report(int shooterActor, ShotOutcome outcome, bool bounced, float metres) => Ended?.Invoke(shooterActor, outcome, bounced, metres);
+
+        /// <summary>A wall shot that stopped short of where its target stood when it was fired (a wall in front, not one behind a target it
+        /// missed). A bounced round is judged by its bounce, not here.</summary>
+        public static bool StoppedShort(ShotOutcome outcome, bool bounced, float endMetres, float targetMetres, float marginMetres) =>
+            outcome == ShotOutcome.Wall && !bounced && endMetres < targetMetres - marginMetres;
     }
 }
