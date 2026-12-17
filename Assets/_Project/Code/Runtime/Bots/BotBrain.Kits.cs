@@ -61,6 +61,20 @@ namespace Overpower.Bots
         private float curveTurnMetres;
         private float lastBlinkAt = -99f;
         private const float BlinkDeathSeconds = 3f;
+        private const float CurveSightSeconds = 1.5f;
+        // A rocket past a corner may turn once it has flown this share of the way to its corner spot (it seldom flies exactly through it).
+        private const float CurveTurnEarly = 0.8f;
+        // The rocket grows as it flies: flights it must make are swept this much fatter than it leaves the gun.
+        private const float RocketGrowthMargin = 1.5f;
+
+        /// <summary>A rocket's flight from one point to another crosses no wall, swept a little fatter than it is (it grows in flight).</summary>
+        private bool RocketFlightClear(Vector3 rocket, Vector3 to, float radius)
+        {
+            Vector3 leg = new Vector3(to.x, rocket.y, to.z) - rocket;
+            return leg.magnitude < 0.05f
+                || !Physics.SphereCast(rocket, radius * RocketGrowthMargin, leg.normalized, out _, leg.magnitude, WallMask, QueryTriggerInteraction.Ignore);
+        }
+        private bool shotWasCurve;
         // Its target's distance at its latest shot (MaxValue with none), and how much short of it a wall end must stop to count as a wall in front.
         private float shotTargetMetres = float.MaxValue;
         private const float ShortWallMarginMetres = 1f;
@@ -358,6 +372,7 @@ namespace Overpower.Bots
                 {
                     tally.Shots++;
                     shotTargetMetres = aimTargetMetres;
+                    shotWasCurve = shotCurving;
                     if (shotBanking) tally.Banks++;
                     else if (shotCurving) tally.CurveShots++;
                     else if (shotWasted) tally.WastedShots++;
@@ -403,6 +418,7 @@ namespace Overpower.Bots
                 tally.WallShots++;
                 if (bounced) tally.WallShotsBanked++;
                 if (Overpower.Weapons.ShotOutcomes.StoppedShort(outcome, bounced, metres, shotTargetMetres, ShortWallMarginMetres)) tally.WallShotsShort++;
+                if (shotWasCurve) tally.CurveWalls++;
             }
         }
 
@@ -681,7 +697,7 @@ namespace Overpower.Bots
                     if (leg > reach) continue;
                     Vector3 spot = from + Quaternion.Euler(0f, turn, 0f) * toTarget.normalized * leg;
                     bool first = WallsBetween(from, spot, radius) == 0 && WallsBetween(from, spot + (spot - from).normalized * (LineStopShortMetres + radius), radius) == 0;
-                    bool second = first && WallsBetween(spot, target, radius) == 0;
+                    bool second = first && WallsBetween(spot, target, radius * RocketGrowthMargin) == 0;
                     curveSpots.Add((spot, first, second));
                 }
             int pick = BotKitRules.CurvePick(curveSpots, from, target);
@@ -787,17 +803,29 @@ namespace Overpower.Bots
             if (!flying.HasValue || !weapon.GuidedRocketInReach) return null;
             Vector3 rocket = flying.Value;
             Vector3 enemy = body.transform.position;
-            Vector3 point = enemy + targetVelocity * (Flat(rocket, enemy) / Mathf.Max(1f, weapon.GuidedRocketSpeed));
+            Vector3 moving = targetVelocity;
+            // A rocket sent past a corner still turns onto where its team last saw the target, if that was a moment ago.
+            if (!seen && curveTurnMetres > 0f && lastSeen.TryGetValue(target, out var last0) && Time.time - last0.time <= CurveSightSeconds)
+            {
+                enemy = last0.position;
+                moving = Vector3.zero;
+                seen = true;
+            }
+            Vector3 point = enemy + moving * (Flat(rocket, enemy) / Mathf.Max(1f, weapon.GuidedRocketSpeed));
             point.y = enemy.y;
-            Vector3 leg = new Vector3(point.x, rocket.y, point.z) - rocket;
-            bool clear = leg.magnitude < 0.05f
-                || !Physics.SphereCast(rocket, def.ProjectileRadius, leg.normalized, out _, leg.magnitude, WallMask, QueryTriggerInteraction.Ignore);
+            bool clear = RocketFlightClear(rocket, point, def.ProjectileRadius);
+            // A rocket past a corner whose led point is still behind the wall turns onto the target itself if that flight is open.
+            if (!clear && curveTurnMetres > 0f && RocketFlightClear(rocket, enemy, def.ProjectileRadius))
+            {
+                point = new Vector3(enemy.x, enemy.y, enemy.z);
+                clear = true;
+            }
             Vector3 toRocket = rocket - Position; toRocket.y = 0f;
             Vector3 toPoint = point - Position; toPoint.y = 0f;
             bool ahead = Vector3.Dot(toRocket, toPoint) > 0f;
             float last = def.GuidedRedirectRange - cfg.RocketTurnLastMetres;
             // A rocket sent past a corner turns as soon as it is out beyond the corner with a clear flight to the target.
-            if (curveTurnMetres > 0f) last = Mathf.Min(last, curveTurnMetres);
+            if (curveTurnMetres > 0f) last = Mathf.Min(last, curveTurnMetres * CurveTurnEarly);
             bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres, last);
             return now ? point : (Vector3?)null;
         }
