@@ -574,6 +574,41 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void AShotThatHurtNobodyAndStoppedOnAWallCountsAsAWallShot()
+        {
+            Assert.AreEqual(Overpower.Weapons.ShotOutcome.Hurt, Overpower.Weapons.ShotOutcomes.Of(true, true), "its blast reached someone past the wall");
+            Assert.AreEqual(Overpower.Weapons.ShotOutcome.Wall, Overpower.Weapons.ShotOutcomes.Of(false, true));
+            Assert.AreEqual(Overpower.Weapons.ShotOutcome.Missed, Overpower.Weapons.ShotOutcomes.Of(false, false), "ran out of range in the open");
+        }
+
+        [Test]
+        public void MarcelCurvesHisRocketThroughTheShortestOpenSpotPastTheCorner()
+        {
+            var me = Vector3.zero;
+            var target = new Vector3(0f, 0f, 12f);
+            var spots = new List<(Vector3, bool, bool)>
+            {
+                (new Vector3(2f, 0f, 5f), true, false),   // open to reach, but the target is still behind the wall from there
+                (new Vector3(-6f, 0f, 8f), true, true),   // open both legs, the long way round
+                (new Vector3(3f, 0f, 6f), true, true),    // open both legs, shorter
+                (new Vector3(1f, 0f, 9f), false, true),   // shorter still, but a wall on the way out
+            };
+            Assert.AreEqual(2, BotKitRules.CurvePick(spots, me, target));
+            Assert.AreEqual(-1, BotKitRules.CurvePick(spots.GetRange(0, 1), me, target), "no spot open both ways: no curved shot");
+        }
+
+        [Test]
+        public void ItDoesNotWaitWhenTheTwoTeamsShootItsTeammateOrItStandsOnItsZone()
+        {
+            var atMate = new List<ThirdPartyEnemy> { E(1, 1, 0f, 20f), E(2, 2, 5f, 22f) };
+            atMate[1] = new ThirdPartyEnemy { Actor = 2, Team = 2, Position = new Vector3(5f, 0, 20), Distance = 22f, Health01 = 1f, HitMyTeamLately = true };
+            Assert.IsFalse(BotThirdPartyRules.Choose(atMate, 15f, 0.5f, 3f, -1).Hold, "one of them hits its teammate: it helps");
+            var plain = new List<ThirdPartyEnemy> { E(1, 1, 0f, 20f), E(2, 2, 5f, 22f) };
+            Assert.IsTrue(BotThirdPartyRules.Choose(plain, 15f, 0.5f, 3f, -1).Hold);
+            Assert.IsFalse(BotThirdPartyRules.Choose(plain, 15f, 0.5f, 3f, -1, onOwnZone: true).Hold, "on its own zone it never stands off");
+        }
+
+        [Test]
         public void OfCloseEnemiesItTakesTheWeakestTiesTowardTheRoundLeader()
         {
             var near = new List<ThirdPartyEnemy> { E(1, 1, 0f, 10f, 0.9f), E(2, 1, 1f, 12f, 0.5f), E(3, 1, 2f, 30f, 0.1f) };

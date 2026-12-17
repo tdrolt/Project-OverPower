@@ -85,10 +85,15 @@ namespace Overpower.Weapons
             float now = Time.time;
             List<ConeCandidate> inCone = ConeFilter.SelectCandidates(candidates, apex, forward, range, angle,
                                                                        shot.ShooterActorNumber, shot.ShooterTeamId, noneHit);
+            bool hurt = false, blocked = false;
             foreach (ConeCandidate target in inCone)
             {
                 if (Blocked(muzzle, target.Position))
+                {
+                    blocked = true;
                     continue;
+                }
+                if (!(target.Target is IStructure)) hurt = true;
 
                 target.Target.ApplyDamage(new DamageInfo(shot.Damage, shot.ShooterActorNumber, shot.ShooterTeamId, weapon.Id,
                                                          DamageSource.Projectile, false, target.Position));
@@ -102,6 +107,7 @@ namespace Overpower.Weapons
                     receiver?.ApplyStatus(BurnStackRule.OneStack(-1), shot.ShooterActorNumber);
                 }
             }
+            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, blocked), false);
         }
 
         private bool Blocked(Vector3 muzzle, Vector3 target)

@@ -56,7 +56,12 @@ namespace Overpower.Bots
         private float lineShutSince = -99f;
         private int aimPick;
         // What a shot fired now would be (read when the gun reports a shot): a bank shot, with an open line, or wasted.
-        private bool shotBanking, shotLineOpen, shotWasted;
+        private bool shotBanking, shotCurving, shotLineOpen, shotWasted;
+        // Marcel: a rocket fired past a corner turns once it is this far from him (0 = none out).
+        private float curveTurnMetres;
+        private float lastBlinkAt = -99f;
+        private const float BlinkDeathSeconds = 3f;
+        private readonly List<Vector3> shooterSpots = new List<Vector3>();
         private float seenShotAt = float.NegativeInfinity;
         private bool shotClockRead;
         private bool actAlive;
@@ -349,6 +354,7 @@ namespace Overpower.Bots
                 {
                     tally.Shots++;
                     if (shotBanking) tally.Banks++;
+                    else if (shotCurving) tally.CurveShots++;
                     else if (shotWasted) tally.WastedShots++;
                     if (weapon.Weapon != null && weapon.Weapon.CanCharge && !shotLineOpen) tally.BlindReleases++;
                 }
@@ -374,8 +380,30 @@ namespace Overpower.Bots
             else if (slot == AbilitySlot.Ultimate) tally.CastsUlt++;
             AbilityModule module = abilities != null ? Module(slot) : null;
             if (module is HookAbility) lastHookAt = Time.time;
+            if (module is BlinkAbility) lastBlinkAt = Time.time;
             bool needsLine = module is LinkAbility || module is SonicPulseAbility || module is DomeAbility || module is MineAbility || module is FlameWallAbility;
             if (needsLine && !pressHadLine[(int)ToPress(slot)]) tally.WastedCasts++;
+        }
+
+        /// <summary>Where one of its own weapon shots ended (ShotOutcomes, raised on this machine for every shot it runs).</summary>
+        private void OnShotEnded(int shooter, Overpower.Weapons.ShotOutcome outcome, bool bounced)
+        {
+            if (view == null || shooter != view.OwnerActorNr || !KitMode) return;
+            tally.ShotEnds++;
+            if (outcome == Overpower.Weapons.ShotOutcome.Hurt) tally.ShotsHurt++;
+            else if (outcome == Overpower.Weapons.ShotOutcome.Wall)
+            {
+                tally.WallShots++;
+                if (bounced) tally.WallShotsBanked++;
+            }
+        }
+
+        /// <summary>It just died: with its ultimate meter full, or within a few seconds of a Blink.</summary>
+        private void NoteDeath()
+        {
+            tally.Deaths++;
+            if (KitMode && MeterFull) tally.DeathsUltReady++;
+            if (Time.time - lastBlinkAt <= BlinkDeathSeconds) tally.BlinkDeaths++;
         }
 
         /// <summary>Its health a few times a second over the last seconds (how fast it is losing it).</summary>
@@ -400,15 +428,16 @@ namespace Overpower.Bots
             return false;
         }
 
-        /// <summary>Hit lately by an enemy that has a line to it now.</summary>
+        /// <summary>Hit lately by an enemy that has a line to it now; where each such enemy stands goes in shooterSpots.</summary>
         private bool HitByOneWithLine()
         {
+            shooterSpots.Clear();
             foreach (var pair in hitAt)
             {
                 if (Time.time - pair.Value > cfg.HitMemorySeconds || !enemyBodies.TryGetValue(pair.Key, out PhotonView body) || body == null) continue;
-                if (EnemyLineTo(body.transform.position, Position)) return true;
+                if (EnemyLineTo(body.transform.position, Position)) shooterSpots.Add(body.transform.position);
             }
-            return false;
+            return shooterSpots.Count > 0;
         }
 
         /// <summary>Seen enemies within metres that its own muzzle has a clear line to (for the abilities that need one).</summary>
@@ -450,15 +479,31 @@ namespace Overpower.Bots
                 if (!enemyBodies.TryGetValue(actor, out PhotonView body) || body == null || !enemyTeams.TryGetValue(actor, out int team)) continue;
                 PlayerHealth theirs = body.GetComponent<PlayerHealth>();
                 float h = theirs != null && theirs.MaxHealth > 0f ? theirs.Health / theirs.MaxHealth : 1f;
-                thirdEnemies.Add(new ThirdPartyEnemy { Actor = actor, Team = team, Position = body.transform.position, Distance = distance, Health01 = h, HitMeLately = HitMeLately(actor) });
+                thirdEnemies.Add(new ThirdPartyEnemy { Actor = actor, Team = team, Position = body.transform.position, Distance = distance, Health01 = h, HitMeLately = HitMeLately(actor),
+                    HitMyTeamLately = TeamHitBy(actor) });
                 if (firstTeam < 0) firstTeam = team;
                 else if (team != firstTeam) twoTeams = true;
             }
             if (thirdEnemies.Count == 0) return picked;
-            ThirdPartyChoice choice = BotThirdPartyRules.Choose(thirdEnemies, cfg.TeammateFightMetres, cfg.ThirdPartyPickHealth, cfg.TargetSwitchMetres, RoundLeader());
+            ThirdPartyChoice choice = BotThirdPartyRules.Choose(thirdEnemies, cfg.TeammateFightMetres, cfg.ThirdPartyPickHealth, cfg.TargetSwitchMetres, RoundLeader(),
+                objectiveStanding);
             if (!twoTeams) return choice.Target >= 0 && choice.Target != picked && picked >= 0 ? KeepUnlessWeaker(picked, choice.Target) : picked;
             thirdPartyHold = choice.Hold;
             return choice.Target >= 0 ? choice.Target : picked;
+        }
+
+        /// <summary>Whether that enemy hit a teammate bot lately.</summary>
+        private bool TeamHitBy(int actor)
+        {
+            if (director == null) return false;
+            int team = Team;
+            IReadOnlyList<BotBrain> brains = director.Brains;
+            for (int i = 0; i < brains.Count; i++)
+            {
+                BotBrain other = brains[i];
+                if (other != null && other != this && other.Team == team && other.HitMeLately(actor)) return true;
+            }
+            return false;
         }
 
         /// <summary>With one enemy team in sight, a switch to a weaker enemy is made only from a target not already being shot at.</summary>
@@ -598,6 +643,47 @@ namespace Overpower.Bots
             return bankFound;
         }
 
+        // Marcel's rocket past a corner: the turns off the line to the target tried for the first leg, and the first-leg lengths (metres).
+        private static readonly float[] CurveTurns = { 20f, -20f, 35f, -35f, 50f, -50f, 65f, -65f };
+        private static readonly float[] CurveLegs = { 5f, 8f, 11f };
+        private float curveLookedAt = -99f;
+        private bool curveFound;
+        private Vector3 curvePoint;
+        private readonly List<(Vector3 at, bool firstLegOpen, bool secondLegOpen)> curveSpots = new List<(Vector3, bool, bool)>();
+
+        /// <summary>Missile Marcel with his own line to a seen target shut: a spot his rocket reaches in the open and from which a turn reaches the
+        /// target in the open, within his turning reach (BotKitRules.CurvePick), looked for a few times a second.</summary>
+        private bool TryCurveShot(Vector3 target, out Vector3 at)
+        {
+            at = curvePoint;
+            WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            if (!KitMode || def == null || !def.IsGuided || def.GuidedRedirectRange <= 0f) return false;
+            if (Time.time - curveLookedAt < BankLookSeconds) { at = curvePoint; return curveFound; }
+            curveLookedAt = Time.time;
+            curveFound = false;
+            float radius = Mathf.Max(0.02f, def.ProjectileRadius);
+            float reach = def.GuidedRedirectRange - cfg.RocketTurnLastMetres;
+            Vector3 from = Muzzle();
+            Vector3 toTarget = target - Position; toTarget.y = 0f;
+            if (toTarget.sqrMagnitude < 0.01f || toTarget.magnitude > WeaponRange()) return false;
+            curveSpots.Clear();
+            foreach (float turn in CurveTurns)
+                foreach (float leg in CurveLegs)
+                {
+                    if (leg > reach) continue;
+                    Vector3 spot = from + Quaternion.Euler(0f, turn, 0f) * toTarget.normalized * leg;
+                    bool first = WallsBetween(from, spot, radius) == 0 && WallsBetween(from, spot + (spot - from).normalized * (LineStopShortMetres + radius), radius) == 0;
+                    bool second = first && WallsBetween(spot, target, radius) == 0;
+                    curveSpots.Add((spot, first, second));
+                }
+            int pick = BotKitRules.CurvePick(curveSpots, from, target);
+            if (pick < 0) return false;
+            curveFound = true;
+            curvePoint = curveSpots[pick].at;
+            at = curvePoint;
+            return true;
+        }
+
         private const float CoverWallSeconds = 10f;
         private const int CoverWallRays = 5;
 
@@ -687,6 +773,7 @@ namespace Overpower.Bots
         private Vector3? RocketTurnPoint(bool seen, PhotonView body, bool aimingAbility)
         {
             WeaponDefinition def = weapon != null ? weapon.Weapon : null;
+            if (def != null && def.IsGuided && !weapon.GuidedRocketWaiting && Time.time - weapon.LastShotTime > 0.5f) curveTurnMetres = 0f;
             if (def == null || !def.IsGuided || !weapon.GuidedRocketWaiting || body == null) return null;
             Vector3? flying = weapon.GuidedRocketPosition;
             if (!flying.HasValue || !weapon.GuidedRocketInReach) return null;
@@ -700,8 +787,10 @@ namespace Overpower.Bots
             Vector3 toRocket = rocket - Position; toRocket.y = 0f;
             Vector3 toPoint = point - Position; toPoint.y = 0f;
             bool ahead = Vector3.Dot(toRocket, toPoint) > 0f;
-            bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres,
-                def.GuidedRedirectRange - cfg.RocketTurnLastMetres);
+            float last = def.GuidedRedirectRange - cfg.RocketTurnLastMetres;
+            // A rocket sent past a corner turns as soon as it is out beyond the corner with a clear flight to the target.
+            if (curveTurnMetres > 0f) last = Mathf.Min(last, curveTurnMetres);
+            bool now = BotKitRules.RocketTurnNow(seen, aimingAbility, clear, ahead, Flat(rocket, point), Flat(rocket, Position), cfg.RocketTurnNearMetres, last);
             return now ? point : (Vector3?)null;
         }
 
@@ -889,7 +978,11 @@ namespace Overpower.Bots
                         Vector3 second;
                         bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second) && LineTo(second, link.MarkerRadius);
                         if (!hasSecond && !SecondLinkWallSpot(v.TargetAt, link, out second)) break;
-                        PressWithLine(key, v.TargetAt, true);
+                        // The first marker goes where the target will be when it gets there, unless that spot is behind a wall.
+                        Vector3 led = v.TargetAt + targetVelocity * (v.Distance / Mathf.Max(1f, link.MarkerSpeed));
+                        led.y = v.TargetAt.y;
+                        Vector3 linkAt = LineTo(led, link.MarkerRadius) ? led : v.TargetAt;
+                        PressWithLine(key, linkAt, LineTo(linkAt, link.MarkerRadius));
                         Queue(key, second, cfg.LinkSecondSeconds);
                     }
                     break;
@@ -981,12 +1074,16 @@ namespace Overpower.Bots
             return false;
         }
 
-        /// <summary>Marcel's Blink landing (BotKitAbilityRules.BlinkPick): straight away from the nearest enemy, or 45 or 90 degrees off it, on
-        /// the map, reachable in a straight line, and out of that enemy's line; the one nearest his zone or Tier II.</summary>
+        /// <summary>Marcel's Blink landing (BotKitAbilityRules.BlinkPick): straight away from the nearest enemy that shot him with a line (else the
+        /// nearest enemy), or 45 or 90 degrees off it, on the map, reachable in a straight line, and out of the line of every enemy that shot him
+        /// lately and of the nearest; the one nearest his zone or Tier II.</summary>
         private bool BlinkSpot(KitView v, out Vector3 at)
         {
             at = default;
             Vector3 threat = v.Nearest < float.MaxValue ? v.NearestAt : v.HasTarget ? v.TargetAt : Position - transform.forward;
+            float closestShooter = float.MaxValue;
+            foreach (Vector3 shooter in shooterSpots)
+                if (Flat(shooter, Position) < closestShooter) { closestShooter = Flat(shooter, Position); threat = shooter; }
             Vector3 away = Position - threat; away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = -transform.forward;
             away.Normalize();
@@ -997,7 +1094,9 @@ namespace Overpower.Bots
                 bool standable = UnityEngine.AI.NavMesh.SamplePosition(spot, out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas)
                     && (director == null || director.NavMesh.ClearWalk(Position, hit.position));
                 Vector3 landing = standable ? hit.position : spot;
-                blinkSpots.Add((landing, standable, !EnemyLineTo(threat, landing)));
+                bool hidden = !EnemyLineTo(threat, landing) && (v.Nearest == float.MaxValue || !EnemyLineTo(v.NearestAt, landing));
+                for (int s = 0; hidden && s < shooterSpots.Count; s++) hidden = !EnemyLineTo(shooterSpots[s], landing);
+                blinkSpots.Add((landing, standable, hidden));
             }
             Vector3 prefer = objectiveZone >= 0 ? objectiveCentre : ownTierTwo >= 0 && BuildingManager.Instance != null
                 && BuildingManager.Instance.TryGetZoneCentre(ownTierTwo, out Vector3 tierTwo) ? tierTwo : HomePoint();

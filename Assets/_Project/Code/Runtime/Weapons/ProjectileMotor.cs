@@ -105,6 +105,11 @@ namespace Overpower.Weapons
         private int spareBounces;
         private TrailRenderer[] trails;
 
+        // For ShotOutcomes only: an enemy took this round's hit, the last thing it struck was level geometry or Cover, it bounced off a wall.
+        private bool struckEnemy;
+        private bool lastHitGeometry;
+        private bool bouncedOffWall;
+
         public ProjectileContext Context => context;
         public RangeBudget Range => range;
         public Vector3 Direction => direction;
@@ -129,6 +134,7 @@ namespace Overpower.Weapons
             passedPairs.Clear();
             firstStep = true;
             spareBounces = 0;
+            struckEnemy = lastHitGeometry = bouncedOffWall = false;
             initialised = true;
 
             for (int i = 0; i < behaviours.Length; i++)
@@ -442,6 +448,10 @@ namespace Overpower.Weapons
                 response = ProjectileHitResponse.KeepFlying;
             }
 
+            bool geometry = victim == null || victim is IStructure;
+            if (!geometry) struckEnemy = true;
+            lastHitGeometry = geometry;
+            if (geometry && response == ProjectileHitResponse.KeepFlying) bouncedOffWall = true;
             return response;
         }
 
@@ -471,6 +481,13 @@ namespace Overpower.Weapons
 
             for (int i = 0; i < behaviours.Length; i++)
                 behaviours[i].OnExpired(this, context);
+
+            if (context != null && context.Weapon != null)
+            {
+                ExplodeOnImpact splash = GetComponent<ExplodeOnImpact>();
+                bool hurt = struckEnemy || (splash != null && splash.HurtAnEnemy);
+                ShotOutcomes.Report(context.ShooterActorNumber, ShotOutcomes.Of(hurt, onImpact && lastHitGeometry), bouncedOffWall);
+            }
 
             // Destroy is what real play always uses (Application.isPlaying is true in every Play Mode session and build). The DestroyImmediate branch
             // exists only so BounceOffWallsRattleTests can drive a real ProjectileMotor to a genuine despawn from an edit-mode test: Object.Destroy

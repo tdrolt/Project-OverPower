@@ -107,6 +107,9 @@ namespace Overpower.Weapons
         /// <summary>Splash Damage, read-only - the shop's pop-up shows it.</summary>
         public float SplashDamage => splashDamage;
 
+        /// <summary>Its blast reached an enemy player (for ShotOutcomes only).</summary>
+        public bool HurtAnEnemy { get; private set; }
+
         /// <summary>Raised once per rocket, on every client, right after the splash has been applied, with the blast centre and the rocket's own Splash
         /// Radius - ALWAYS the full radius, whatever the blast actually caught, so a wall hit or a range-end airburst still draws its blast (the damage
         /// numbers on whoever got hurt already show what it caught). Visual only: RocketBlastView reads this to decide where and how big to draw the
@@ -229,6 +232,8 @@ namespace Overpower.Weapons
 
                 // abilityId -1: this splash always comes from a weapon's own rocket (context.Weapon
                 // is read directly, never AbilityId) - see DamageInfo.AbilityId's own comment.
+                if (target.ActorNumber != context.ShooterActorNumber && !(target is IStructure))
+                    HurtAnEnemy = true;
                 target.ApplyDamage(new DamageInfo(amount, context.ShooterActorNumber,
                                                    context.ShooterTeamId, context.Weapon.Id,
                                                    DamageSource.Splash, false, at, -1,

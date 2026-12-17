@@ -176,6 +176,14 @@ namespace Overpower.Weapons
                 PlayImpact(shot.Weapon, end, shot.ShooterTeamId);
 
             DrawBeam(origin, end, shot.ShooterTeamId, shot.Weapon.LineShownThroughFog);
+
+            bool hurt = false, cover = false;
+            for (int i = 0; i < beam.Struck.Count; i++)
+            {
+                if (beam.Struck[i].IsStructure) cover = true;
+                else hurt = true;
+            }
+            ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, beam.StoppedOnGeometry || cover), false);
         }
 
         /// <summary>

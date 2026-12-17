@@ -47,6 +47,10 @@ namespace Overpower.Abilities
         private HaloView halo;
 
         public float DelaySeconds => delaySeconds;
+
+        /// <summary>Owner only, for counting: casts, and deaths it brought him back from.</summary>
+        public int Casts { get; private set; }
+        public int Revives { get; private set; }
         public override bool IsActive => SecondChanceRule.Armed(cast, used, Time.time - castAt, windowSeconds);
         public override bool IsReady => Owner.UltimateCharge != null && Owner.UltimateCharge.IsFull;
 
@@ -63,6 +67,7 @@ namespace Overpower.Abilities
             castPoint = ctx.Origin;
             castHealth = Owner.Health != null ? Owner.Health.Health : 0f;
             castShield = Owner.Health != null ? Owner.Health.Armor : 0f;
+            Casts++;
             payload = new CastPayload { Origin = ctx.Origin, Point = ctx.Origin };
             return true;
         }
@@ -75,6 +80,7 @@ namespace Overpower.Abilities
             if (!SecondChanceRule.Armed(cast, used, Time.time - castAt, windowSeconds))
                 return false;
             used = true;
+            Revives++;
             SendPhase(PhaseUsed, new CastPayload { Point = castPoint });
             return true;
         }

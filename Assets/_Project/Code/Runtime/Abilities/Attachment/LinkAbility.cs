@@ -86,6 +86,12 @@ namespace Overpower.Abilities
         public float MaxApart => maxApart;
         public float MarkerRange => markerRange;
         public float MarkerRadius => markerRadius;
+        public float MarkerSpeed => markerSpeed;
+
+        /// <summary>Owner only, for counting: first markers that marked an enemy player, Links that pulled, Links called off.</summary>
+        public int FirstMarksOnEnemy { get; private set; }
+        public int Links { get; private set; }
+        public int CallOffs { get; private set; }
 
         /// <summary>Owner only: the window for the second shot is open.</summary>
         public override bool IsActive => shotsFired == 1;
@@ -177,6 +183,7 @@ namespace Overpower.Abilities
             {
                 firstLanded = true;
                 firstIsPlayer = isPlayer;
+                if (isPlayer) FirstMarksOnEnemy++;
                 firstViewId = viewId;
                 firstPoint = hit.Point;
                 SendPhase(PhaseMarked, new CastPayload { Point = hit.Point, Direction = hit.Normal, IntArg = viewId, Seed = windowEndMs });
@@ -199,11 +206,13 @@ namespace Overpower.Abilities
 
             SendPhase(PhaseLinked, new CastPayload { Origin = firstPoint, Point = hit.Point, Direction = hit.Normal, IntArg = firstViewId, Seed = viewId,
                                                      FloatArg = (float)pair });
+            Links++;
             ResetOwner();
         }
 
         private void CallOff()
         {
+            CallOffs++;
             SendPhase(PhaseCleared, new CastPayload { FloatArg = linkNumber });
             ResetOwner();
         }

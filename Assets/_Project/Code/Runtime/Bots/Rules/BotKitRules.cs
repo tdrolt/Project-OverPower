@@ -208,6 +208,24 @@ namespace Overpower.Bots
             targetSeen && !aimingAbility && pathClear && pointAhead
             && (rocketToPointMetres <= nearMetres || rocketFromSelfMetres >= lastMetres);
 
+        /// <summary>Missile Marcel's rocket past a corner: of the spots his rocket reaches in the open and from which a turn reaches the target in the
+        /// open, the one with the shortest flight (him to the spot to the target); -1 with none.</summary>
+        public static int CurvePick(IReadOnlyList<(UnityEngine.Vector3 at, bool firstLegOpen, bool secondLegOpen)> spots, UnityEngine.Vector3 from, UnityEngine.Vector3 target)
+        {
+            int best = -1;
+            float shortest = float.MaxValue;
+            for (int i = 0; i < spots.Count; i++)
+            {
+                var (at, first, second) = spots[i];
+                if (!first || !second) continue;
+                UnityEngine.Vector3 a = at - from, b = target - at;
+                a.y = 0f; b.y = 0f;
+                float flight = a.magnitude + b.magnitude;
+                if (flight < shortest) { shortest = flight; best = i; }
+            }
+            return best;
+        }
+
         /// <summary>A laner of a team that lost rounds takes the other lane each lost round, so the duels change from round to round.</summary>
         public static int ComebackLane(int lane, int laneCount, int lostRounds) =>
             lane < 0 || laneCount <= 0 ? lane : (lane + System.Math.Max(0, lostRounds)) % laneCount;
