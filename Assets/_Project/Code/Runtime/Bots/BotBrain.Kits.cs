@@ -61,6 +61,11 @@ namespace Overpower.Bots
         private float curveTurnMetres;
         // The turn RocketTurnPoint gave this frame is a rescue (RocketRescue), counted if the click goes.
         private bool rescueTurn;
+        private Vector3? rocketSeenAt;
+        private float rocketSeenTime;
+
+        /// <summary>A press it sends now takes effect a round trip to the server later (fire and cast messages go through the server).</summary>
+        private static float SendLagSeconds => Mathf.Clamp(PhotonNetwork.GetPing(), 0, 400) / 1000f;
         private float lastBlinkAt = -99f;
         private const float BlinkDeathSeconds = 3f;
         private const float CurveSightSeconds = 1.5f;
@@ -880,8 +885,16 @@ namespace Overpower.Bots
             if (def == null || !def.IsGuided || !weapon.GuidedRocketWaiting || body == null) return null;
             rescueTurn = false;
             Vector3? flying = weapon.GuidedRocketPosition;
-            if (!flying.HasValue || !weapon.GuidedRocketInReach) return null;
+            if (!flying.HasValue || !weapon.GuidedRocketInReach) { rocketSeenAt = null; return null; }
+            // The turn reaches the rocket a round trip to the server later: it is judged from where the rocket will be by then.
             Vector3 rocket = flying.Value;
+            bool tracked = rocketSeenAt.HasValue && Time.time > rocketSeenTime && Time.time - rocketSeenTime < 0.2f
+                && Flat(rocket, rocketSeenAt.Value) < weapon.GuidedRocketSpeed * 0.25f + 0.5f;
+            Vector3 onward = tracked ? rocket - rocketSeenAt.Value : rocket - Muzzle();
+            onward.y = 0f;
+            rocketSeenAt = flying.Value;
+            rocketSeenTime = Time.time;
+            if (onward.sqrMagnitude > 1e-4f) rocket += onward.normalized * weapon.GuidedRocketSpeed * SendLagSeconds;
             Vector3 enemy = body.transform.position;
             Vector3 moving = targetVelocity;
             // A rocket sent past a corner still turns onto where its team last saw the target, if that was a moment ago.
@@ -1137,7 +1150,7 @@ namespace Overpower.Bots
                         bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second, out int secondActor) && LineTo(second, link.MarkerRadius);
                         if (!hasSecond && !SecondLinkWallSpot(v.TargetAt, link, out second)) break;
                         // The first marker goes where the target will be when it gets there, unless that spot is behind a wall.
-                        Vector3 led = v.TargetAt + targetVelocity * (v.Distance / Mathf.Max(1f, link.MarkerSpeed));
+                        Vector3 led = v.TargetAt + targetVelocity * (v.Distance / Mathf.Max(1f, link.MarkerSpeed) + SendLagSeconds);
                         led.y = v.TargetAt.y;
                         Vector3 linkAt = LineTo(led, link.MarkerRadius) ? led : v.TargetAt;
                         PressWithLine(key, linkAt, LineTo(linkAt, link.MarkerRadius));
@@ -1438,7 +1451,7 @@ namespace Overpower.Bots
                 float seconds = Time.time - linkSecond.when;
                 Vector3 pace = seconds > 0.05f ? (now - linkSecond.at) / seconds : Vector3.zero;
                 pace.y = 0f;
-                Vector3 led = now + pace * (Flat(now, Position) / Mathf.Max(1f, link.MarkerSpeed));
+                Vector3 led = now + pace * (Flat(now, Position) / Mathf.Max(1f, link.MarkerSpeed) + SendLagSeconds);
                 led.y = now.y;
                 if (Flat(led, Position) <= link.MarkerRange && LineTo(led, link.MarkerRadius)) return led;
                 if (Flat(now, Position) <= link.MarkerRange && LineTo(now, link.MarkerRadius)) return now;

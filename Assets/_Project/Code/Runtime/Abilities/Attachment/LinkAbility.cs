@@ -92,6 +92,12 @@ namespace Overpower.Abilities
         public int FirstMarksOnEnemy { get; private set; }
         public int Links { get; private set; }
         public int CallOffs { get; private set; }
+        /// <summary>Owner only, for counting: why Links were called off. No second marker in the window; the second marker flew out
+        /// without landing; the first mark did not hold (it never landed, or its enemy died); the marks were too far apart or no pair.</summary>
+        public int CallOffsNoSecond { get; private set; }
+        public int CallOffsSecondFlewOut { get; private set; }
+        public int CallOffsFirstMissing { get; private set; }
+        public int CallOffsApartOrNoPair { get; private set; }
 
         /// <summary>Owner only: the window for the second shot is open.</summary>
         public override bool IsActive => shotsFired == 1;
@@ -153,11 +159,13 @@ namespace Overpower.Abilities
                 if (LinkRule.CooldownStarts(false, Time.time - firstAt, windowSeconds))
                 {
                     SpendCharge();
+                    CallOffsNoSecond++;
                     CallOff();
                 }
             }
             else if (shotsFired == 2 && Time.time - secondAt > markerRange / markerSpeed + LateHitMargin)
             {
+                CallOffsSecondFlewOut++;
                 CallOff(); // the second marker flew out without landing
             }
         }
@@ -200,6 +208,8 @@ namespace Overpower.Abilities
             LinkRule.Pair pair = LinkRule.Resolve(firstIsPlayer, isPlayer, isPlayer && firstIsPlayer && viewId == firstViewId);
             if (!firstHolds || pair == LinkRule.Pair.Nothing || !LinkRule.InReach(firstAtNow, secondAtNow, maxApart))
             {
+                if (!firstHolds) CallOffsFirstMissing++;
+                else CallOffsApartOrNoPair++;
                 CallOff();
                 return;
             }
