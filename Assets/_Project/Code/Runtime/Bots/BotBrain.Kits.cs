@@ -78,6 +78,13 @@ namespace Overpower.Bots
         // The rocket grows as it flies: flights it must make are swept this much fatter than it leaves the gun.
         private const float RocketGrowthMargin = 1.5f;
 
+        /// <summary>How much fatter than it leaves the gun its next shot gets in flight (a guided rocket grows; every other shot keeps its size).</summary>
+        private float ShotGrowth()
+        {
+            WeaponDefinition next = weapon != null ? weapon.WeaponForNextShot : null;
+            return next != null && next.IsGuided ? RocketGrowthMargin : 1f;
+        }
+
         /// <summary>A rocket's flight from one point to another crosses no wall, swept a little fatter than it is (it grows in flight).</summary>
         private bool RocketFlightClear(Vector3 rocket, Vector3 to, float radius)
         {
@@ -1147,7 +1154,8 @@ namespace Overpower.Bots
                             v.Seen && LineTo(v.TargetAt, link.MarkerRadius)))
                     {
                         Vector3 second;
-                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, out second, out int secondActor) && LineTo(second, link.MarkerRadius);
+                        bool hasSecond = SecondEnemy(v.TargetAt, cfg.LinkMetres, link.MaxApart * LinkApartShare, out second, out int secondActor)
+                            && LineTo(second, link.MarkerRadius);
                         if (!hasSecond && !SecondLinkWallSpot(v.TargetAt, link, out second)) break;
                         // The first marker goes where the target will be when it gets there, unless that spot is behind a wall.
                         Vector3 led = v.TargetAt + targetVelocity * (v.Distance / Mathf.Max(1f, link.MarkerSpeed) + SendLagSeconds);
@@ -1155,7 +1163,7 @@ namespace Overpower.Bots
                         Vector3 linkAt = LineTo(led, link.MarkerRadius) ? led : v.TargetAt;
                         PressWithLine(key, linkAt, LineTo(linkAt, link.MarkerRadius));
                         Queue(key, second, cfg.LinkSecondSeconds);
-                        linkSecond = (hasSecond ? secondActor : -1, second, Time.time, linkAt, key, true);
+                        linkSecond = (hasSecond ? secondActor : -1, second, Time.time, linkAt, target, key, true);
                     }
                     break;
                 case SecondChanceAbility _:
@@ -1389,8 +1397,8 @@ namespace Overpower.Bots
             portalStandUntil = Time.time + PadFollowUpSeconds + cfg.PortalStandSeconds;
         }
 
-        /// <summary>The nearest other seen enemy within metres of the target, for Marcel's second Link marker.</summary>
-        private bool SecondEnemy(Vector3 first, float metres, out Vector3 at, out int actorAt)
+        /// <summary>For Marcel's second Link marker: of the other seen enemies within metres of him, the nearest to the first, if within apart of it.</summary>
+        private bool SecondEnemy(Vector3 first, float metres, float apart, out Vector3 at, out int actorAt)
         {
             at = default;
             actorAt = -1;
@@ -1399,7 +1407,7 @@ namespace Overpower.Bots
             {
                 if (actor == target || distance > metres || !enemyBodies.TryGetValue(actor, out PhotonView body) || body == null) continue;
                 float d = Flat(body.transform.position, first);
-                if (d < best) { best = d; at = body.transform.position; actorAt = actor; }
+                if (d <= apart && d < best) { best = d; at = body.transform.position; actorAt = actor; }
             }
             return best < float.MaxValue;
         }
@@ -1437,7 +1445,10 @@ namespace Overpower.Bots
         }
 
         // Marcel's second Link marker, queued: the enemy it was meant for (-1 for a wall), where and when that enemy stood, the first marker's spot.
-        private (int actor, Vector3 at, float when, Vector3 first, PressSlot key, bool queued) linkSecond = (-1, default, 0f, default, PressSlot.None, false);
+        private (int actor, Vector3 at, float when, Vector3 first, int firstActor, PressSlot key, bool queued) linkSecond
+            = (-1, default, 0f, default, -1, PressSlot.None, false);
+        // The second enemy must stand this share of the Link's reach from the first (they move while the markers fly).
+        private const float LinkApartShare = 0.75f;
 
         /// <summary>The second marker as it goes: the enemy it was meant for where it will be when the marker gets there (its pace since the
         /// first marker), or where it stands; with neither in his line, a wall beside the first marker; else the spot it was queued with.</summary>
@@ -1453,8 +1464,11 @@ namespace Overpower.Bots
                 pace.y = 0f;
                 Vector3 led = now + pace * (Flat(now, Position) / Mathf.Max(1f, link.MarkerSpeed) + SendLagSeconds);
                 led.y = now.y;
-                if (Flat(led, Position) <= link.MarkerRange && LineTo(led, link.MarkerRadius)) return led;
-                if (Flat(now, Position) <= link.MarkerRange && LineTo(now, link.MarkerRadius)) return now;
+                Vector3 firstNow = linkSecond.firstActor >= 0 && Sees(linkSecond.firstActor) && enemyBodies.TryGetValue(linkSecond.firstActor, out PhotonView firstBody)
+                    && firstBody != null ? firstBody.transform.position : linkSecond.first;
+                float apart = link.MaxApart * 0.9f;
+                if (Flat(led, Position) <= link.MarkerRange && Flat(led, firstNow) <= apart && LineTo(led, link.MarkerRadius)) return led;
+                if (Flat(now, Position) <= link.MarkerRange && Flat(now, firstNow) <= apart && LineTo(now, link.MarkerRadius)) return now;
             }
             return SecondLinkWallSpot(linkSecond.first, link, out Vector3 wall) ? wall : queuedAt;
         }

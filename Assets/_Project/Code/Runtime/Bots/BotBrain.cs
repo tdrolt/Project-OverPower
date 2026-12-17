@@ -1907,7 +1907,7 @@ namespace Overpower.Bots
             // Silviu keeps his empowered shot for a target inside his fight range.
             if (weapon != null && weapon.EmpoweredReady && distance > FightMax) primaryHeld = false;
             // The shot leaves along the gun's own aim, which may be off the clear line to the target by the aim tolerance: that ray must be open too.
-            if (primaryHeld && KitMode && WallsBetween(Muzzle(), Muzzle() + aimDirection * distance, ShotRadius()) > allowed) primaryHeld = false;
+            if (primaryHeld && KitMode && WallsBetween(Muzzle(), Muzzle() + aimDirection * distance, ShotRadius() * ShotGrowth()) > allowed) primaryHeld = false;
             if (primaryHeld && KitMode && allowed == 0 && !SpreadOpen(distance)) primaryHeld = false;
             primaryHeld = KitTrigger(primaryHeld, wasPulling, canAct, open, turnAt);
             if (primaryHeld && !wasPulling) tally.Pulls++;
