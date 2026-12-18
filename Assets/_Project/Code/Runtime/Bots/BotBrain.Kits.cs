@@ -407,6 +407,8 @@ namespace Overpower.Bots
                     if (weapon.Weapon != null && weapon.Weapon.CanCharge && !shotLineOpen) tally.BlindReleases++;
                 }
             }
+            // Larry's beam leaves a while after the press: it is judged by how far the target is as it goes.
+            if (weapon != null && weapon.WindingShotNumber != 0) shotFacts[weapon.WindingShotNumber] = (aimTargetMetres, false);
             shotClockRead = true;
             if (actAlive && Flat(actLastAt, Position) > TripMetres && HasPortals())
             {

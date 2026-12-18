@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: 15
   displayName: Mark (through walls)
-  description: 'Lazer Larry''s Mark after standing still: the same shot, through
-    walls, and its warning line shows for everyone.'
+  description: 'Lazer Larry''s Mark after standing still: the same shot through one
+    wall, and its line shows for everyone.'
   parent: {fileID: 0}
   icon: {fileID: 21300000, guid: a60669549f5c7d140b275d0f5c651a7c, type: 3}
   goldCost: 0
@@ -26,7 +26,9 @@ MonoBehaviour:
   simultaneous: 0
   sequentialDelay: 0.07
   spreadDegrees: 0
-  windupSeconds: 0.15
+  windupSeconds: 0.65
+  aimFollowsWindup: 1
+  windupSfx: {fileID: 8300000, guid: 3181cc9c689e35248ae116962519a2e2, type: 3}
   projectilePrefab: {fileID: 5083140462017187481, guid: 88e546762394acd4aaaefe0ba20fd808, type: 3}
   projectileSpeed: 55
   projectileRadius: 0.1

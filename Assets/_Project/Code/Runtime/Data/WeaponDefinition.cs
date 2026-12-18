@@ -91,9 +91,19 @@ namespace Overpower.Data
                  "warning line along the beam's exact path during the wait, so the target can step " +
                  "out of it before it lands. A projectile weapon given a wind-up just fires later - " +
                  "there is no fixed path to draw a warning line along until the shot actually " +
-                 "leaves the barrel, so it gets no line. 0 = fires instantly.")]
+                 "leaves the barrel, so it gets no line. 0 = fires instantly. With Aim Follows Windup on, the " +
+                 "line turns with the shooter until the beam leaves.")]
         [SerializeField] private float windupSeconds = 0f;
         public float WindupSeconds => windupSeconds;
+
+        [Tooltip("On: during the wind-up the warning line keeps following the holder's aim and body, and the beam leaves from where he " +
+                 "stands, where he aims, at the end. Off: the shot is locked at the press. Beam weapons only.")]
+        [SerializeField] private bool aimFollowsWindup = false;
+        public bool AimFollowsWindup => aimFollowsWindup && windupSeconds > 0f;
+
+        [Tooltip("Heard at the gun when the wind-up starts. Only used when Aim Follows Windup is on; then the fire sound plays as the beam leaves.")]
+        [SerializeField] private AudioClip windupSfx;
+        public AudioClip WindupSfx => windupSfx;
 
         [Header("Projectile")]
         [Tooltip("The projectile prefab this weapon spawns. The prefab carries the look of the " +
@@ -444,6 +454,9 @@ namespace Overpower.Data
         /// </summary>
         private void OnValidate()
         {
+            if (aimFollowsWindup && projectilePrefab != null && projectilePrefab.GetComponent<Overpower.Weapons.Hitscan>() == null)
+                Debug.LogWarning($"{name}: Aim Follows Windup only works for a beam weapon, and its Projectile Prefab has no Hitscan.", this);
+
             if (fireInterval > 0f && bloomPerShot > 0f)
             {
                 float bloomPerSecond = bloomPerShot / fireInterval;

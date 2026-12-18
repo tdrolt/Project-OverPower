@@ -79,6 +79,7 @@ MonoBehaviour:
   - RPC_ApplyStatusFromPeer
   - RPC_DamageCredit
   - RPC_Detonate
+  - RPC_ReleaseBeam
   DisableAutoOpenWizard: 1
   ShowSettings: 1
   DevRegionSetOnce: 1

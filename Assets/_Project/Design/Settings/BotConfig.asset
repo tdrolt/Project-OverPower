@@ -441,6 +441,8 @@ MonoBehaviour:
   aimWobbleSeconds: 0.3
   turnDegreesPerSecond: 360
   leadFraction: 0.5
+  trackLagSeconds: 0.1
+  trackWobbleMetresPerSecond: 4
   engageExtraMetres: 3
   objectiveGuardMetres: 12
   hitMemorySeconds: 3

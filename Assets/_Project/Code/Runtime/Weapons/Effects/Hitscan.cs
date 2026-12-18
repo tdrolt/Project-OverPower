@@ -14,7 +14,8 @@ namespace Overpower.Weapons
     ///
     /// Put it on the prefab in a weapon's Projectile Prefab slot. WeaponFiring checks that prefab for this component and, if it is there, casts a
     /// ray instead of spawning a projectile - that is the whole switch between "bullet" and "beam". A beam travels in the same fire RPC a bullet
-    /// does, carrying the same origin, direction, seed and charge; no new network message exists for lasers.
+    /// does, carrying the same origin, direction, seed and charge. Only a laser that follows its shooter's aim (Aim Follows Windup) sends a
+    /// second message, with the final origin and direction, when its beam leaves (WeaponFiring.RPC_ReleaseBeam).
     ///
     /// THIS COMPONENT IS NEVER SPAWNED. WeaponFiring calls it straight off the prefab asset, so it
     /// keeps no memory between shots: anything written to one of its fields would be written into
@@ -83,10 +84,13 @@ namespace Overpower.Weapons
         /// shooter's own client calls this the instant it fires, to decide the laser's heat refund
         /// - see WeaponFiring.RefundHeatIfBeamConnects.
         /// </summary>
-        public BeamResult Resolve(Vector3 origin, ProjectileContext shot)
+        public BeamResult Resolve(Vector3 origin, ProjectileContext shot) => ResolveAlong(origin, shot.Direction, shot);
+
+        /// <summary>Resolve along another direction than the shot's own: a line still following its shooter's aim.</summary>
+        private BeamResult ResolveAlong(Vector3 origin, Vector3 direction, ProjectileContext shot)
         {
             float range = ChargedRange(shot.Weapon, shot.ChargeFraction, shot.RangeMultiplier);
-            Vector3 direction = shot.Direction.normalized;
+            direction = direction.normalized;
             int mask = BuildMask();
 
             int count = Physics.RaycastNonAlloc(origin, direction, HitBuffer, range, mask,
@@ -211,13 +215,16 @@ namespace Overpower.Weapons
         /// Where a beam built from `shot` would visibly stop if it fired RIGHT NOW - the wall or
         /// structure within its (charged) range, or the full range if nothing stops it first.
         ///
-        /// WeaponFiring's wind-up warning line calls this once, the instant the trigger is pulled, to draw its telegraph along the exact path the real
-        /// beam will travel. Walls and structures do not move, so resolving at the START of the wind-up predicts exactly where the beam lands at the END.
+        /// WeaponFiring's wind-up warning line calls this the instant the trigger is pulled, to draw its telegraph along the exact path the real
+        /// beam will travel: walls and structures do not move, so for a shot locked at the press that is also where it lands at the end. A line that
+        /// follows its shooter's aim asks again every frame (PredictBeamLengthAlong).
         /// Delegates to Resolve rather than re-deriving the mask/range/pierce rules, so the warning can never disagree with what the beam does -
         /// including that a laser with unlimited pierce (every laser today) never stops early just because a player is standing in the line; only a wall
         /// or a structure shortens it.
         /// </summary>
         public float PredictBeamLength(Vector3 origin, ProjectileContext shot) => Resolve(origin, shot).Length;
+
+        public float PredictBeamLengthAlong(Vector3 origin, Vector3 direction, ProjectileContext shot) => ResolveAlong(origin, direction, shot).Length;
 
         /// <summary>The designer's layers, minus the three invariants HitMasks enforces for every
         /// shot - see HitMasks.StripNonNegotiableLayers, shared with ProjectileMotor - minus walls

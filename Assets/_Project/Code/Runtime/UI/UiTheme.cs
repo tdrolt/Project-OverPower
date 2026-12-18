@@ -762,6 +762,9 @@ namespace Overpower.UI
         [Tooltip("Opacity of the wind-up warning line right before it fires, 0-1. Higher than the start so " +
                  "the line is unmistakable by the moment the beam actually lands.")]
         [Range(0f, 1f)] public float laserWarningEndAlpha = 0.9f;
+        [Tooltip("How quickly another player's warning line turns to where they aim, for a laser that follows its shooter's aim. Higher = " +
+                 "closer to where the beam will really go but jerkier, lower = smoother but further behind.")]
+        public float laserWarningFollowPerSecond = 20f;
         [Tooltip("Shared unlit material the wind-up warning line renders with - reuses Shot Trail's or Aim " +
                  "Cone Line's own material (URP Particles/Unlit, vertex colour) rather than adding a third " +
                  "near-identical one. Every warning line tints itself through its own LineRenderer start/end " +

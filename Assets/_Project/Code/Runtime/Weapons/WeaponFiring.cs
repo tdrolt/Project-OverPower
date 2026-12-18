@@ -72,8 +72,48 @@ namespace Overpower.Weapons
         private PlayerMotor motor;
         private PlayerDisplacement displacement;
 
+        private PlayerNetSync netSync;
+
         private WeaponDefinition weapon;
         private float nextFireTime;
+
+        /// <summary>Where a beam that still follows its shooter's aim would leave from, and which way, until a death or stun freezes it.</summary>
+        private sealed class BeamAim
+        {
+            public Vector3 Origin;
+            public Vector3 Direction;
+            public bool AimHeld;
+            public bool BodyHeld;
+        }
+
+        /// <summary>Every client: the warning line of a beam that follows this body's aim, and what it will fire.</summary>
+        private sealed class FollowingBeam
+        {
+            public WeaponDefinition Weapon;
+            public ProjectileContext Shot;
+            public LaserWarningLine Line;
+            public BeamAim Aim;
+            public int Team;
+            public float StartedAt;
+        }
+        private FollowingBeam following;
+
+        // Owner only: the shot whose beam has not left yet (0 = none), and a count that outdates every wind-up still running when it changes.
+        private int windingShotNumber;
+        private int windupEpoch;
+
+        // Not a design number: how long past its wind-up a line waits for a beam that never comes.
+        private const float ReleaseGraceSeconds = 0.5f;
+        private const float FallbackFollowPerSecond = 20f;
+
+        /// <summary>Owner only: a beam that follows his aim has been started and has not left yet.</summary>
+        public bool BeamWindingUp => windingShotNumber != 0;
+
+        /// <summary>Owner only: the number of that shot (LastShotNumber's count), 0 = none.</summary>
+        public int WindingShotNumber => windingShotNumber;
+
+        /// <summary>Every client: when this body's last aim-following beam left the gun.</summary>
+        public float LastReleaseTime { get; private set; } = float.NegativeInfinity;
 
         // Every client counts this body's stand-still from the position it sees (StandStillRule): the owner's count decides the
         // shot, everyone's draws the ring at his feet.
@@ -227,6 +267,7 @@ namespace Overpower.Weapons
             abilities = GetComponent<AbilityRunner>();
             motor = GetComponent<PlayerMotor>();
             displacement = GetComponent<PlayerDisplacement>();
+            netSync = GetComponent<PlayerNetSync>();
             buildingMask = LayerMask.GetMask("Building");
 
             // A silent null here would leave this player unable to fire at all, or - worse - able
@@ -496,6 +537,8 @@ namespace Overpower.Weapons
             // and heat by their own numbers.
             WeaponDefinition fired = WeaponForNextShot;
             WeaponDefinition paced = weapon.PacedBy(fired);
+            // This press only starts the warning line; the beam leaves later, from wherever he is and aims by then (ReleaseAfterWindup).
+            bool follows = fired.AimFollowsWindup;
 
             // Re-read every tick (cheap) so a fire-rate buff that changes mid-hold is reflected
             // immediately in both the blocked-tick clamp below and the real fire decision further
@@ -541,7 +584,8 @@ namespace Overpower.Weapons
 
             // The cone this shot actually fires through is the one from BEFORE it blooms: holding
             // the trigger costs you the NEXT shot's accuracy, not this one's.
-            float coneAngle = aim != null ? aim.EffectiveConeAngle : 0f;
+            // A shot that follows his aim leaves exactly along it: a random offset would hold the line off his cursor the whole time he tracks.
+            float coneAngle = !follows && aim != null ? aim.EffectiveConeAngle : 0f;
             // SafeMuzzlePosition, not the raw muzzle - a shot fired flush against a wall must start on the near side of it, or it spawns inside/through
             // the wall and hits whatever is on the other side for free.
             Vector3 origin = SafeMuzzlePosition;
@@ -566,20 +610,25 @@ namespace Overpower.Weapons
                 shotDamageMultiplier = EmpoweredShotRule.Damage(shotDamageMultiplier, true, fired.EmpowerDamageMultiplier);
             }
             float sentCharge = empowered ? EmpoweredShotRule.Marker : chargeFraction;
-            RefundHeatIfBeamConnects(fired, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
-                                      shotDamageMultiplier, rangeMultiplier);
+            if (!follows)
+                RefundHeatIfBeamConnects(fired, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
+                                          shotDamageMultiplier, rangeMultiplier);
 
             // damageMultiplier/rangeMultiplier are appended AFTER chargeFraction and BEFORE PhotonMessageInfo. Appending RPC parameters does not touch the
             // RpcList (it indexes method NAMES, not signatures - see PhotonServerSettings.RpcList), but every client must run this same build for the
             // extra parameters to line up, so rebuild every Player before a two-client check that exercises this RPC.
             LastShotNumber++;
-            sentShotNumbers.Enqueue(LastShotNumber);
-            photonView.RPC(nameof(RPC_FireWeapon), RpcTarget.AllViaServer, fired.Id, origin,
+            if (!follows)
+                sentShotNumbers.Enqueue(LastShotNumber);
+            // Straight to everyone for a following beam, as its release is: his own line starts at the click, and with both sent the same way
+            // the press always arrives before the release.
+            photonView.RPC(nameof(RPC_FireWeapon), follows ? RpcTarget.All : RpcTarget.AllViaServer, fired.Id, origin,
                            direction, targetPoint, coneAngle, seed, sentCharge,
                            shotDamageMultiplier, rangeMultiplier);
             HopOnRelease(fired, chargeFraction);
-            ShotSent?.Invoke(new SentShot(fired.Id, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
-                                          shotDamageMultiplier, rangeMultiplier));
+            if (!follows)
+                ShotSent?.Invoke(new SentShot(fired.Id, origin, direction, targetPoint, coneAngle, seed, chargeFraction,
+                                              shotDamageMultiplier, rangeMultiplier));
             if (fired.IsGuided)
             {
                 guidedSentNotTurned = true;
@@ -593,8 +642,154 @@ namespace Overpower.Weapons
             }
             LastShotTime = Time.time;
             LastShotInterval = interval;
-            RaiseShotShown(interval);
+            if (follows)
+            {
+                windingShotNumber = LastShotNumber;
+                StartCoroutine(ReleaseAfterWindup(fired, LastShotNumber, targetPoint, shotDamageMultiplier, rangeMultiplier, origin, direction));
+            }
+            else
+            {
+                RaiseShotShown(interval);
+            }
             return true;
+        }
+
+        /// <summary>
+        /// Owner only: waits out the wind-up of a beam that follows his aim, then sends where it leaves from and which way. Every client fires from
+        /// those two values, so all screens show the same beam, and the heat refund is judged on that same beam. A death does not stop it (the beam
+        /// goes at his last aim); CancelBeamWindup does.
+        /// </summary>
+        private IEnumerator ReleaseAfterWindup(WeaponDefinition fired, int shotNumber, Vector3 targetPoint, float shotDamageMultiplier,
+                                               float shotRangeMultiplier, Vector3 origin, Vector3 direction)
+        {
+            float releaseAt = Time.time + fired.WindupSeconds;
+            int epoch = windupEpoch;
+            var beamAim = new BeamAim { Origin = origin, Direction = direction };
+            // A coroutine resumes after every Update, so PlayerAim is already this frame's.
+            do
+            {
+                yield return null;
+                if (epoch != windupEpoch)
+                    yield break;
+                Track(beamAim, 0f);
+            }
+            while (Time.time < releaseAt);
+
+            if (windingShotNumber == shotNumber)
+                windingShotNumber = 0;
+            if (!photonView.IsMine || !PhotonNetwork.InRoom)
+                yield break;
+
+            RefundHeatIfBeamConnects(fired, beamAim.Origin, beamAim.Direction, targetPoint, 0f, 0, 0f, shotDamageMultiplier, shotRangeMultiplier);
+            photonView.RPC(nameof(RPC_ReleaseBeam), RpcTarget.All, fired.Id, beamAim.Origin, beamAim.Direction, targetPoint,
+                           shotDamageMultiplier, shotRangeMultiplier, shotNumber);
+        }
+
+        /// <summary>Owner only: the beam he is winding up never leaves. A match or round start moves him to his spawn, where an old shot would
+        /// go off in the new round.</summary>
+        public void CancelBeamWindup()
+        {
+            windupEpoch++;
+            windingShotNumber = 0;
+            EndFollowingLine();
+        }
+
+        /// <summary>Moves a following beam's origin and direction to where this body is and aims now, unless a death or stun froze them. The
+        /// owner reads his own aim; other clients turn toward the facing they last received.</summary>
+        private void Track(BeamAim beamAim, float deltaTime)
+        {
+            bool alive = lifecycle == null || lifecycle.IsAlive;
+            bool stunned = statusEffects != null && (photonView.IsMine ? statusEffects.IsStunned : statusEffects.ShowsStunned);
+            beamAim.BodyHeld = FollowBeamRule.BodyHeld(beamAim.BodyHeld, alive);
+            beamAim.AimHeld = FollowBeamRule.AimHeld(beamAim.AimHeld, alive, stunned);
+
+            if (!beamAim.BodyHeld)
+                beamAim.Origin = SafeMuzzlePosition;
+            if (beamAim.AimHeld)
+                return;
+
+            if (photonView.IsMine)
+                beamAim.Direction = aim != null ? aim.AimDirection : transform.forward;
+            else if (netSync != null && netSync.HasReceivedFromOwner)
+                beamAim.Direction = FollowBeamRule.Turned(beamAim.Direction, netSync.NetworkRotation * Vector3.forward,
+                                                          theme != null ? theme.laserWarningFollowPerSecond : FallbackFollowPerSecond, deltaTime);
+            else
+                beamAim.Direction = transform.forward;
+        }
+
+        private void BeginFollowingLine(WeaponDefinition fired, Vector3 origin, Vector3 direction, Vector3 targetPoint, float shotRangeMultiplier,
+                                        int shooterActor, int shooterTeam)
+        {
+            EndFollowingLine();
+            ProjectileContext[] shots = BuildShots(fired, direction, targetPoint, 0f, 0, shooterActor, shooterTeam, 0f, 1f, shotRangeMultiplier);
+            following = new FollowingBeam
+            {
+                Weapon = fired,
+                Shot = shots[0],
+                Line = ShowWarnings(fired, origin, shots, shooterTeam)[0],
+                Aim = new BeamAim { Origin = origin, Direction = direction },
+                Team = shooterTeam,
+                StartedAt = Time.time,
+            };
+            StartCoroutine(FollowLine(following));
+        }
+
+        /// <summary>Every client: keeps the line on the beam the shooter would fire now, until the release replaces it or it is overdue.</summary>
+        private IEnumerator FollowLine(FollowingBeam me)
+        {
+            Hitscan beam = me.Weapon.ProjectilePrefab != null ? me.Weapon.ProjectilePrefab.GetComponent<Hitscan>() : null;
+            while (following == me && me.Line != null && beam != null)
+            {
+                if (FollowBeamRule.LineLost(Time.time - me.StartedAt, me.Weapon.WindupSeconds, ReleaseGraceSeconds))
+                    break;
+                Track(me.Aim, Time.deltaTime);
+                float length = beam.PredictBeamLengthAlong(me.Aim.Origin, me.Aim.Direction, me.Shot);
+                bool seen = TeamSight.ShotShownAlong(me.Team, me.Aim.Origin, me.Aim.Origin + me.Aim.Direction.normalized * length);
+                me.Line.Follow(me.Aim.Origin, me.Aim.Direction, length, StandStillRule.LineShown(me.Weapon.LineShownThroughFog, seen));
+                yield return null;
+            }
+            if (following == me)
+                EndFollowingLine();
+        }
+
+        private void EndFollowingLine()
+        {
+            if (following != null && following.Line != null)
+                Destroy(following.Line.gameObject);
+            following = null;
+        }
+
+        /// <summary>The beam of a shot that followed its shooter's aim, on every client. It carries everything needed to fire, so a client that
+        /// joined after the press still draws and resolves it.</summary>
+        [PunRPC]
+        private void RPC_ReleaseBeam(int weaponId, Vector3 origin, Vector3 direction, Vector3 targetPoint, float damageMultiplier,
+                                     float rangeMultiplier, int shotNumber, PhotonMessageInfo info)
+        {
+            EndFollowingLine();
+            WeaponDefinition fired = catalogue != null ? catalogue.Resolve(weaponId) : null;
+            if (fired == null)
+            {
+                Debug.LogWarning($"[WeaponFiring] received a beam with unknown weapon Id {weaponId} - ignoring it.");
+                return;
+            }
+
+            ShooterOf(out int shooterActor, out int shooterTeam);
+            ProjectileContext[] shots = BuildShots(fired, direction, targetPoint, 0f, 0, shooterActor, shooterTeam, 0f, damageMultiplier, rangeMultiplier);
+            foreach (ProjectileContext shot in shots)
+                shot.ShotNumber = photonView.IsMine ? shotNumber : 0;
+            DispatchShots(fired, origin, shots);
+            PlayShotEffects(fired, origin, shooterTeam);
+            LastReleaseTime = Time.time;
+            RaiseShotShown(fired.FireInterval);
+        }
+
+        private static void PlayShotEffects(WeaponDefinition fired, Vector3 origin, int shooterTeam)
+        {
+            // A hidden shooter's muzzle flash is not shown (own team's always); the fire sound is untouched. (D2)
+            if (fired.MuzzleVfx != null && VfxManager.Instance != null && TeamSight.ShotShownAt(shooterTeam, origin))
+                VfxManager.Instance.PlayVFX(fired.MuzzleVfx, origin);
+            if (fired.FireSfx != null && AudioManager.Instance != null)
+                AudioManager.Instance.Play3D(fired.FireSfx, origin);
         }
 
         /// <summary>Charge Charlie's hop: a level shot moves him the way he is walking, after the shot has left (so a peek-and-step-back
@@ -646,8 +841,8 @@ namespace Overpower.Weapons
         /// ACCEPTED TRADEOFF: damage is decided on the victim's client, the refund on the shooter's. Under latency the two can disagree - the shooter
         /// sees the beam cross a target that, on the target's own screen, had already stepped aside - and is refunded for a hit that dealt no damage.
         /// Waiting for the victim to confirm would need a reply message per hit for a few points of heat. Revisit after a real-latency test.
-        /// WIND-UP: this runs from TryFire at the press, BEFORE the RPC is sent and before FireAfterWindup's wait, so for a Windup Seconds weapon the
-        /// refund is locked in against the target's position at the PRESS and the same mismatch happens with ZERO latency: the target has the whole
+        /// WIND-UP: a laser that follows its shooter's aim is judged as its beam leaves (ReleaseAfterWindup), on that very beam. Any other wind-up
+        /// laser is judged from TryFire, before FireAfterWindup's wait, so its refund is locked in against the target's position at the PRESS and the same mismatch happens with ZERO latency: the target has the whole
         /// warning line to step out of it. Left as is on purpose; the telegraph is the player-facing fairness fix, the shooter's heat bookkeeping was not
         /// asked to change.
         /// Projectile weapons are untouched: they land later, on every client, and none has a refund today.
@@ -752,6 +947,15 @@ namespace Overpower.Weapons
 
             ShooterOf(out int shooterActor, out int shooterTeam);
 
+            // This press only starts the line; RPC_ReleaseBeam fires the beam.
+            if (fired.AimFollowsWindup)
+            {
+                BeginFollowingLine(fired, origin, aimDirection, targetPoint, rangeMultiplier, shooterActor, shooterTeam);
+                if (fired.WindupSfx != null && AudioManager.Instance != null)
+                    AudioManager.Instance.Play3D(fired.WindupSfx, origin);
+                return;
+            }
+
             // Silviu's empowered shot: not a charge; its shots silence what they hit.
             bool empowered = EmpoweredShotRule.IsEmpowered(chargeFraction);
             if (empowered)
@@ -779,11 +983,7 @@ namespace Overpower.Weapons
             else
                 DispatchShots(fired, origin, shots);
 
-            // A hidden shooter's muzzle flash is not shown (own team's always); the fire sound below is untouched. (D2)
-            if (fired.MuzzleVfx != null && VfxManager.Instance != null && TeamSight.ShotShownAt(shooterTeam, origin))
-                VfxManager.Instance.PlayVFX(fired.MuzzleVfx, origin);
-            if (fired.FireSfx != null && AudioManager.Instance != null)
-                AudioManager.Instance.Play3D(fired.FireSfx, origin);
+            PlayShotEffects(fired, origin, shooterTeam);
 
             // The base interval: a receiver cannot know the shooter's fire-rate buff (see SetStatMultipliers).
             if (ShootMotion.ShowsArrivingShot(photonView.IsMine))
@@ -815,7 +1015,8 @@ namespace Overpower.Weapons
         /// EVERY client, including the shooter's own - each machine counts its own wind-up from when IT received the RPC, so a target who steps out of
         /// the line during the wait takes no damage on ITS OWN client when the beam resolves (damage is victim-side - see Hitscan) even though the
         /// shooter's own screen shows the beam connecting.
-        /// Origin and every shot's direction are already locked (RPC parameters), so nothing here can change what the beam does, only whether the
+        /// Only for a shot locked at the press (a laser that follows its shooter's aim goes through FollowLine and RPC_ReleaseBeam instead): origin and
+        /// every shot's direction are RPC parameters, so nothing here can change what the beam does, only whether the
         /// player caught in it had a chance to move first.
         /// ACCEPTED [C]: if this WeaponFiring is destroyed mid-wind-up (its player despawns) the coroutine dies with it and the beam never fires on THIS
         /// client. A shooter who merely dies or is stunned still gets their beam off once the wait ends, like a bullet already in flight; this class has

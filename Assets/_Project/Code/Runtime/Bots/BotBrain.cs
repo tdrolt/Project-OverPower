@@ -109,6 +109,7 @@ namespace Overpower.Bots
         private float strafeSwitchAfter = 2f;
         private Vector3 aimDirection = Vector3.forward;
         private Vector3 aimOffset;
+        private Vector3 shownAimOffset;
         private float aimOffsetAt;
         private float nextLastStandReadAt;
 
@@ -1730,6 +1731,7 @@ namespace Overpower.Bots
         /// <summary>Press stages: 0 aim where the ability goes (a frame for the aim to land), 1 nothing held, 2 the key down, 3 released.</summary>
         private void RunPendingPress()
         {
+            if (PressWaitsForBeam()) return;
             if (pending.Slot == PressSlot.None) StartQueuedPress();
             if (pending.Slot == PressSlot.None) return;
             pending.Stage++;
@@ -1744,8 +1746,19 @@ namespace Overpower.Bots
             if (pending.Stage > 3) pending = default;
         }
 
+        /// <summary>The next ability press points somewhere and Larry's beam has not left yet.</summary>
+        private bool PressWaitsForBeam()
+        {
+            bool winding = weapon != null && weapon.BeamWindingUp;
+            return pending.Slot != PressSlot.None
+                ? BotAimRules.PressWaits(winding, pending.Stage, pending.AimAt.HasValue)
+                : hasQueued && BotAimRules.PressWaits(winding, 0, queuedPresses[0].Press.AimAt.HasValue);
+        }
+
         private void AimAndFire()
         {
+            // Larry's line is out: whatever else it wants, its aim stays on the target until the beam leaves.
+            bool winding = weapon != null && weapon.BeamWindingUp;
             bool wasPulling = primaryHeld;
             primaryHeld = false;
             PhotonView body = null;
@@ -1769,7 +1782,7 @@ namespace Overpower.Bots
             lineWasOpen = open;
             // Off a fight it watches its route and turns to an enemy only once it is in range (an opportunity): walking with its back to
             // its aim would slow it like a player walking backwards.
-            bool onTarget = hasTarget && (engaged || distance <= range);
+            bool onTarget = hasTarget && (engaged || distance <= range || winding);
             if (onTarget && !aimingAtTarget) targetAimedSince = Time.time;
             aimingAtTarget = onTarget;
 
@@ -1778,7 +1791,8 @@ namespace Overpower.Bots
             // A queued follow-up (a picked element, a Cover's turn, the second marker) or an open picker keeps the gun quiet: a shot would
             // close the picker or cancel the Cover and send the keys left in the queue to other abilities.
             bool holdGun = HoldGun;
-            Vector3? pointAt = pending.Slot != PressSlot.None && pending.AimAt.HasValue ? pending.AimAt
+            Vector3? pointAt = PressWaitsForBeam() ? null
+                : pending.Slot != PressSlot.None && pending.AimAt.HasValue ? pending.AimAt
                 : hasQueued ? queuedPresses[0].Press.AimAt : null;
             bool pointing = pointAt.HasValue;
             Vector3? turnAt = KitMode ? RocketTurnPoint(seen, body, pointing || holdGun) : null;
@@ -1809,8 +1823,12 @@ namespace Overpower.Bots
             else if (onTarget)
             {
                 WeaponDefinition def = weapon != null ? weapon.WeaponForNextShot : null;
-                float leadSeconds = def != null ? BotAimRules.LeadSeconds(distance, def.ProjectileSpeed, IsBeam(def), def.WindupSeconds) : 0f;
-                Vector3 lead = BotAimRules.LeadBy(targetPosition, seen ? targetVelocity : Vector3.zero, leadSeconds, cfg.LeadFraction);
+                bool follows = winding || (def != null && def.AimFollowsWindup);
+                float leadSeconds = def != null
+                    ? BotAimRules.LeadSeconds(distance, def.ProjectileSpeed, IsBeam(def), BotAimRules.WindupToLead(follows, def.WindupSeconds)) : 0f;
+                Vector3 velocity = seen ? targetVelocity : Vector3.zero;
+                Vector3 lead = follows ? BotAimRules.TrackedPoint(targetPosition, velocity, cfg.TrackLagSeconds)
+                    : BotAimRules.LeadBy(targetPosition, velocity, leadSeconds, cfg.LeadFraction);
                 if (Time.time - aimOffsetAt > cfg.AimWobbleSeconds)
                 {
                     aimOffsetAt = Time.time;
@@ -1821,13 +1839,15 @@ namespace Overpower.Bots
                     aimPick = !open ? 0 : WallsBetween(Muzzle(), lead + aimOffset, ShotRadius()) <= allowed ? 0
                         : WallsBetween(Muzzle(), lead, ShotRadius()) <= allowed ? 1 : 2;
                 }
-                desired = (aimPick == 0 ? lead + aimOffset : aimPick == 1 ? lead : targetPosition) - Position;
+                shownAimOffset = BotAimRules.ShownMiss(shownAimOffset, aimOffset, follows, cfg.TrackWobbleMetresPerSecond, Time.deltaTime);
+                desired = (aimPick == 0 ? lead + shownAimOffset : aimPick == 1 ? lead : targetPosition) - Position;
                 PlayerHealth theirs = body.GetComponent<PlayerHealth>();
                 if (theirs != null && theirs.MaxHealth > 0f) targetHealth01 = theirs.Health / theirs.MaxHealth;
             }
-            else if (rocketOut)
+            else if (rocketOut || winding)
             {
-                // A rocket that waits for a turn is never pointed at a spot on the route: the next click would turn it there.
+                // A rocket that waits for a turn is never pointed at a spot on the route: the next click would turn it there. Nor is a beam
+                // whose target is gone.
                 desired = aimDirection;
             }
             else if (Time.time < scoutUntil)

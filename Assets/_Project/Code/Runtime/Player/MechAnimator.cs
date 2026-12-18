@@ -80,7 +80,10 @@ public class MechAnimator : MonoBehaviourPun
     {
         // The held trigger is not read on purpose: a gun that cannot fire yet stays lowered.
         Vector2 move = input != null ? input.MoveAxis : Vector2.zero;
-        float sinceShot = weaponFiring != null ? Time.time - weaponFiring.LastShotTime : float.PositiveInfinity;
+        // A beam still following its shooter's aim has not left the gun: the recoil belongs to the beam, not to the click.
+        float sinceShot = weaponFiring == null || weaponFiring.BeamWindingUp
+            ? float.PositiveInfinity
+            : Time.time - Mathf.Max(weaponFiring.LastShotTime, weaponFiring.LastReleaseTime);
 
         MechAnimParams p = MechAnimParams.For(move, MayShowShot(), sinceShot, shotPoseSeconds);
         anim.SetBool(RunParam, p.Run);

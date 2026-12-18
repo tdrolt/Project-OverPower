@@ -121,6 +121,27 @@ namespace Overpower.Tests
             Assert.AreEqual(new Vector3(1.5f, 0, 0), BotAimRules.LeadBy(Vector3.zero, new Vector3(6f, 0, 0), 0.5f, 0.5f));
         }
 
+        [Test]
+        public void ABotTracksWithAFollowingLaserInsteadOfLeading()
+        {
+            Assert.AreEqual(0f, BotAimRules.WindupToLead(true, 0.65f), "the line follows its aim: no wind-up to lead by");
+            Assert.AreEqual(0.4f, BotAimRules.WindupToLead(false, 0.4f), "locked at the press: as before");
+            Assert.AreEqual(-0.6f, BotAimRules.TrackedPoint(Vector3.zero, new Vector3(6f, 0, 0), 0.1f).x, 1e-4f, "it trails a moving target");
+
+            Vector3 side = new Vector3(1f, 0, 0);
+            Assert.AreEqual(0.4f, BotAimRules.ShownMiss(Vector3.zero, side, true, 4f, 0.1f).x, 1e-4f, "the miss slides");
+            Assert.AreEqual(side, BotAimRules.ShownMiss(Vector3.zero, side, false, 4f, 0.1f), "every other gun as before");
+        }
+
+        [Test]
+        public void AnAimedPressWaitsForTheBeamToLeave()
+        {
+            Assert.IsTrue(BotAimRules.PressWaits(true, 0, true));
+            Assert.IsFalse(BotAimRules.PressWaits(false, 0, true), "no beam on its way");
+            Assert.IsFalse(BotAimRules.PressWaits(true, 0, false), "a press that points nowhere goes ahead");
+            Assert.IsFalse(BotAimRules.PressWaits(true, 2, true), "its key is already going down");
+        }
+
 
         [Test]
         public void AChargingGunIsHeldThenLetGo()

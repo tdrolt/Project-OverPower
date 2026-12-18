@@ -44,6 +44,21 @@ namespace Overpower.Bots
         /// <summary>The point to aim at: the target plus fraction of how far it moves in that time.</summary>
         public static Vector3 LeadBy(Vector3 target, Vector3 velocity, float seconds, float fraction) => target + velocity * (seconds * fraction);
 
+        /// <summary>The wind-up a shot must be led by: none for a laser that follows the aim until it fires.</summary>
+        public static float WindupToLead(bool aimFollows, float windupSeconds) => aimFollows ? 0f : windupSeconds;
+
+        /// <summary>The point its aim is on while it tracks with a following laser: where the target was lagSeconds ago.</summary>
+        public static Vector3 TrackedPoint(Vector3 target, Vector3 velocity, float lagSeconds) => target - velocity * lagSeconds;
+
+        /// <summary>The side miss shown this frame: slides toward the new one while its line follows its aim (a jump would twitch the line on
+        /// every screen), else takes it at once.</summary>
+        public static Vector3 ShownMiss(Vector3 shown, Vector3 wanted, bool aimFollows, float metresPerSecond, float dt) =>
+            aimFollows ? Vector3.MoveTowards(shown, wanted, metresPerSecond * dt) : wanted;
+
+        /// <summary>An ability press that aims somewhere waits until the following laser has fired, unless its key is already going down
+        /// (stage 2): it would pull the beam off the target.</summary>
+        public static bool PressWaits(bool beamWindingUp, int pressStage, bool hasAimPoint) => beamWindingUp && hasAimPoint && pressStage < 2;
+
         /// <summary>The flat aim direction after turning at most maxDegrees toward desired.</summary>
         public static Vector3 TurnToward(Vector3 current, Vector3 desired, float maxDegrees)
         {

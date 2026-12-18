@@ -85,6 +85,10 @@ namespace Overpower.Data
         [SerializeField, Min(10f)] private float turnDegreesPerSecond = 360f;
         [Tooltip("How much it leads a moving target with a slow shot: 0 = aims at where the target is, 1 = exactly where it will be.")]
         [SerializeField, Range(0f, 1f)] private float leadFraction = 0.5f;
+        [Tooltip("How far behind a moving target its aim trails while its laser line follows its aim (Lazer Larry), in seconds.")]
+        [SerializeField, Min(0f)] private float trackLagSeconds = 0.1f;
+        [Tooltip("How fast its miss drifts from side to side while its laser line follows its aim, in metres per second.")]
+        [SerializeField, Min(0f)] private float trackWobbleMetresPerSecond = 4f;
 
         [Header("Objective first")]
         [Tooltip("On its way to a zone it turns to fight an enemy only within the furthest it likes to fight (its build's range) plus this many metres. Further away it keeps walking and only shoots enemies that come into its weapon's range. (Going for a free zone it fights only an enemy in its weapon's range or one that hit it.)")]
@@ -302,6 +306,8 @@ namespace Overpower.Data
         public float AimWobbleSeconds => aimWobbleSeconds;
         public float TurnDegreesPerSecond => turnDegreesPerSecond;
         public float LeadFraction => leadFraction;
+        public float TrackLagSeconds => trackLagSeconds;
+        public float TrackWobbleMetresPerSecond => trackWobbleMetresPerSecond;
 
         public float EngageExtraMetres => engageExtraMetres;
         public float ObjectiveGuardMetres => objectiveGuardMetres;

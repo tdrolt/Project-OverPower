@@ -556,6 +556,7 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
         respawnNoteShowing = false;
 
         // 2. Interrupt everything the player was doing.
+        GetComponentInChildren<Overpower.Weapons.WeaponFiring>(true)?.CancelBeamWindup();
         GetComponent<AbilityRunner>()?.ResetForMatchStart();
         playerDisplacement?.Cancel();
         NetworkedDeployable.DestroyAllPlacedBy(photonView.OwnerActorNr);
@@ -624,6 +625,7 @@ public class PlayerLifecycle : MonoBehaviour, IInRoomCallbacks
 
         // Whatever was started in the break must not carry into the round (A9): abilities stop and cooldowns refill (the picks are not
         // touched - AbilityRunner.ResetForMatchStart only interrupts the modules and refills cooldowns), placed deployables go.
+        GetComponentInChildren<Overpower.Weapons.WeaponFiring>(true)?.CancelBeamWindup();
         GetComponent<AbilityRunner>()?.ResetForMatchStart();
         playerDisplacement?.Cancel();
         NetworkedDeployable.DestroyAllPlacedBy(photonView.OwnerActorNr);

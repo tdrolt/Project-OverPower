@@ -34,7 +34,7 @@ namespace Overpower.UI
                 sb.Append(" · hold to charge");
             // The three lasers wind up before they fire - worth a player reading this before they equip one.
             if (def.WindupSeconds > 0f)
-                sb.Append($" · {N(def.WindupSeconds)}s wind-up");
+                sb.Append($" · {N(def.WindupSeconds)}s wind-up{(def.AimFollowsWindup ? ", follows your aim" : "")}");
             if (def.MarkWindowSeconds > 0f && def.MarkedBonusShareOfMax > 0f)
                 sb.Append($" · mark: every later hit within {N(def.MarkWindowSeconds)}s adds {N(def.MarkedBonusShareOfMax * 100f)}% of the target's max health + shield");
             else if (def.MarkWindowSeconds > 0f)
