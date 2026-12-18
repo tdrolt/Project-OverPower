@@ -77,6 +77,14 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void ABounceAfterHisOwnPortalGivesAFreshShareOfTheFullRange()
+        {
+            Assert.AreEqual(21f, BounceRules.FreshRange(true, 0.75f, 28f), 0.0001f);
+            Assert.AreEqual(0f, BounceRules.FreshRange(false, 0.75f, 28f), 0.0001f, "no portal: the old rule");
+            Assert.AreEqual(0f, BounceRules.FreshRange(true, 0f, 28f), 0.0001f, "switched off");
+        }
+
+        [Test]
         public void ActorZeroIsNotARealPlayerEither()
         {
             Assert.IsFalse(BounceRules.BouncesOffCover(0, 0));

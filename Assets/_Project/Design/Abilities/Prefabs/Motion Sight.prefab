@@ -46,7 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   cooldownSeconds: 0
   charges: 1
-  radius: 20
+  radius: 23
   durationSeconds: 5
   fadeSeconds: 0.5
   movingSpeed: 1

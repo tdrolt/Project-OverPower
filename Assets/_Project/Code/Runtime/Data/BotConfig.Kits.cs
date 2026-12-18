@@ -115,7 +115,7 @@ namespace Overpower.Data
         [Tooltip("...and the second this many metres beyond the first (the pads' own reach limits it).")]
         [SerializeField, Min(0f)] private float portalHopMetres = 11f;
         [Tooltip("Bruno lights Motion Sight when an enemy was seen within this many metres of him in the last few seconds (Zone intel seconds).")]
-        [SerializeField, Min(0f)] private float motionSightMetres = 20f;
+        [SerializeField, Min(0f)] private float motionSightMetres = 23f;
         [Tooltip("Charge Charlie sends his Scout drone over the zone he goes for when it is further than this many metres...")]
         [SerializeField, Min(0f)] private float droneMinMetres = 15f;
         [Tooltip("...and his team has seen no enemy there in the last few seconds.")]

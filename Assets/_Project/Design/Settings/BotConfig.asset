@@ -314,7 +314,7 @@ MonoBehaviour:
   portalTravelMetres: 30
   portalFirstPadMetres: 2.5
   portalHopMetres: 11
-  motionSightMetres: 20
+  motionSightMetres: 23
   droneMinMetres: 15
   droneQuietSeconds: 4
   pulseMetres: 6

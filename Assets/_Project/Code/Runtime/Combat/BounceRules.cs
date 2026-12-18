@@ -28,5 +28,14 @@ namespace Overpower.Combat
 
             return keptAfterBounce[bounceNumber - 1];
         }
+
+        /// <summary>
+        /// The fresh range, in metres, a bounce gives a round that has been through its shooter's own portal pair: this share of the gun's full
+        /// range, however much was already flown. 0 = no fresh range, so RangeKept applies (no own pair passed, or the share is off).
+        /// </summary>
+        public static float FreshRange(bool passedOwnPair, float shareOfFullRange, float fullRange)
+        {
+            return passedOwnPair && shareOfFullRange > 0f ? shareOfFullRange * fullRange : 0f;
+        }
     }
 }

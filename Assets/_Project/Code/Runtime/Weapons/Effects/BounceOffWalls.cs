@@ -13,10 +13,9 @@ namespace Overpower.Weapons
     /// The damage bonus is ADDITIVE, not multiplicative, on the designer's explicit instruction: three bounces must land at +60% (1.6x), not +20%
     /// compounded three times (1.73x). Setting ProjectileContext's multiplier directly from the bounce count - never reading it back and
     /// re-multiplying - is what keeps that true.
-    /// A bounced shot gets NO extra range: Redirect only changes direction (and lifts the projectile off the wall), never the RangeBudget, so the
-    /// metres already flown stay spent and the total distance is still capped at Max Range. A bounce may also FORFEIT part of the range left
-    /// (rangeKeptAfterBounce): OnHit only hands the fraction to the motor, which applies it after its step's refund so the reach is the same at any
-    /// frame rate.
+    /// RANGE: by default a bounce gives none back, and may FORFEIT part of what is left (rangeKeptAfterBounce). The one exception is a round that has
+    /// been through its shooter's own portal pair: each later bounce gives it a fresh share of the full range (rangeAfterOwnPortal). OnHit only hands
+    /// the number to the motor, which applies it after its step's refund so the reach is the same at any frame rate.
     /// OnHit calls the Redirect overload that lifts the projectile off the surface and remembers which collider to distrust on the next sweep -
     /// see Redirect for the wall-rattle trap that avoids.
     /// </summary>
@@ -38,6 +37,11 @@ namespace Overpower.Weapons
                  "the list a bounce costs nothing, and an empty list means bounces never shorten the shot.")]
         private float[] rangeKeptAfterBounce = new float[0];
 
+        [SerializeField, Range(0f, 1f), Tooltip("Once a round has been through its owner's own portal pair, every later bounce gives it a fresh " +
+                 "flight of this share of the gun's full range, however far it has already flown (0.75 = a fresh 75% of the gun's full range). " +
+                 "0 = a portal changes nothing and Range Kept After Bounce always applies.")]
+        private float rangeAfterOwnPortal = 0f;
+
         /// <summary>Max Bounces, read-only - the shop's pop-up shows it.</summary>
         public int MaxBounces => maxBounces;
 
@@ -46,6 +50,9 @@ namespace Overpower.Weapons
 
         /// <summary>Range Kept After Bounce (per bounce, a fraction of the range left), read-only.</summary>
         public float[] RangeKeptAfterBounce => rangeKeptAfterBounce;
+
+        /// <summary>Range After Own Portal (a fraction of the gun's full range, 0 = off), read-only.</summary>
+        public float RangeAfterOwnPortal => rangeAfterOwnPortal;
 
         private int bounces;
 
@@ -92,6 +99,7 @@ namespace Overpower.Weapons
             bounces++;
             shot.SetDamageMultiplier(1f + damagePerBounce * bounces);
             motor.ScheduleRangeKept(BounceRules.RangeKept(rangeKeptAfterBounce, bounces));
+            motor.ScheduleFreshRange(BounceRules.FreshRange(motor.PassedOwnPair, rangeAfterOwnPortal, shot.MaxRange));
             motor.Redirect(Vector3.Reflect(motor.Direction, hit.normal), hit.normal, hit.collider);
             return ProjectileHitResponse.KeepFlying;
         }

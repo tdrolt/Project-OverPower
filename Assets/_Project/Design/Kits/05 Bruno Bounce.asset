@@ -17,7 +17,7 @@ MonoBehaviour:
   role: Mid range, angles
   icon: {fileID: 0}
   weapon: {fileID: 11400000, guid: 7541e9f841fa82f47a1fc9e9da64ef76, type: 2}
-  weaponLine: 'Bounce burst: 3 rounds, +10% per bounce'
+  weaponLine: 'Bounce burst: 3 rounds, +15% per bounce'
   secondary: {fileID: 11400000, guid: b816fdb581ae1c7478158614e4501c67, type: 2}
   secondaryLine: 'Cover: your rounds bounce off it'
   shift: {fileID: 11400000, guid: 9de6014c9418a8c4d8a8f7c9d7eaa3b0, type: 2}

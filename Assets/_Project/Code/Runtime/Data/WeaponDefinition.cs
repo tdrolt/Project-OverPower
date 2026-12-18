@@ -410,7 +410,7 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float empowerEverySeconds = 0f;
         public float EmpowerEverySeconds => empowerEverySeconds;
 
-        [Tooltip("The empowered shot's damage as a multiple of a normal shot (1.2 = 20% more), on top of any buff.")]
+        [Tooltip("The empowered shot's damage as a multiple of a normal shot (1.35 = 35% more), on top of any buff.")]
         [SerializeField, Min(1f)] private float empowerDamageMultiplier = 1.2f;
         public float EmpowerDamageMultiplier => empowerDamageMultiplier;
 

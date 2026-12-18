@@ -79,7 +79,7 @@ MonoBehaviour:
   earthElementShot: {fileID: 0}
   iceElementShot: {fileID: 0}
   empowerEverySeconds: 10
-  empowerDamageMultiplier: 1.2
+  empowerDamageMultiplier: 1.35
   empowerSilenceSeconds: 1.25
   empoweredSfx: {fileID: 8300000, guid: 0f6cda870b7b96e4aa50c27db4529500, type: 3}
   muzzleVfx: {fileID: 660349399323105220, guid: 009525718d4222a459544204eee42d8f, type: 3}

@@ -71,6 +71,8 @@ namespace Overpower.Weapons
 
         // Set by a bounce while its hit resolves, applied once the step has refunded its unmoved part, then back to 1 (no shrink).
         private float pendingRangeKept = 1f;
+        // Same moment, but a new range in metres that replaces whatever is left; 0 = none.
+        private float pendingFreshRange;
 
         private Vector3 direction;
         private float speed;
@@ -128,6 +130,8 @@ namespace Overpower.Weapons
             radius = shot.ProjectileRadius;
             range = new RangeBudget(shot.MaxRange);
             pendingRangeKept = 1f;
+            pendingFreshRange = 0f;
+            PassedOwnPair = false;
             mask = BuildMask();
             transform.forward = direction;
             passesPads = PortalPadRules.RoundPasses(shot.Weapon != null,
@@ -169,6 +173,13 @@ namespace Overpower.Weapons
         {
             pendingRangeKept = keepFraction;
         }
+
+        /// <summary>Asks for a new range of this many metres at the end of this step, in place of whatever is left (0 = no change). Applied after the
+        /// refund, like ScheduleRangeKept, and beats it.</summary>
+        public void ScheduleFreshRange(float metres) => pendingFreshRange = metres;
+
+        /// <summary>True once this round has been through its shooter's own portal pair.</summary>
+        public bool PassedOwnPair { get; private set; }
 
         /// <summary>Metres per second from the next step on: the seam a rocket that speeds up in flight uses (GuidedRocket).</summary>
         public void SetSpeed(float metresPerSecond) => speed = Mathf.Max(0f, metresPerSecond);
@@ -264,9 +275,12 @@ namespace Overpower.Weapons
                 // frame rate forfeits more per hit).
                 range.Refund(step - hit.distance);
 
-                if (pendingRangeKept < 1f)
+                if (pendingFreshRange > 0f)
+                    RestartRange(pendingFreshRange);
+                else if (pendingRangeKept < 1f)
                     range.ShrinkRemaining(pendingRangeKept);
                 pendingRangeKept = 1f;
+                pendingFreshRange = 0f;
             }
             else
             {
@@ -278,14 +292,19 @@ namespace Overpower.Weapons
         }
 
         /// <summary>Through a pair of portal pads: out of the other pad on the same heading, once per pair; the pads' owner's own round may
-        /// bounce once more.</summary>
+        /// bounce once more, once a flight.</summary>
         private void PassPair(PortalPadField.Pair pair, Vector3 entry, Vector3 exit)
         {
             passedPairs.Add(pair.Key);
             transform.position = exit;
             justBouncedOffCollider = null;
             if (PortalPadRules.GainsBounce(context.ShooterActorNumber, pair.OwnerActor))
-                GrantExtraBounce();
+            {
+                // One extra bounce a round, however many own pairs it meets (pads placed anew while it flies).
+                if (!PassedOwnPair)
+                    GrantExtraBounce();
+                PassedOwnPair = true;
+            }
 
             // The trail would otherwise draw a streak from one pad to the other across the map.
             if (trails == null)

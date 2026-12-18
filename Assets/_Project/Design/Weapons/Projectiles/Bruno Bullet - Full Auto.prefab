@@ -271,9 +271,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxBounces: 2
-  damagePerBounce: 0.1
+  damagePerBounce: 0.15
   rangeKeptAfterBounce:
   - 0.75
+  rangeAfterOwnPortal: 0.75
 --- !u!114 &694183307610266887
 MonoBehaviour:
   m_ObjectHideFlags: 0
