@@ -30,7 +30,8 @@ namespace Overpower.Combat
     ///     penalised for a Y difference.
     ///   - SelectCandidates: not a teammate or the caster (FriendlyFire.IsSelfOrTeammate, the same
     ///     rule a shot uses), never an IStructure (cover's fail-open -1/-1 identity would read as an
-    ///     enemy with no known team; MineTargeting excludes it for the same reason), and never
+    ///     enemy with no known team; MineTargeting excludes it for the same reason) unless guns can shoot it
+    ///     down (IGunTarget), and never
     ///     something already in the caller's alreadyHit set: "once per target per cast", because a
     ///     spray sampled every physics step would otherwise re-Refresh the same burn every step,
     ///     extending it well past its own duration.
@@ -86,8 +87,8 @@ namespace Overpower.Combat
                 if (candidate.Target == null || alreadyHit.Contains(candidate.Target))
                     continue;
 
-                if (candidate.Target is IStructure)
-                    continue; // Cover and its kind are not combatants - see MineTargeting's identical rule.
+                if (candidate.Target is IStructure && !(candidate.Target is IGunTarget))
+                    continue; // Cover and its kind are not combatants - see MineTargeting's identical rule. A missile burns.
 
                 if (FriendlyFire.IsSelfOrTeammate(casterActor, candidate.Target.ActorNumber,
                                                   casterTeam, candidate.Target.TeamId))

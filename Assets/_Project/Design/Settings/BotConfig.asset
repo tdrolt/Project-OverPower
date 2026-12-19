@@ -317,6 +317,10 @@ MonoBehaviour:
   motionSightMetres: 23
   droneMinMetres: 15
   droneQuietSeconds: 4
+  missileMinMetres: 5
+  missileMetres: 18
+  weakSideTurnDegrees: 35
+  shootMissileMetres: 12
   pulseMetres: 6
   skyBeamMetres: 20
   skyBeamSteerSeconds: 1

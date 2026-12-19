@@ -4,7 +4,6 @@ using Overpower.Combat;
 using Overpower.UI;
 using Photon.Pun;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Overpower.Weapons
 {
@@ -23,11 +22,6 @@ namespace Overpower.Weapons
         [SerializeField, Tooltip("Assets/_Project/Design/Settings/UiTheme.asset: the flame's size, growth and glow are on its Arena Look " +
                  "(Missile Marcel), its colours are the theme's fire in the shooter's team hue.")]
         private UiTheme theme;
-
-        private const float FlameLife = 0.22f;          // seconds a flame puff lives; not a look number
-        private const float FlamePuffsPerMetre = 7f;
-        private const float FlamePuffsPerSecond = 30f;
-        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private ProjectileMotor motor;
         private ProjectileContext context;
@@ -158,63 +152,7 @@ namespace Overpower.Weapons
             if (flame != null || look == null || theme == null)
                 return;
 
-            var go = new GameObject("Guided Flame");
-            go.transform.SetParent(transform, false);
-            go.transform.localPosition = Vector3.back * 0.6f / Mathf.Max(0.01f, transform.lossyScale.z);
-            flame = go.AddComponent<ParticleSystem>();
-            flame.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-
-            ParticleSystem.MainModule main = flame.main;
-            main.loop = true;
-            main.playOnAwake = false;
-            main.duration = 1f;
-            main.startLifetime = FlameLife;
-            main.startSpeed = 0f;
-            main.startSize = look.guidedFlameSize;
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            main.scalingMode = ParticleSystemScalingMode.Shape;
-            main.maxParticles = 96;
-            main.startRotation = new ParticleSystem.MinMaxCurve(-Mathf.PI, Mathf.PI);
-
-            ParticleSystem.EmissionModule emission = flame.emission;
-            emission.rateOverTime = FlamePuffsPerSecond;
-            emission.rateOverDistance = FlamePuffsPerMetre;
-
-            ParticleSystem.ShapeModule shape = flame.shape;
-            shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.04f;
-
-            FlameLook.FireColours colours = FlameLook.Colours(theme, FlameLook.Edge(theme, -1), team);
-            ParticleSystem.ColorOverLifetimeModule colour = flame.colorOverLifetime;
-            colour.enabled = true;
-            colour.color = new ParticleSystem.MinMaxGradient(colours.Core);
-
-            ParticleSystem.SizeOverLifetimeModule size = flame.sizeOverLifetime;
-            size.enabled = true;
-            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.25f));
-
-            ParticleSystem.TextureSheetAnimationModule sheet = flame.textureSheetAnimation;
-            sheet.enabled = true;
-            sheet.mode = ParticleSystemAnimationMode.Grid;
-            sheet.numTilesX = FlameLook.FireSheetTiles;
-            sheet.numTilesY = FlameLook.FireSheetTiles;
-            sheet.animation = ParticleSystemAnimationType.WholeSheet;
-            sheet.timeMode = ParticleSystemAnimationTimeMode.FPS;
-            sheet.fps = Mathf.Max(1f, look.flameFlickerFps);
-            sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.999f);
-
-            ParticleSystemRenderer renderer = go.GetComponent<ParticleSystemRenderer>();
-            renderer.renderMode = ParticleSystemRenderMode.Billboard;
-            renderer.sharedMaterial = FlameLook.SheetMaterial(look, true, colours.TeamSheets);
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            var block = new MaterialPropertyBlock();
-            renderer.GetPropertyBlock(block);
-            float glow = look.guidedFlameGlow;
-            block.SetVector(BaseColorId, new Vector4(glow, glow, glow, 1f));
-            renderer.SetPropertyBlock(block);
-
-            flame.Play(true);
+            flame = RocketFlame.Create(transform, Vector3.back * 0.6f / Mathf.Max(0.01f, transform.lossyScale.z), theme, look, team, look.guidedFlameSize);
         }
 
         private void GrowFlame()
@@ -236,9 +174,7 @@ namespace Overpower.Weapons
         {
             if (flame == null)
                 return;
-            flame.transform.SetParent(null, true);
-            flame.Stop(true, ParticleSystemStopBehavior.StopEmitting);
-            Destroy(flame.gameObject, FlameLife + 0.05f);
+            RocketFlame.LeaveBehind(flame);
             flame = null;
         }
 

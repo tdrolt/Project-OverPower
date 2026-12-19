@@ -185,7 +185,7 @@ namespace Overpower.Tests
         // ---- assets --------------------------------------------------------------------------------------
 
         [Test]
-        public void CharlieIsPlayableWithHisShotDronePulseAndSkyBeam()
+        public void CharlieIsPlayableWithHisShotMissilePulseAndSkyBeam()
         {
             KitDefinition charlie = Charlie();
             Assert.NotNull(charlie);
@@ -206,14 +206,18 @@ namespace Overpower.Tests
             Assert.AreSame(shot, weapons.Resolve(shot.Id), "the fire RPC finds it by id");
 
             Assert.AreEqual(AbilitySlot.Attachment, charlie.Secondary.Slot);
-            Assert.NotNull(charlie.Secondary.ModulePrefab.GetComponent<ScoutDroneAbility>());
+            Assert.NotNull(charlie.Secondary.ModulePrefab.GetComponent<GuidedMissileAbility>());
             Assert.IsFalse(charlie.Secondary.MovesUser);
             Assert.NotNull(charlie.Shift.ModulePrefab.GetComponent<SonicPulseAbility>());
             Assert.AreEqual(AbilitySlot.Ultimate, charlie.Ultimate.Slot);
             Assert.NotNull(charlie.Ultimate.ModulePrefab.GetComponent<SkyBeamAbility>());
 
             var look = AssetDatabase.LoadAssetAtPath<ArenaLook>("Assets/_Project/Design/Settings/ArenaLook.asset");
-            foreach (AbilityDefinition own in new[] { charlie.Secondary, charlie.Shift, charlie.Ultimate })
+            // His old secondary stays whole, so putting it back in the kit's slot is all it takes.
+            var drone = AssetDatabase.LoadAssetAtPath<AbilityDefinition>("Assets/_Project/Design/Abilities/39 Scout Drone A.asset");
+            Assert.AreEqual(AbilitySlot.Attachment, drone.Slot);
+            Assert.NotNull(drone.ModulePrefab.GetComponent<ScoutDroneAbility>());
+            foreach (AbilityDefinition own in new[] { charlie.Secondary, charlie.Shift, charlie.Ultimate, drone })
             {
                 Assert.IsFalse(own.SoldInShop, own.name);
                 Assert.NotNull(own.Icon, own.name);

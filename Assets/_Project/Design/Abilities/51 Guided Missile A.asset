@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c660593cf9bb4d44b3954e56e33cfd8, type: 3}
+  m_Name: 51 Guided Missile A
+  m_EditorClassIdentifier: 
+  id: 51
+  displayName: Guided Missile
+  description: 'Right click: launch a slow missile that steers toward your cursor
+    for 5 seconds while you keep moving and shooting. Your team sees where it flies.
+    It deals no damage: it sticks to the first enemy it hits and opens a weak spot
+    on that side for 6 seconds. Your team''s shots from that side deal 10% more,
+    however the enemy turns. Enemies can shoot it down (75 HP).'
+  slot: 1
+  icon: {fileID: 21300000, guid: 61fd776b228a220448a6faca6231cb92, type: 3}
+  goldCost: 832
+  soldInShop: 0
+  movesUser: 0
+  modulePrefab: {fileID: 822371964601978086, guid: 4625a4d5ed951a54a910fe65a56d64ed, type: 3}

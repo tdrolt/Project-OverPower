@@ -1235,6 +1235,9 @@ namespace Overpower.UI
                  "an enemy you've marked share this colour. Keep it apart from the team colours, the reds and the golds: " +
                  "a hot pink says 'marked', never 'owned by a team'.")]
         public Color markColor = new Color(1f, 0.25f, 0.7f, 1f);
+        [Tooltip("The number of a shot that came in through the weak spot Charge Charlie's missile opened (+10% damage), and the flash of " +
+                 "that zone on the floor. A lime that is neither the healing green nor the Shield's gold.")]
+        public Color weakSpotColor = new Color(0.8f, 1f, 0.15f, 1f);
         [Tooltip("How much bigger a marked hit's number is than an ordinary one, for its whole life.")]
         public float damageNumberMarkedScale = 1.4f;
         [Tooltip("How long the number takes to rise and fade away once it starts moving - it stays put and solid " +

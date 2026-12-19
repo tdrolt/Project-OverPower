@@ -69,6 +69,20 @@ namespace Overpower.Bots
         public static bool SkyBeam(bool hasTarget, float distance, float maxMetres, bool meterFull, bool burning, float secondsSinceSteer, float steerSeconds) =>
             hasTarget && distance <= maxMetres && (meterFull || (burning && secondsSinceSteer >= steerSeconds));
 
+        /// <summary>Charlie's guided missile: at a seen target with an open way for it, not so close that it would hit before the bot steers it.</summary>
+        public static bool Missile(bool targetSeen, float distance, float minMetres, float maxMetres, bool openWay) =>
+            targetSeen && openWay && distance >= minMetres && distance <= maxMetres;
+
+        /// <summary>How far a bot turns its fighting spot round a marked enemy, in degrees, toward the side its team's shots do more through: straight
+        /// there when it is near, at most maxDegrees at a time when it is not. awayBearing is the enemy-to-bot side.</summary>
+        public static float WeakSideTurn(float awayBearing, float weakSide, float maxDegrees) =>
+            Mathf.Clamp(Mathf.DeltaAngle(awayBearing, weakSide), -maxDegrees, maxDegrees);
+
+        /// <summary>An enemy missile worth a bot's shots: seen, in its open line, near, and flying its way (offDegrees is how far off it the missile
+        /// points).</summary>
+        public static bool ShootsMissile(bool seen, bool openLine, float distance, float maxMetres, float offDegrees, float withinDegrees) =>
+            seen && openLine && distance <= maxMetres && offDegrees <= withinDegrees;
+
         /// <summary>Marcel's Link: a seen target in reach that his marker can reach in a clear line.</summary>
         public static bool Link(bool targetSeen, float distance, float maxMetres, bool clearLine) => targetSeen && clearLine && distance <= maxMetres;
 

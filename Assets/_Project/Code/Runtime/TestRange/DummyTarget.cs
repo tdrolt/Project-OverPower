@@ -422,6 +422,19 @@ namespace Overpower.TestRange
                     (gameplayConfig != null ? gameplayConfig.MaxHealth : 100f) + armor.Capacity))
                 : info;
 
+            // Only the screen that stuck a missile on this dummy has its weak spot open: dummies are not networked.
+            bool throughWeakSpot = false;
+            if (TryGetComponent(out WeakSpot weakSpot))
+            {
+                if (weakSpot.Takes(info))
+                    throughWeakSpot = true;
+            }
+            if (throughWeakSpot)
+            {
+                landed = landed.WithAmount(weakSpot.Boosted(landed.Amount));
+                weakSpot.ShowBonusHit(info.SourceActorNumber);
+            }
+
             DamageResult result = DamageResolver.Resolve(landed.Amount, landed.IgnoresArmor, health,
                                                           armor.Current, statusState.Magnitude(StatusKind.Vulnerability), 0f)
                                                  .WithMark(mark);
@@ -458,6 +471,8 @@ namespace Overpower.TestRange
                 Debug.Log($"[TTK] killed in {LastMeasuredTtkSeconds:F2}s after {hits} hits");
 
                 resetCoroutine = StartCoroutine(ResetAfterDelay());
+                if (weakSpot != null)
+                    weakSpot.Close();
             }
 
             return result;

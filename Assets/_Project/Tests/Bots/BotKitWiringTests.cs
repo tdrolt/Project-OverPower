@@ -54,7 +54,7 @@ namespace Overpower.Tests
             foreach (string rule in new[] { nameof(BotKitAbilityRules.Hook), nameof(BotKitAbilityRules.Dome), nameof(BotKitAbilityRules.Trap),
                          nameof(BotKitAbilityRules.Lance), nameof(BotKitAbilityRules.FlameWall), nameof(BotKitAbilityRules.FireTrail),
                          nameof(BotKitAbilityRules.Fuse), nameof(BotKitAbilityRules.PortalHop), nameof(BotKitAbilityRules.MotionSight),
-                         nameof(BotKitAbilityRules.ScoutDrone), nameof(BotKitAbilityRules.Pulse), nameof(BotKitAbilityRules.SkyBeam),
+                         nameof(BotKitAbilityRules.ScoutDrone), nameof(BotKitAbilityRules.Missile), nameof(BotKitAbilityRules.Pulse), nameof(BotKitAbilityRules.SkyBeam),
                          nameof(BotKitAbilityRules.Link), nameof(BotKitAbilityRules.Shield), nameof(BotKitAbilityRules.SecondChance), nameof(BotKitAbilityRules.AirTotem) })
                 Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "Use", M(typeof(BotKitAbilityRules), rule)), rule);
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "PlaceTotem", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.Totem))));
@@ -71,6 +71,17 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "StartQueuedPress", M(typeof(BotBrain), "LinkSecondAim")), "the second marker is aimed as it goes");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.LeadSeconds))), "the lead covers a wind-up");
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "HoldsStillToShoot")));
+        }
+
+        [Test]
+        public void ItSteersItsMissileShootsDownAnothersAndGoesForTheWeakSide()
+        {
+            MethodInfo steers = typeof(BotBrain).GetProperty("SteersMissile", Any).GetMethod;
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", steers), "its aim stays on the target, which steers the missile");
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotBrain), "IncomingMissile")));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotBrain), "IncomingMissile", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.ShootsMissile))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "TowardWeakSide")));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TowardWeakSide", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.WeakSideTurn))));
         }
 
         [Test]

@@ -60,6 +60,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
 
     // The plate round the bar and the name (NameplateView); null when the player has no theme or overhead canvas.
     private Overpower.UI.NameplateView nameplate;
+    private WeakSpot weakSpot; // Charlie's missile: the zone round this player that takes more damage
     private HitFlashView hitFlash; // null when the theme has no Arena Look
 
     // The yellow "shield immunity" look is a FRAME (four thin edge Images) round the shared health/shield rect: not a
@@ -187,6 +188,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         statusEffects = GetComponent<PlayerStatusEffects>();
         respawnShield = GetComponent<Overpower.Dominion.RespawnShield>(); // null in a scene without Dominion
         items = GetComponent<PlayerItems>();
+        weakSpot = WeakSpot.Ensure(gameObject);
 
         // A silent null here would make this player un-damageable - the worst failure mode.
         if (gameplayConfig == null)
@@ -522,6 +524,15 @@ public class PlayerHealth : MonoBehaviour, IDamageable
     /// The one funnel every damage source goes through - see the class comment.
     public DamageResult ApplyDamage(in DamageInfo info)
     {
+        // Asked on every client with the same maths: the shooter's screen for the cue, the victim's for the damage. At the zone's very edge the
+        // two can disagree, like the Blocked pop below.
+        bool throughWeakSpot = false;
+        if (weakSpot != null)
+        {
+            if (weakSpot.Takes(info))
+                throughWeakSpot = true;
+        }
+
         // Every client simulates every shot fired at every player, including its own shots against an enemy it does
         // NOT own: this is the one moment the SHOOTER's client can learn where its shot landed, since the real damage
         // math below (and Damaged / the credit RPC) only runs on the victim's machine. Raised BEFORE the IsMine/isDead
@@ -554,7 +565,7 @@ public class PlayerHealth : MonoBehaviour, IDamageable
             if (ItemRules.LifestealCounts(ItemRules.IsWeaponHit(info.WeaponId, info.AbilityId, info.Source),
                                           !Teams.AreSameTeam(shooterSidePlayer, photonView.Owner), IsAlive,
                                           ShowsImmuneLook || (respawnShield != null && respawnShield.IsUp)))
-                CombatEvents.RaiseWeaponHitSeen(info.Amount, health + armor.Current);
+                CombatEvents.RaiseWeaponHitSeen(throughWeakSpot ? weakSpot.Boosted(info.Amount) : info.Amount, health + armor.Current);
         }
 
         // Combat order: self, then teammate, then an immunity already running, then the armed trap, then the hit
@@ -570,7 +581,11 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         // client, so only that screen flashes for them). The immune look and the respawn shield are read as every client sees them.
         if (HitFlashRule.FlashesOnHit(info.Source, info.Amount, IsAlive, fromSelf, fromTeammate, ShowsImmuneLook,
                                       respawnShield != null && respawnShield.IsUp))
+        {
             hitFlash?.Flash(info.Source, Time.time);
+            if (throughWeakSpot)
+                weakSpot.ShowBonusHit(info.SourceActorNumber);
+        }
 
         // The victim is the sole authority on its own health, or every client would subtract from its own copy and
         // the owner's next serialization would fight it back.
@@ -627,6 +642,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         DamageInfo landed = mark == MarkOutcome.Cashed
             ? info.WithAmount(MarkLedger.MarkedAmount(info.Amount, mark, info.MarkedDamageMultiplier, info.MarkBonusShareOfMax, MaxHealth + ArmorCapacity))
             : info;
+
+        // Before everything that softens or stores the hit, so a share stored by Delay is never raised again when it is paid.
+        if (throughWeakSpot)
+            landed = landed.WithAmount(weakSpot.Boosted(landed.Amount));
 
         // Tobias's Ice barrier softens this one hit and is gone; decided here, on the victim's own client, like every hit.
         bool barrierTakesIt = BarrierRule.Takes(landed.Source, landed.Amount, selfHarm);
@@ -765,8 +784,10 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         // A fresh spawn must never carry a stale yellow bar into the next life; PlayerLifecycle.ResetForMatchStart
         // calls this same method, so the match-start case is covered.
         ClearImmuneLook();
-        // A fresh life must not carry marks from the last one either.
+        // A fresh life must not carry marks or a weak spot from the last one either.
         marks.Clear();
+        if (weakSpot != null)
+            weakSpot.Close();
     }
 
     /// <summary>Extra Plating (an item): the extra health on top of the base, set every frame by PlayerItems on every copy. On the owner a rise adds

@@ -107,7 +107,7 @@ namespace Overpower.Weapons
 
                 // IStructure (CoverWall) is the fact BeamResolver needs to stop a piercing beam at it like a wall rather than carrying on through it as just
                 // another target - see BeamResolver's class comment. Resolved here, once, since this is the one place that has the IDamageable to check.
-                ContactBuffer.Add(new BeamContact(hit.distance, target, hit.point, target is IStructure));
+                ContactBuffer.Add(new BeamContact(hit.distance, target, hit.point, StopsBeam(target)));
             }
 
             AddPointBlankContacts(origin, mask);
@@ -119,6 +119,9 @@ namespace Overpower.Weapons
             return BeamResolver.Resolve(ContactBuffer, range, maxTargets,
                                         shot.ShooterActorNumber, shot.ShooterTeamId, walls != null && walls.MaxWalls > 0 ? walls.MaxWalls : 0);
         }
+
+        /// <summary>Cover stops a beam like a wall. A missile does not: a piercing beam goes on through it.</summary>
+        internal static bool StopsBeam(IDamageable target) => target is IStructure && !(target is IGunTarget);
 
         /// <summary>
         /// Catches a target whose collider already CONTAINS the origin - the point-blank case the raycast above structurally cannot see. Unity never
@@ -149,7 +152,7 @@ namespace Overpower.Weapons
                 if (target == null)
                     continue;
 
-                ContactBuffer.Add(new BeamContact(0f, target, origin, target is IStructure));
+                ContactBuffer.Add(new BeamContact(0f, target, origin, StopsBeam(target)));
             }
         }
 
@@ -169,7 +172,8 @@ namespace Overpower.Weapons
                                                           shot.ShooterTeamId, shot.Weapon.Id,
                                                           DamageSource.Projectile, false, contact.Point, -1,
                                                           shot.Weapon.MarkWindowSeconds, shot.Weapon.MarkedDamageMultiplier,
-                                                          markBonusShareOfMax: shot.Weapon.MarkedBonusShareOfMax, markRenews: shot.Weapon.MarkCashRenews));
+                                                          markBonusShareOfMax: shot.Weapon.MarkedBonusShareOfMax, markRenews: shot.Weapon.MarkCashRenews,
+                                                          shotDirection: shot.Direction));
                 // Every client runs this, so each can show my team the enemy it just hit (X-Ray blind hit); damage is untouched.
                 TeamSight.RevealOnHit(shot.Weapon, contact.Target, shot.ShooterTeamId);
                 PlayImpact(shot.Weapon, contact.Point, shot.ShooterTeamId);
@@ -185,7 +189,7 @@ namespace Overpower.Weapons
             for (int i = 0; i < beam.Struck.Count; i++)
             {
                 if (beam.Struck[i].IsStructure) cover = true;
-                else hurt = true;
+                else if (!(beam.Struck[i].Target is IGunTarget)) hurt = true;
             }
             ShotOutcomes.Report(shot.ShooterActorNumber, ShotOutcomes.Of(hurt, beam.StoppedOnGeometry || cover), false, beam.Length, shot.ShotNumber);
         }
@@ -231,7 +235,7 @@ namespace Overpower.Weapons
         /// if this is the through-walls leaf.</summary>
         private int BuildMask()
         {
-            int mask = HitMasks.StripNonNegotiableLayers(hitMask);
+            int mask = HitMasks.WithGunTargets(HitMasks.StripNonNegotiableLayers(hitMask), true);
 
             IgnoreWalls ignoreWalls = GetComponent<IgnoreWalls>();
             return ignoreWalls != null && ignoreWalls.MaxWalls < 0 ? ignoreWalls.RemoveWallsFrom(mask) : mask;

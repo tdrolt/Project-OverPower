@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using Overpower.Arena;
 using Overpower.Combat;
 
 namespace Overpower.Weapons
@@ -154,7 +155,7 @@ namespace Overpower.Weapons
         public ProjectileHitResponse OnHit(ProjectileMotor motor, ProjectileContext shot,
                                             RaycastHit hit, IDamageable victim)
         {
-            Detonate(hit.point, victim, hit.collider, hit.normal);
+            Detonate(hit.point, victim, hit.collider, hit.normal, motor != null ? motor.Direction : Vector3.zero);
             return ProjectileHitResponse.Despawn;
         }
 
@@ -168,7 +169,7 @@ namespace Overpower.Weapons
         /// </summary>
         public void OnExpired(ProjectileMotor motor, ProjectileContext shot)
         {
-            Detonate(transform.position, null, null, Vector3.zero);
+            Detonate(transform.position, null, null, Vector3.zero, Vector3.zero);
         }
 
         /// <summary>
@@ -186,7 +187,9 @@ namespace Overpower.Weapons
         /// exclusion.</param>
         /// <param name="surfaceNormal">The struck surface's normal, used only to nudge the occlusion
         /// check's own start point off of it - meaningless (and unused) for an airburst.</param>
-        private void Detonate(Vector3 at, IDamageable directVictim, Collider directHitCollider, Vector3 surfaceNormal)
+        /// <param name="flying">The way the rocket was flying when it struck: only the one it struck directly takes the blast from that side (the weak
+        /// spot); for everyone else a blast has no direction.</param>
+        private void Detonate(Vector3 at, IDamageable directVictim, Collider directHitCollider, Vector3 surfaceNormal, Vector3 flying)
         {
             if (detonated || context == null)
                 return;
@@ -201,7 +204,7 @@ namespace Overpower.Weapons
             Vector3 occlusionOrigin = directHitCollider != null ? at + surfaceNormal * occlusionNudge : at;
 
             float radius = CurrentSplashRadius;
-            int count = Physics.OverlapSphereNonAlloc(at, radius, OverlapBuffer, splashMask,
+            int count = Physics.OverlapSphereNonAlloc(at, radius, OverlapBuffer, splashMask | ArenaLayers.Missile,
                                                        QueryTriggerInteraction.Ignore);
 
             for (int i = 0; i < count; i++)
@@ -237,7 +240,8 @@ namespace Overpower.Weapons
                 target.ApplyDamage(new DamageInfo(amount, context.ShooterActorNumber,
                                                    context.ShooterTeamId, context.Weapon.Id,
                                                    DamageSource.Splash, false, at, -1,
-                                                   hurtsSelf: hurtsShooter && target.ActorNumber == context.ShooterActorNumber));
+                                                   hurtsSelf: hurtsShooter && target.ActorNumber == context.ShooterActorNumber,
+                                                   shotDirection: target == directVictim ? flying : Vector3.zero));
             }
 
             // Raised after every splash hit above, so a visual listener cannot affect one. Also for an airburst (OnExpired calls this same method, so a

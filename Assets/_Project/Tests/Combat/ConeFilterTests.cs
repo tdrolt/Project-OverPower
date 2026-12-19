@@ -38,6 +38,26 @@ namespace Overpower.Tests
             public DamageResult ApplyDamage(in DamageInfo info) => default;
         }
 
+        private class FakeMissile : FakeStructure, IGunTarget
+        {
+        }
+
+        [Test]
+        public void AMissileBurnsButCoverDoesNotAndAnAlliesMissileIsSpared()
+        {
+            var enemyMissile = new FakeMissile { ActorNumber = 5, TeamId = 1 };
+            var candidates = new List<ConeCandidate>
+            {
+                new ConeCandidate(new FakeStructure(), new Vector3(0f, 0f, 3f)),
+                new ConeCandidate(enemyMissile, new Vector3(0f, 0f, 4f)),
+                new ConeCandidate(new FakeMissile { ActorNumber = 2, TeamId = CasterTeam }, new Vector3(0f, 0f, 5f)),
+            };
+            List<ConeCandidate> hit = ConeFilter.SelectCandidates(candidates, Vector3.zero, Vector3.forward, Range, FullAngle, CasterActor, CasterTeam,
+                                                                  new HashSet<IDamageable>());
+            Assert.AreEqual(1, hit.Count);
+            Assert.AreSame(enemyMissile, hit[0].Target);
+        }
+
         // ---- IsWithinCone: angle/range on XZ -------------------------------------------------------
 
         [Test]

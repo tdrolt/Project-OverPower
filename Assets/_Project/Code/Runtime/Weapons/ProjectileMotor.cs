@@ -446,7 +446,8 @@ namespace Overpower.Weapons
                 int abilityId = context.Weapon == null ? context.AbilityId : -1;
                 victim.ApplyDamage(new DamageInfo(context.Damage, context.ShooterActorNumber,
                                                    context.ShooterTeamId, weaponId,
-                                                   DamageSource.Projectile, false, hit.point, abilityId, silenceSeconds: context.SilenceOnHitSeconds));
+                                                   DamageSource.Projectile, false, hit.point, abilityId, silenceSeconds: context.SilenceOnHitSeconds,
+                                                   shotDirection: context.Weapon != null ? direction : Vector3.zero));
                 // A weapon with Reveal On Hit Seconds shows the enemy it hit to the shooter's team (every client runs this shot).
                 if (context.Weapon != null)
                     TeamSight.RevealOnHit(context.Weapon, victim, context.ShooterTeamId);
@@ -469,8 +470,9 @@ namespace Overpower.Weapons
                 response = ProjectileHitResponse.KeepFlying;
             }
 
-            bool geometry = victim == null || victim is IStructure;
-            if (!geometry) struckEnemy = true;
+            bool gunTarget = victim is IGunTarget;
+            bool geometry = !gunTarget && (victim == null || victim is IStructure);
+            if (!geometry && !gunTarget) struckEnemy = true;
             lastHitGeometry = geometry;
             if (geometry && response == ProjectileHitResponse.KeepFlying) bouncedOffWall = true;
             return response;
@@ -524,7 +526,7 @@ namespace Overpower.Weapons
         /// HitMasks.StripNonNegotiableLayers - plus the Dome's wall for a projectile that stops on it (the Hook).</summary>
         private int BuildMask()
         {
-            int built = HitMasks.StripNonNegotiableLayers(hitMask);
+            int built = HitMasks.WithGunTargets(HitMasks.StripNonNegotiableLayers(hitMask), context.Weapon != null);
             return stopsAtDomeWall ? built | Overpower.Arena.ArenaLayers.Dome : built;
         }
     }

@@ -16,8 +16,12 @@ namespace Overpower.Arena
         /// <summary>Heal Herbert's Dome wall: stops a walking body, a dash, a zip, a knockback and a pull, never a shot or a blink.</summary>
         public const string DomeLayerName = "Dome";
 
+        /// <summary>Charge Charlie's guided missile: nothing but a gun's shot ever asks for this layer, so it blocks no body, ability or sight.</summary>
+        public const string MissileLayerName = "Missile";
+
         private static int barrierBit = -1; // -1 = not yet resolved
         private static int domeBit = -1;
+        private static int missileBit = -1;
         private static int wallsAndBarriers = -1;
         private static int bodiesWallsAndBarriers = -1;
         private static bool loggedMissing;
@@ -41,6 +45,17 @@ namespace Overpower.Arena
                 if (domeBit < 0)
                     domeBit = Resolve(DomeLayerName);
                 return domeBit;
+            }
+        }
+
+        /// <summary>The Missile layer's own bit, or 0 if the layer doesn't exist.</summary>
+        public static int Missile
+        {
+            get
+            {
+                if (missileBit < 0)
+                    missileBit = Resolve(MissileLayerName);
+                return missileBit;
             }
         }
 
@@ -77,7 +92,7 @@ namespace Overpower.Arena
             if (!loggedMissing)
             {
                 Debug.LogError($"[ArenaLayers] The '{layerName}' layer does not exist (ProjectSettings/TagManager.asset: Barrier is " +
-                                "layer 8, Dome layer 9) - every check on it falls back to no bit at all.");
+                                "layer 8, Dome layer 9, Missile layer 10) - every check on it falls back to no bit at all.");
                 loggedMissing = true;
             }
             return 0;

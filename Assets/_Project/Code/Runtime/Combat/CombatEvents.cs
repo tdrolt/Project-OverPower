@@ -70,6 +70,12 @@ namespace Overpower.Combat
 
         public static void RaiseWeaponHitSeen(float damage, float targetLeft) => LocalWeaponHitSeen?.Invoke(damage, targetLeft);
 
+        /// <summary>The local human's shot came in through an enemy's weak spot (Charlie's missile) as this screen simulates it. Raised before the
+        /// hit's damage is reported, so the number can wear the weak spot's colour. A shooter-side guess like LocalBlockedSeen.</summary>
+        public static event Action<Transform> LocalWeakSpotSeen;
+
+        public static void RaiseWeakSpotSeen(Transform victim) => LocalWeakSpotSeen?.Invoke(victim);
+
         /// <summary>This client's own player left an enemy vulnerable (the Raybeam), judged on this client's copy of the enemy, for how many
         /// seconds. Raised only on the attacker's machine; the enemy's own client holds the real status.</summary>
         public static event Action<Transform, float> LocalVulnerabilitySeen;

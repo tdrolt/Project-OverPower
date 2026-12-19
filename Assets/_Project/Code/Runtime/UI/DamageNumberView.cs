@@ -42,6 +42,7 @@ namespace Overpower.UI
             public float lastHitTime;      // Time.time of the most recent hit added to this number - also this label's own last (re)pop time, since every write to one is paired with the other (see ApplyLabel's callers).
             public float amount;           // Running total shown.
             public bool marked;
+            public bool weakSpot; // the latest hit came in through Charlie's weak spot: the number wears its colour
             // True for a one-off "Blocked" pop (HandleBlockedSeen), not a running total. It is never registered in
             // activeByTarget, so ApplyLabel (which redraws from amount/marked) is never called on it again; it rides
             // LateUpdate's ordinary hold/rise/fade with its text and colour set once.
@@ -63,6 +64,10 @@ namespace Overpower.UI
         // live for them yet - LocalImpactSeen can (and usually does) arrive before the matching
         // LocalHitReported. Cleared of anything stale lazily, on read, never scanned proactively.
         private readonly Dictionary<Transform, ImpactRecord> lastImpactByTarget = new Dictionary<Transform, ImpactRecord>();
+
+        // Keyed by victim: when a shot of mine last came in through their weak spot. The damage report follows within a round trip.
+        private readonly Dictionary<Transform, float> weakSpotSeenAt = new Dictionary<Transform, float>();
+        private const float WeakSpotFreshnessSeconds = 0.5f;
 
         private struct ImpactRecord
         {
@@ -91,6 +96,7 @@ namespace Overpower.UI
         {
             CombatEvents.LocalHitReported += HandleHitReported;
             CombatEvents.LocalImpactSeen += HandleImpactSeen;
+            CombatEvents.LocalWeakSpotSeen += HandleWeakSpotSeen;
             CombatEvents.LocalBlockedSeen += HandleBlockedSeen;
             CombatEvents.LocalShieldBlockedSeen += HandleShieldBlockedSeen;
         }
@@ -99,6 +105,7 @@ namespace Overpower.UI
         {
             CombatEvents.LocalHitReported -= HandleHitReported;
             CombatEvents.LocalImpactSeen -= HandleImpactSeen;
+            CombatEvents.LocalWeakSpotSeen -= HandleWeakSpotSeen;
             CombatEvents.LocalBlockedSeen -= HandleBlockedSeen;
             CombatEvents.LocalShieldBlockedSeen -= HandleShieldBlockedSeen;
         }
@@ -111,17 +118,34 @@ namespace Overpower.UI
             lastImpactByTarget[victim] = new ImpactRecord { offset = hitPoint - victim.position, seenTime = Time.time };
         }
 
+        private void HandleWeakSpotSeen(Transform victim)
+        {
+            if (victim != null)
+                weakSpotSeenAt[victim] = Time.time;
+        }
+
+        /// <summary>One report uses the record up, so the next shot from another side is plain again.</summary>
+        private bool TakeWeakSpot(Transform victim)
+        {
+            if (!weakSpotSeenAt.TryGetValue(victim, out float at))
+                return false;
+            weakSpotSeenAt.Remove(victim);
+            return Time.time - at <= WeakSpotFreshnessSeconds;
+        }
+
         private void HandleHitReported(Transform victim, float amount, bool cashedMark)
         {
             if (!theme.showDamageNumbers || victim == null || amount <= 0f)
                 return;
 
             Vector3 anchorOffset = ResolveAnchorOffset(victim);
+            bool weakSpot = TakeWeakSpot(victim);
 
             if (activeByTarget.TryGetValue(victim, out int existing))
             {
                 slots[existing].amount += amount;
                 slots[existing].marked |= cashedMark;
+                slots[existing].weakSpot = weakSpot;
                 slots[existing].anchorOffset = anchorOffset;
                 slots[existing].lastHitTime = Time.time;
                 ApplyLabel(existing);
@@ -134,6 +158,7 @@ namespace Overpower.UI
             slots[slot].anchorOffset = anchorOffset;
             slots[slot].amount = amount;
             slots[slot].marked = cashedMark;
+            slots[slot].weakSpot = weakSpot;
             slots[slot].blocked = false; // In case this slot was stolen from an old "Blocked" pop.
             slots[slot].popupSeconds = 0f;
             slots[slot].lastHitTime = Time.time;
@@ -218,7 +243,8 @@ namespace Overpower.UI
         private void ApplyLabel(int slot)
         {
             slots[slot].label.SetText("{0:0}", (float)DamageNumberMotion.Shown(slots[slot].amount));
-            slots[slot].label.color = slots[slot].marked ? theme.markColor : theme.damageNumberColor;
+            slots[slot].label.color = slots[slot].marked ? theme.markColor
+                : slots[slot].weakSpot ? theme.weakSpotColor : theme.damageNumberColor;
         }
 
         /// <summary>A free slot, else the least-recently-popped slot in use ("steal the oldest"); must never

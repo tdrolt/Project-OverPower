@@ -54,6 +54,10 @@ namespace Overpower.Arena
         public Material hologram;
         [Tooltip("The metal of the Shield's hexagon plates: solid and lit, so the player inside is only seen through the seams. Its gold and the seams' shade are put on each Shield when it triggers, so this file is never changed while playing.")]
         public Material shieldPlates;
+        [Tooltip("The dark lit metal of Charge Charlie's guided missile (its body), the same file as the placed mines and traps. Its colour is put on each missile as it is built, so this file is never changed while playing.")]
+        public Material missileHull;
+        [Tooltip("The plain bright material of the missile's nose, band and fins. It wears the colour of Charlie's team, so this file is never changed while playing.")]
+        public Material missileTeamParts;
         [Tooltip("The material that adds light, put on the Flamethrower's embers each time it sprays and on the embers of the Rocket's burning ground as it lights. The stun burst's bright spikes use the same file through their own prefab, so change the file itself to change both. Adding light turns any colour paler over the grey floor, so effects whose colour must read stay on Fx Alpha. It draws whatever colour the effect gives it, so this file is never changed while playing.")]
         public Material fxAdditive;
         [Tooltip("The see-through material for effects whose colour must read over any floor, put on the Sonic Pulse arch, the arcs on a stunned player, the Flamethrower's flames, the flames of the Rocket's burning ground, the Dash streak and chevrons, the Blink shards and ring and the Sprint speed-lines as they are built. The stun bolt's crackle and its burst use the same file through their own prefabs, so change the file itself to change them all. It draws whatever colour the effect gives it, so this file is never changed while playing.")]
@@ -571,6 +575,45 @@ namespace Overpower.Arena
         public AudioClip droneDartSound;
         [Tooltip("Heard by the tagged enemy and by the pilot's team when the dart tags someone: a scan ping.")]
         public AudioClip controlledDroneScanSound;
+        [Header("Charge Charlie: guided missile, weak spot and Sky beam")]
+        [Tooltip("How long Charge Charlie's guided missile is drawn, in metres. Drawing only: how easy it is to hit is on the Guided Missile prefab.")]
+        [Min(0.2f)] public float missileLength = 1.5f;
+        [Tooltip("How much the missile's nose, band and fins glow in his team's colour: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float missileGlow = 2f;
+        [Tooltip("How long the trail behind the missile is, in seconds of flight.")]
+        [Min(0f)] public float missileTrailSeconds = 0.45f;
+        [Tooltip("How wide the trail is where it leaves the missile, in metres.")]
+        [Min(0f)] public float missileTrailWidth = 0.28f;
+        [Tooltip("How big the flame behind the missile is, in metres across.")]
+        [Min(0.05f)] public float missileFlameSize = 0.5f;
+        [Tooltip("How wide the flash ring is where the missile is shot down, in metres; hitting a wall or running out draws half of it.")]
+        [Min(0.1f)] public float missileBurstRadius = 1.6f;
+        [Tooltip("Where the weak spot's zone on the floor starts, in metres from the middle of the marked enemy.")]
+        [Min(0f)] public float weakSpotInnerMetres = 1.1f;
+        [Tooltip("Where the weak spot's zone on the floor ends, in metres from the middle of the marked enemy.")]
+        [Min(0.1f)] public float weakSpotOuterMetres = 2.9f;
+        [Tooltip("How solid the weak spot's zone is filled: 0 only its edge, 1 fully solid.")]
+        [Range(0f, 1f)] public float weakSpotFill = 0.45f;
+        [Tooltip("How much the weak spot's zone glows in Charlie's team colour: 1 is the plain colour, more blooms.")]
+        [Min(0f)] public float weakSpotGlow = 2f;
+        [Tooltip("How long the zone flashes when a shot comes in through it, in seconds.")]
+        [Min(0f)] public float weakSpotFlashSeconds = 0.18f;
+        [Tooltip("Heard where the missile is launched, by everyone near.")]
+        public AudioClip missileLaunchSound;
+        [Tooltip("The missile's engine while it flies, heard round it by everyone near; it loops.")]
+        public AudioClip missileFlightSound;
+        [Tooltip("How high the engine sounds: 1 is the clip as it is, more is higher and faster.")]
+        [Range(0.5f, 3f)] public float missileFlightPitch = 1.3f;
+        [Tooltip("Heard where the missile sticks to an enemy and opens the weak spot.")]
+        public AudioClip missileStickSound;
+        [Tooltip("Heard where the missile is shot down, by everyone near: a hard crack.")]
+        public AudioClip missileShotDownSound;
+        [Tooltip("Heard where the missile hits a wall, is blocked by a shield or runs out of time.")]
+        public AudioClip missileEndSound;
+        [Tooltip("The tick for a shot through the weak spot, heard by the shooter and by the enemy who was hit.")]
+        public AudioClip weakSpotHitSound;
+        [Tooltip("How high that tick sounds: 1 is the clip as it is, more is higher and shorter.")]
+        [Range(0.5f, 3f)] public float weakSpotHitPitch = 1.9f;
         [Tooltip("How wide the line of the Sky beam's circle on the floor is, in metres.")]
         [Min(0.01f)] public float skyBeamRingWidth = 0.18f;
         [Tooltip("How wide the beam from the sky is at its core, as a share of the circle it burns: it swells on every tick.")]

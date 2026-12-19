@@ -120,6 +120,14 @@ namespace Overpower.Data
         [SerializeField, Min(0f)] private float droneMinMetres = 15f;
         [Tooltip("...and his team has seen no enemy there in the last few seconds.")]
         [SerializeField, Min(0f)] private float droneQuietSeconds = 4f;
+        [Tooltip("Charge Charlie launches his guided missile at a seen enemy with an open way to it, no closer than this many metres...")]
+        [SerializeField, Min(0f)] private float missileMinMetres = 5f;
+        [Tooltip("...and no further than this many. He then keeps his aim on the enemy, which steers it.")]
+        [SerializeField, Min(0f)] private float missileMetres = 18f;
+        [Tooltip("Against an enemy with a weak spot of its own team's, a bot turns its fighting spot round the enemy by up to this many degrees toward that side, when the way is free.")]
+        [SerializeField, Range(0f, 180f)] private float weakSideTurnDegrees = 35f;
+        [Tooltip("With no enemy in its line, a bot shoots at an enemy missile coming at it within this many metres. 0 = never.")]
+        [SerializeField, Min(0f)] private float shootMissileMetres = 12f;
         [Tooltip("Charge Charlie knocks back an enemy that comes within this many metres with his Sonic Pulse.")]
         [SerializeField, Min(0f)] private float pulseMetres = 6f;
         [Tooltip("Charge Charlie calls his Sky beam on a target within this many metres...")]
@@ -274,6 +282,10 @@ namespace Overpower.Data
         public float RocketTurnNearMetres => rocketTurnNearMetres;
         public float RocketTurnLastMetres => rocketTurnLastMetres;
         public float LinkMetres => linkMetres;
+        public float MissileMinMetres => missileMinMetres;
+        public float MissileMetres => missileMetres;
+        public float WeakSideTurnDegrees => weakSideTurnDegrees;
+        public float ShootMissileMetres => shootMissileMetres;
         public float LinkSecondSeconds => linkSecondSeconds;
         public float ShieldHealth => shieldHealth;
         public float SecondChanceHealth => secondChanceHealth;

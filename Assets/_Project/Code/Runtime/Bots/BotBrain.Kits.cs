@@ -5,6 +5,7 @@ using Overpower.Data;
 using Overpower.Dominion;
 using Overpower.Match;
 using Overpower.Net;
+using Overpower.Vision;
 using Photon.Pun;
 using Photon.Realtime;
 using UnityEngine;
@@ -981,6 +982,44 @@ namespace Overpower.Bots
 
         // ---- the abilities ----
 
+        /// <summary>Its own guided missile is in the air: the bot's aim steers it.</summary>
+        private bool SteersMissile => Module(AbilitySlot.Attachment) is GuidedMissileAbility missile && missile.Driving;
+
+        /// <summary>The fighting spot's side of the enemy, turned toward the weak spot this bot's team opened on it when that spot stands on the map and has
+        /// a line to the enemy; unchanged otherwise.</summary>
+        private Vector3 TowardWeakSide(Vector3 enemy, Vector3 away, float keep)
+        {
+            if (!enemyBodies.TryGetValue(target, out PhotonView body) || body == null || !body.TryGetComponent(out WeakSpot spot) || !spot.IsOpen
+                || !FriendlyFire.IsSelfOrTeammate(spot.OpenerActor, view.OwnerActorNr, spot.OpenerTeam, Team)) return away;
+            float turn = BotKitAbilityRules.WeakSideTurn(WeakSpotRule.Bearing(away), spot.Side, cfg.WeakSideTurnDegrees);
+            Vector3 turned = Quaternion.Euler(0f, turn, 0f) * away;
+            if (!UnityEngine.AI.NavMesh.SamplePosition(enemy + turned * keep, out UnityEngine.AI.NavMeshHit hit, 1f, UnityEngine.AI.NavMesh.AllAreas)) return away;
+            return WallsBetween(hit.position + Vector3.up * (Muzzle().y - Position.y), enemy, ShotRadius()) == 0 ? turned : away;
+        }
+
+        // An enemy missile counts as coming at this bot when it points this close to it.
+        private const float MissileComingDegrees = 40f;
+
+        /// <summary>The nearest enemy missile coming at this bot that its gun can reach (BotKitAbilityRules.ShootsMissile), and where to aim at it.</summary>
+        private bool IncomingMissile(float range, out Vector3 at)
+        {
+            at = default;
+            float best = Mathf.Min(range, cfg.ShootMissileMetres);
+            foreach (GuidedMissileBody missile in GuidedMissileBody.Live)
+            {
+                if (missile == null || !missile.IsAlive || FriendlyFire.IsSelfOrTeammate(view.OwnerActorNr, missile.ActorNumber, Team, missile.TeamId)) continue;
+                Vector3 there = missile.transform.position;
+                float distance = Flat(there, Position);
+                if (distance > best) continue;
+                float off = Mathf.Abs(Mathf.DeltaAngle(missile.Heading, WeakSpotRule.Bearing(Position - there)));
+                Vector3 floor = new Vector3(there.x, Position.y, there.z);
+                if (!BotKitAbilityRules.ShootsMissile(TeamSightQuery.CanTeamSee(Team, floor), LineTo(there, ShotRadius()), distance, best, off, MissileComingDegrees)) continue;
+                best = distance;
+                at = floor;
+            }
+            return best < Mathf.Min(range, cfg.ShootMissileMetres);
+        }
+
         private AbilityModule Module(AbilitySlot slot) => abilities.StatusFor(slot) as AbilityModule;
 
         /// <summary>A slot it may press now. An emergency press (an escape Blink, Second Chance under fire) does not wait for queued follow-ups:
@@ -1143,6 +1182,10 @@ namespace Overpower.Bots
                         dronePick = objectiveCentre;
                         Press(key, null);
                     }
+                    break;
+                case GuidedMissileAbility missile:
+                    if (ready && BotKitAbilityRules.Missile(v.Seen, v.Distance, cfg.MissileMinMetres, cfg.MissileMetres, v.Seen && LineTo(v.TargetAt, missile.StickRadius)))
+                        PressWithLine(key, v.TargetAt, true);
                     break;
                 case SonicPulseAbility pulse:
                     if (ready && BotKitAbilityRules.Pulse(v.NearestInLine, Mathf.Min(cfg.PulseMetres, pulse.ConeRange))) PressWithLine(key, v.NearestInLineAt, true);

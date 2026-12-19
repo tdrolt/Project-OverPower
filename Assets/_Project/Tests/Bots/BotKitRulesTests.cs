@@ -596,6 +596,34 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void CharlieLaunchesHisMissileAtASeenEnemyWithAnOpenWayNotPointBlank()
+        {
+            Assert.IsTrue(BotKitAbilityRules.Missile(true, 12f, 5f, 18f, true));
+            Assert.IsFalse(BotKitAbilityRules.Missile(false, 12f, 5f, 18f, true));
+            Assert.IsFalse(BotKitAbilityRules.Missile(true, 12f, 5f, 18f, false), "a wall in its way");
+            Assert.IsFalse(BotKitAbilityRules.Missile(true, 4f, 5f, 18f, true));
+            Assert.IsFalse(BotKitAbilityRules.Missile(true, 19f, 5f, 18f, true));
+        }
+
+        [Test]
+        public void ABotGoesRoundTowardTheWeakSideTheShortWayAndOnlySoFar()
+        {
+            Assert.AreEqual(20f, BotKitAbilityRules.WeakSideTurn(80f, 100f, 35f), 1e-3f, "right onto it");
+            Assert.AreEqual(35f, BotKitAbilityRules.WeakSideTurn(0f, 100f, 35f), 1e-3f);
+            Assert.AreEqual(-35f, BotKitAbilityRules.WeakSideTurn(-150f, 150f, 35f), 1e-3f, "through the back of the compass");
+        }
+
+        [Test]
+        public void ABotShootsAMissileThatComesAtIt()
+        {
+            Assert.IsTrue(BotKitAbilityRules.ShootsMissile(true, true, 10f, 12f, 20f, 40f));
+            Assert.IsFalse(BotKitAbilityRules.ShootsMissile(true, true, 10f, 12f, 90f, 40f), "it flies past");
+            Assert.IsFalse(BotKitAbilityRules.ShootsMissile(true, true, 13f, 12f, 20f, 40f));
+            Assert.IsFalse(BotKitAbilityRules.ShootsMissile(false, true, 10f, 12f, 20f, 40f));
+            Assert.IsFalse(BotKitAbilityRules.ShootsMissile(true, false, 10f, 12f, 20f, 40f));
+        }
+
+        [Test]
         public void AShotThatHurtNobodyAndStoppedOnAWallCountsAsAWallShot()
         {
             Assert.AreEqual(Overpower.Weapons.ShotOutcome.Hurt, Overpower.Weapons.ShotOutcomes.Of(true, true), "its blast reached someone past the wall");

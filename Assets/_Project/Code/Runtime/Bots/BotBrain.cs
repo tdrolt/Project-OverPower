@@ -1301,6 +1301,7 @@ namespace Overpower.Bots
                 strafeSwitchAfter = NextStrafeTime();
             }
             if (HoldsStillToShoot(distance, min)) return Position;
+            if (KitMode) away = TowardWeakSide(enemy, away, keep);
             // Two enemy teams fighting each other: it waits just outside their fight (BotThirdPartyRules).
             if (thirdPartyHold) keep = Mathf.Max(keep, max + cfg.ThirdPartyHoldExtraMetres);
             else if (KitMode && !lineWasOpen && Time.time - lineShutSince > cfg.LineShutMoveSeconds && LineAround(enemy, away, keep, out Vector3 around))
@@ -1757,8 +1758,10 @@ namespace Overpower.Bots
 
         private void AimAndFire()
         {
-            // Larry's line is out: whatever else it wants, its aim stays on the target until the beam leaves.
+            // Larry's line is out, or Charlie's missile is in the air: whatever else it wants, its aim stays on the target until the beam has
+            // left or the missile is gone.
             bool winding = weapon != null && weapon.BeamWindingUp;
+            bool aimHeld = winding || SteersMissile;
             bool wasPulling = primaryHeld;
             primaryHeld = false;
             PhotonView body = null;
@@ -1782,7 +1785,7 @@ namespace Overpower.Bots
             lineWasOpen = open;
             // Off a fight it watches its route and turns to an enemy only once it is in range (an opportunity): walking with its back to
             // its aim would slow it like a player walking backwards.
-            bool onTarget = hasTarget && (engaged || distance <= range || winding);
+            bool onTarget = hasTarget && (engaged || distance <= range || aimHeld);
             if (onTarget && !aimingAtTarget) targetAimedSince = Time.time;
             aimingAtTarget = onTarget;
 
@@ -1804,6 +1807,9 @@ namespace Overpower.Bots
             bool curving = !pointing && !holdGun && !rocketOut && !banking && onTarget && seen && !open && !thirdPartyHold
                 && heldKind != GoalKind.Regroup && stance != BotStance.Retreat && distance <= FightMax
                 && TryCurveShot(targetPosition, out curveAt);
+            Vector3 missileAt = default;
+            bool shootingMissile = KitMode && !pointing && !holdGun && !rocketOut && !banking && !curving && !aimHeld && !open
+                && IncomingMissile(range, out missileAt);
             if (pointing)
             {
                 desired = pointAt.Value - Position;
@@ -1819,6 +1825,10 @@ namespace Overpower.Bots
             else if (curving)
             {
                 desired = curveAt - Position;
+            }
+            else if (shootingMissile)
+            {
+                desired = missileAt - Position;
             }
             else if (onTarget)
             {
@@ -1908,6 +1918,14 @@ namespace Overpower.Bots
                     tally.Pulls++;
                     curveTurnMetres = Flat(curveAt, Position);
                 }
+                return;
+            }
+            if (shootingMissile)
+            {
+                bool missileAimed = BotAimRules.OnTarget(aimDirection, missileAt - Position, AimToleranceFloorDegrees);
+                bool cool = canAct && BotFireRules.HeatAllows(heat01, perShot01, cfg.StopFiringHeat, 1f, cfg.FinishTargetHealth);
+                primaryHeld = KitTrigger(missileAimed && cool, wasPulling, cool, true, null);
+                if (primaryHeld && !wasPulling) tally.Pulls++;
                 return;
             }
             if (!onTarget || !open || pointing || holdGun || thirdPartyHold)

@@ -69,10 +69,15 @@ namespace Overpower.Combat
         /// <summary>Silviu's empowered shot: the victim cannot use abilities for this long once the hit lands (0 = none).</summary>
         public readonly float SilenceSeconds;
 
+        /// <summary>The way a gun's shot was flying as it landed (the weak spot reads which side it came in from). Zero for anything with no line of
+        /// its own: an ability, a burn, a blast that only splashes.</summary>
+        public readonly Vector3 ShotDirection;
+
         public DamageInfo(float amount, int sourceActorNumber, int sourceTeamId, int weaponId,
                           DamageSource source, bool ignoresArmor, Vector3 hitPoint, int abilityId = -1,
                           float markWindowSeconds = 0f, float markedDamageMultiplier = 1f, int effectPlacedMs = 0,
-                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false, float silenceSeconds = 0f)
+                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false, float silenceSeconds = 0f,
+                          Vector3 shotDirection = default)
         {
             Amount = amount;
             SourceActorNumber = sourceActorNumber;
@@ -89,6 +94,7 @@ namespace Overpower.Combat
             MarkBonusShareOfMax = markBonusShareOfMax;
             MarkRenews = markRenews;
             SilenceSeconds = silenceSeconds;
+            ShotDirection = shotDirection;
         }
 
         /// <summary>A copy of this hit with only Amount changed: PlayerHealth/DummyTarget use it to scale
@@ -96,12 +102,12 @@ namespace Overpower.Combat
         /// fields included) as it was.</summary>
         public DamageInfo WithAmount(float amount) =>
             new DamageInfo(amount, SourceActorNumber, SourceTeamId, WeaponId, Source, IgnoresArmor,
-                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds);
+                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds, ShotDirection);
 
         /// <summary>A copy with no attacker: how a player killed by his own blast dies, so nobody (himself included) is credited the kill.</summary>
         public DamageInfo WithoutAttacker() =>
             new DamageInfo(Amount, -1, -1, WeaponId, Source, IgnoresArmor, HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier,
-                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds);
+                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds, ShotDirection);
     }
 
     public readonly struct DamageResult

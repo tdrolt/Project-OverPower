@@ -84,6 +84,7 @@ namespace Overpower.Vision
                 true, scopeAngle, scopeLength, scopeChange);
             // Nobody is "local" here: Alive mode with the team as the viewer's makes every living member of it an eye.
             SightEyes.Build(candidates, team, ViewerMode.Alive, -1, shape, scopedShape, slot.Eyes);
+            MissileSight.AppendEyes(team, shape, slot.Eyes);
             return slot.Eyes;
         }
 

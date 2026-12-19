@@ -37,6 +37,20 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void OnlyAGunsShotThatHitsBodiesReachesAMissile()
+        {
+            int layer = LayerMask.NameToLayer(ArenaLayers.MissileLayerName);
+            Assert.GreaterOrEqual(layer, 0, "Charlie's missile needs its own layer");
+            Assert.AreEqual(1 << layer, ArenaLayers.Missile);
+            int ability = HitMasks.StripNonNegotiableLayers(~0);
+            Assert.AreEqual(0, ability & ArenaLayers.Missile, "a Link marker would read it as a wall");
+            Assert.AreEqual(ability, HitMasks.WithGunTargets(ability, false));
+            Assert.AreEqual(9 | ArenaLayers.Missile, HitMasks.WithGunTargets(9, true));
+            Assert.AreEqual(0, HitMasks.WithGunTargets(0, true), "Tommy's boulder flies over everything");
+            Assert.AreEqual(0, (ArenaLayers.BodiesWallsAndBarriers | ArenaLayers.WallsAndBarriers) & ArenaLayers.Missile, "no dash, blink or shove stops at it");
+        }
+
+        [Test]
         public void NoShotMaskEverKeepsBarrierBulletOrDeadPlayer()
         {
             int stripped = HitMasks.StripNonNegotiableLayers(~0);

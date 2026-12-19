@@ -60,6 +60,15 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TheShotsDirectionSurvivesEveryCopyAndIsNoneUnlessGiven()
+        {
+            Assert.AreEqual(Vector3.zero, new DamageInfo(10f, 1, 0, 5, DamageSource.Splash, false, Vector3.zero).ShotDirection);
+            var info = new DamageInfo(10f, 1, 0, 5, DamageSource.Projectile, false, Vector3.zero, shotDirection: Vector3.left);
+            Assert.AreEqual(Vector3.left, info.WithAmount(15f).ShotDirection);
+            Assert.AreEqual(Vector3.left, info.WithoutAttacker().ShotDirection);
+        }
+
+        [Test]
         public void AResultWithAMarkKeepsEveryDamageFigure()
         {
             var result = new DamageResult(3, 18, false, false);

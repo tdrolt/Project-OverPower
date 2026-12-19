@@ -37,4 +37,11 @@ namespace Overpower.Combat
     public interface IStructure
     {
     }
+
+    /// <summary>A thing guns can shoot down that is not a body: Charlie's guided missile. A structure to everything else, so no mine, trap, fence or
+    /// ability takes it for a player. It has its own layer (ArenaLayers.Missile), which only weapon shots ask for (HitMasks.WithGunTargets), and it
+    /// never shields anyone: a piercing shot goes on through it.</summary>
+    public interface IGunTarget : IStructure
+    {
+    }
 }

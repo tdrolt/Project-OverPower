@@ -95,8 +95,10 @@ namespace Overpower.Weapons
                 }
                 if (!(target.Target is IStructure)) hurt = true;
 
+                Vector3 spray = target.Position - apex;
+                spray.y = 0f;
                 target.Target.ApplyDamage(new DamageInfo(shot.Damage, shot.ShooterActorNumber, shot.ShooterTeamId, weapon.Id,
-                                                         DamageSource.Projectile, false, target.Position));
+                                                         DamageSource.Projectile, false, target.Position, shotDirection: spray.normalized));
 
                 float last = lastStackAt.TryGetValue(target.Target, out float at) ? at : float.NegativeInfinity;
                 if (BurnStackRule.StackDue(last, now, weapon.SprayStackEverySeconds))

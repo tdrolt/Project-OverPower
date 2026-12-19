@@ -47,6 +47,7 @@ namespace Overpower.Vision
 
         private readonly List<SightCandidate> candidates = new List<SightCandidate>(16);
         private readonly List<Eye> eyes = new List<Eye>(16);
+        private int bodyEyes; // the first this many of `eyes` are players; after them come drones and missiles, which no blast or flame can hurt
         private System.Func<Eye, Vector2, bool> clearLine;
         private int builtFrame = -1;
         private int localTeam = -1;
@@ -393,12 +394,14 @@ namespace Overpower.Vision
             return ShotVisibilityRules.ReachesAnyBody(centre, radius, eyeSpots, eyeHeight);
         }
 
-        private void FillFeet()
+        private void FillFeet() => FillFeet(eyes, bodyEyes, config != null ? config.EyeHeight : 1f, eyeSpots);
+
+        /// <summary>Each player's feet. Only the body eyes: a missile flying at gun height would otherwise show enemy blasts behind a wall near it.</summary>
+        internal static void FillFeet(List<Eye> eyes, int bodyEyes, float eyeHeight, List<Vector3> feet)
         {
-            float eyeHeight = config != null ? config.EyeHeight : 1f;
-            eyeSpots.Clear();
-            for (int i = 0; i < eyes.Count; i++)
-                eyeSpots.Add(new Vector3(eyes[i].Position.x, eyes[i].EyeY - eyeHeight, eyes[i].Position.y)); // each player's feet
+            feet.Clear();
+            for (int i = 0; i < bodyEyes && i < eyes.Count; i++)
+                feet.Add(new Vector3(eyes[i].Position.x, eyes[i].EyeY - eyeHeight, eyes[i].Position.y));
         }
 
         /// <summary>Whether a placed disc (a Heal Zone, a Fire Field) of this owner team is drawn: always for my team; otherwise when its centre or
@@ -508,9 +511,11 @@ namespace Overpower.Vision
                     scopeSight.SightConeAngleDegrees, scopeSight.SightConeLength, scopeSight.SightCircleChange)
                 : shape; // no Scope reference: a scoped player sees as normal
             SightEyes.Build(candidates, localTeam, mode, watchedTeam, shape, scopedShape, eyes);
+            bodyEyes = eyes.Count;
             int friendlyTeam = SightEyes.FriendlyTeam(mode, localTeam, watchedTeam);
             DroneSight.AppendEyes(friendlyTeam, Time.time, eyes);
             ControlledDroneSight.AppendEyes(friendlyTeam, eyes);
+            MissileSight.AppendEyes(friendlyTeam, shape, eyes);
         }
 
         private bool LocalHoldingScope()
