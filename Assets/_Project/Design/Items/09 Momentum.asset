@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - 'a kill or assist cuts running cooldowns 25%'
   - 'a kill or assist cuts running cooldowns 35%'
-  - 'a kill or assist cuts running cooldowns 35% in the window; a kill or assist cuts running cooldowns 25% outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: a kill or assist cuts running cooldowns 25%"

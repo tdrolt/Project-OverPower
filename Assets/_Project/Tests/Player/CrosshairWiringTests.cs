@@ -51,7 +51,9 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Getter(typeof(PlayerAim), nameof(PlayerAim.EffectiveConeAngle))));
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ReactiveRadius))));
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.Approach))));
-            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.IsCharging))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.IsCharging))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ShowsChargeHex))));
+            Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Getter(typeof(WeaponFiring), nameof(WeaponFiring.EmpoweredFraction))), "Silviu's empowered shot fills it");
             Assert.IsTrue(IlWiring.Uses(typeof(CrosshairView), "LateUpdate", Rule(nameof(CrosshairRules.ChargeFill))));
         }
 

@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using UnityEngine;
 using Overpower.Combat;
 using Overpower.Data;
+using Overpower.Net;
 using Overpower.UI;
 using Overpower.Vision;
+using Photon.Pun;
 
 namespace Overpower.Weapons
 {
@@ -25,7 +27,8 @@ namespace Overpower.Weapons
     /// transmitted origin and direction and calls ApplyDamage on everything it strikes; only the
     /// victim's own client acts on it (PlayerHealth.ApplyDamage returns unless photonView.IsMine).
     /// Do not "optimise" this into the shooter applying damage - see ProjectileMotor's class
-    /// comment for why the victim is the authority.
+    /// comment for why the victim is the authority. A laser that follows its shooter's aim names the players it struck on HIS screen
+    /// (ProjectileContext.PlayersStruck); the victim's client still deals the damage, after checking he is near the beam (NamedHitRule).
     ///
     /// Which targets a ray actually strikes - nearest first, each once, stopping at walls or the
     /// pierce limit - is decided in BeamResolver, which is unit tested. This file only turns the
@@ -89,6 +92,53 @@ namespace Overpower.Weapons
             float range = CollectContacts(origin, shot.Direction, shot, out int maxTargets, out int wallsToPass);
             return BeamResolver.Resolve(ContactBuffer, range, maxTargets, shot.ShooterActorNumber, shot.ShooterTeamId, wallsToPass);
         }
+
+        /// <summary>The view ids of the players a beam strikes on this client, for its shooter to name in the message that fires it.</summary>
+        public int[] PlayersStruck(Vector3 origin, ProjectileContext shot)
+        {
+            BeamResult beam = Resolve(origin, shot);
+            var ids = new List<int>();
+            foreach (BeamContact contact in beam.Struck)
+                if (contact.Target is PlayerHealth player && player.TryGetComponent(out PhotonView view))
+                    ids.Add(view.ViewID);
+            return ids.ToArray();
+        }
+
+        /// <summary>The beam with its players taken from the shooter's message; walls, Cover, missiles and dummies are still this client's own.</summary>
+        private BeamResult ResolveNamed(Vector3 origin, ProjectileContext shot, out Vector3 shown)
+        {
+            float range = CollectContacts(origin, shot.Direction, shot, out int maxTargets, out int wallsToPass);
+            ContactBuffer.RemoveAll(IsPlayer);
+            BeamResult world = BeamResolver.Resolve(ContactBuffer, range, maxTargets, shot.ShooterActorNumber, shot.ShooterTeamId, wallsToPass);
+
+            shown = shot.Direction.normalized;
+            float length = world.Length;
+            var struck = new List<BeamContact>(world.Struck);
+            foreach (int id in shot.PlayersStruck)
+            {
+                PhotonView view = PhotonView.Find(id);
+                if (view == null || !view.TryGetComponent(out PlayerHealth player))
+                    continue;
+                if (!player.IsAlive)
+                    continue;
+                if (FriendlyFire.IsSelfOrTeammate(shot.ShooterActorNumber, player.ActorNumber, shot.ShooterTeamId, player.TeamId))
+                    continue;
+                Vector3 body = new Vector3(view.transform.position.x, origin.y, view.transform.position.z);
+                if (!NamedHitRule.Near(origin, shot.Direction, range, body))
+                    continue;
+                float metres = Vector3.Distance(origin, body);
+                struck.Add(new BeamContact(metres, player, body));
+                // On his own screen he has walked on since the shooter saw him; the beam is drawn through him so he sees what hit him.
+                if (BodyRole.IsLocalHuman(view))
+                {
+                    shown = NamedHitRule.Through(origin, shown, body);
+                    length = Mathf.Max(length, metres);
+                }
+            }
+            return new BeamResult(struck, length, world.StoppedOnGeometry);
+        }
+
+        private static readonly System.Predicate<BeamContact> IsPlayer = contact => contact.Target is PlayerHealth;
 
         /// <summary>Fills ContactBuffer with everything a ray along this direction passes through; returns the beam's range.</summary>
         private float CollectContacts(Vector3 origin, Vector3 direction, ProjectileContext shot, out int maxTargets, out int wallsToPass)
@@ -164,7 +214,8 @@ namespace Overpower.Weapons
         /// it. Called from the fire RPC on EVERY client, the shooter's included.</summary>
         public void Fire(Vector3 origin, ProjectileContext shot)
         {
-            BeamResult beam = Resolve(origin, shot);
+            Vector3 shown = shot.Direction.normalized;
+            BeamResult beam = shot.PlayersStruck != null ? ResolveNamed(origin, shot, out shown) : Resolve(origin, shot);
 
             for (int i = 0; i < beam.Struck.Count; i++)
             {
@@ -183,7 +234,7 @@ namespace Overpower.Weapons
                 PlayImpact(shot.Weapon, contact.Point, shot.ShooterTeamId);
             }
 
-            Vector3 end = origin + shot.Direction.normalized * beam.Length;
+            Vector3 end = origin + shown * beam.Length;
             if (beam.StoppedOnGeometry)
                 PlayImpact(shot.Weapon, end, shot.ShooterTeamId);
 

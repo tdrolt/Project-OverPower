@@ -19,6 +19,14 @@ namespace Overpower.Tests
             Assert.AreEqual(3f, CrosshairRules.OuterHalfAngle(simultaneous: false, spreadDegrees: 0f, effectiveConeAngle: 6f), 1e-5f);
         }
 
+        [TestCase(false, 0f, false)]
+        [TestCase(true, 0f, true)]
+        [TestCase(false, 10f, true)] // Silviu: no trigger to hold, it fills by itself and stays full until he fires
+        public void TheChargeHexagonShowsForAHeldChargeOrAnEmpoweredShot(bool charging, float empowerEverySeconds, bool shown)
+        {
+            Assert.AreEqual(shown, CrosshairRules.ShowsChargeHex(charging, empowerEverySeconds));
+        }
+
         [Test]
         public void AShotgunOpensToItsFanPlusItsCone()
         {

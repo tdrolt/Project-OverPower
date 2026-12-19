@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// <summary>
 /// The crosshair that replaces the arrow during play: a small centre hexagon inside a spread hexagon that opens with the gun's
 /// current spread, spins faster the faster you fire and runs white to red with the heat meter, plus a hexagon that fills while a
-/// charging gun charges. Wherever a click would not fire (the shop, a menu, the chat, dead) it hides and the arrow comes back, by
+/// charging gun charges, or while Silviu's next empowered shot comes back. Wherever a click would not fire (the shop, a menu, the chat, dead) it hides and the arrow comes back, by
 /// the router's own gate (PlayerInputRouter.PointerFireBlocked).
 ///
 /// LOCAL HUMAN ONLY, no networking. Its canvas has no GraphicRaycaster and nothing on it is a raycast target: pointerOverUi would
@@ -107,13 +107,14 @@ public class CrosshairView : MonoBehaviourPun
         DrawSpreadRing(parts, radius, spinAngle, ringColour, theme.crosshairRingLineWidth, Mathf.Max(0f, theme.crosshairOutlineWidth));
 
         bool charging = CrosshairRules.IsCharging(weaponFiring.ChargeHeld, weapon.MaxChargeSeconds);
-        if (charging)
+        bool hexShown = CrosshairRules.ShowsChargeHex(charging, weapon.EmpowerEverySeconds);
+        if (hexShown)
         {
-            float fill = CrosshairRules.ChargeFill(charging, weaponFiring.CurrentChargeFraction);
+            float fill = charging ? CrosshairRules.ChargeFill(charging, weaponFiring.CurrentChargeFraction) : weaponFiring.EmpoweredFraction;
             parts.chargeFill.fillAmount = fill;
             parts.chargeFill.color = fill >= 1f ? theme.crosshairChargeFullColor : theme.crosshairChargeFillColor;
         }
-        parts.chargeRoot.SetActive(charging);
+        parts.chargeRoot.SetActive(hexShown);
     }
 
     private void Reveal()

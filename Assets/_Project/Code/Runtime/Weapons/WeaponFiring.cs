@@ -684,7 +684,22 @@ namespace Overpower.Weapons
 
             RefundHeatIfBeamConnects(fired, beamAim.Origin, beamAim.Direction, targetPoint, 0f, 0, 0f, shotDamageMultiplier, shotRangeMultiplier);
             photonView.RPC(nameof(RPC_ReleaseBeam), RpcTarget.All, fired.Id, beamAim.Origin, beamAim.Direction, targetPoint,
-                           shotDamageMultiplier, shotRangeMultiplier, shotNumber);
+                           shotDamageMultiplier, shotRangeMultiplier, shotNumber,
+                           PlayersOnBeam(fired, beamAim.Origin, beamAim.Direction, targetPoint, shotRangeMultiplier));
+            // Photon would hold the message for its next send, up to 33 ms, while the target walks on.
+            PhotonNetwork.SendAllOutgoingCommands();
+        }
+
+        /// <summary>Owner only: the view ids of the players this beam strikes on his screen. The other bodies he sees are about a quarter second
+        /// old, so a beam he kept exactly on a walking player would miss on that player's own client.</summary>
+        private int[] PlayersOnBeam(WeaponDefinition fired, Vector3 origin, Vector3 direction, Vector3 targetPoint, float shotRangeMultiplier)
+        {
+            Hitscan beam = fired.ProjectilePrefab != null ? fired.ProjectilePrefab.GetComponent<Hitscan>() : null;
+            if (beam == null)
+                return null;
+            ShooterOf(out int shooterActor, out int shooterTeam);
+            ProjectileContext[] shots = BuildShots(fired, direction, targetPoint, 0f, 0, shooterActor, shooterTeam, 0f, 1f, shotRangeMultiplier);
+            return beam.PlayersStruck(origin, shots[0]);
         }
 
         /// <summary>Owner only: the beam he is winding up never leaves. A match or round start moves him to his spawn, where an old shot would
@@ -769,7 +784,7 @@ namespace Overpower.Weapons
         /// joined after the press still draws and resolves it.</summary>
         [PunRPC]
         private void RPC_ReleaseBeam(int weaponId, Vector3 origin, Vector3 direction, Vector3 targetPoint, float damageMultiplier,
-                                     float rangeMultiplier, int shotNumber, PhotonMessageInfo info)
+                                     float rangeMultiplier, int shotNumber, int[] playersStruck, PhotonMessageInfo info)
         {
             EndFollowingLine();
             WeaponDefinition fired = catalogue != null ? catalogue.Resolve(weaponId) : null;
@@ -782,7 +797,10 @@ namespace Overpower.Weapons
             ShooterOf(out int shooterActor, out int shooterTeam);
             ProjectileContext[] shots = BuildShots(fired, direction, targetPoint, 0f, 0, shooterActor, shooterTeam, 0f, damageMultiplier, rangeMultiplier);
             foreach (ProjectileContext shot in shots)
+            {
                 shot.ShotNumber = photonView.IsMine ? shotNumber : 0;
+                shot.PlayersStruck = playersStruck;
+            }
             DispatchShots(fired, origin, shots);
             PlayShotEffects(fired, origin, shooterTeam);
             LastReleaseTime = Time.time;
@@ -846,7 +864,8 @@ namespace Overpower.Weapons
         /// ray is the same one every client will cast: BuildShots is fed the same seed and cone that are about to go into the RPC.
         /// ACCEPTED TRADEOFF: damage is decided on the victim's client, the refund on the shooter's. Under latency the two can disagree - the shooter
         /// sees the beam cross a target that, on the target's own screen, had already stepped aside - and is refunded for a hit that dealt no damage.
-        /// Waiting for the victim to confirm would need a reply message per hit for a few points of heat. Revisit after a real-latency test.
+        /// Waiting for the victim to confirm would need a reply message per hit for a few points of heat. A beam that follows its shooter's aim does
+        /// not have this problem: its message names the players it struck on his screen (PlayersOnBeam).
         /// WIND-UP: a laser that follows its shooter's aim is judged as its beam leaves (ReleaseAfterWindup), on that very beam. Any other wind-up
         /// laser is judged from TryFire, before FireAfterWindup's wait, so its refund is locked in against the target's position at the PRESS and the same mismatch happens with ZERO latency: the target has the whole
         /// warning line to step out of it. Left as is on purpose; the telegraph is the player-facing fairness fix, the shooter's heat bookkeeping was not

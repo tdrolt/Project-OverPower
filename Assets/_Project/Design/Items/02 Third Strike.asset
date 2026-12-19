@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - 'every third hit: your hits deal +15% to them for 2.5 s'
   - 'every third hit: your hits deal +25% to them for 2.5 s'
-  - 'every third hit: your hits deal +25% to them for 2.5 s in the window; every third hit: your hits deal +15% to them for 2.5 s outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: every third hit: your hits deal +15% to them for 2.5 s"

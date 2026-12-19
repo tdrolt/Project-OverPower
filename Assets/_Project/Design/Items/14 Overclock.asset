@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+15% fire rate'
   - '+20% fire rate'
-  - '+20% fire rate in the window; +15% fire rate outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: +15% fire rate"

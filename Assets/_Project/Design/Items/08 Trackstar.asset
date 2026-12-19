@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '+15% move speed'
   - '+22% move speed'
-  - '+22% move speed in the window; +15% move speed outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: +15% move speed"

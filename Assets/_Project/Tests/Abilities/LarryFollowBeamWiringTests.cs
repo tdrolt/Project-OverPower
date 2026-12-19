@@ -49,6 +49,19 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void TheBeamHitsWhoItStruckOnHisScreen()
+        {
+            Assert.IsTrue(IlWiring.Uses(Gun, "ReleaseAfterWindup", Of(Gun, "PlayersOnBeam")));
+            Assert.IsTrue(IlWiring.Uses(Gun, "PlayersOnBeam", Of(typeof(Hitscan), nameof(Hitscan.PlayersStruck))));
+            Assert.IsTrue(IlWiring.Uses(Gun, "RPC_ReleaseBeam", typeof(ProjectileContext).GetProperty(nameof(ProjectileContext.PlayersStruck)).GetSetMethod()));
+            Assert.IsTrue(IlWiring.Uses(typeof(Hitscan), nameof(Hitscan.Fire), Of(typeof(Hitscan), "ResolveNamed")));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(Hitscan), "ResolveNamed", Of(typeof(NamedHitRule), nameof(NamedHitRule.Near))),
+                "a blink well aside still saves him");
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(Hitscan), "ResolveNamed", Getter(typeof(PlayerHealth), nameof(PlayerHealth.IsAlive))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(Hitscan), "ResolveNamed", Of(typeof(FriendlyFire), nameof(FriendlyFire.IsSelfOrTeammate))));
+        }
+
+        [Test]
         public void TheLineFollowsByTheRulesAndAsksTheFogEveryFrame()
         {
             Assert.IsTrue(IlWiring.Uses(Gun, "Track", Of(typeof(FollowBeamRule), nameof(FollowBeamRule.AimHeld))));

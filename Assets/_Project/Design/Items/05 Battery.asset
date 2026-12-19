@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 'ultimate fills 40% faster'
   - 'ultimate fills 60% faster'
-  - 'ultimate fills 60% faster in the window; ultimate fills 40% faster outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: ultimate fills 40% faster"

@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 'heat bar 115 instead of 100'
   - 'heat bar 130 instead of 100'
-  - 'heat bar 130 instead of 100 in the window; heat bar 115 instead of 100 outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: heat bar 115 instead of 100"

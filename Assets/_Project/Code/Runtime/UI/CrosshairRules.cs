@@ -37,6 +37,10 @@ namespace Overpower.UI
         /// <summary>0 to 1; empty when not charging, so a leftover fraction from a released trigger never shows.</summary>
         public static float ChargeFill(bool charging, float chargeFraction) => charging ? Mathf.Clamp01(chargeFraction) : 0f;
 
+        /// <summary>The crosshair's hexagon shows a held charge, or the wait for a gun's next empowered shot (Shotgun Silviu), which fills by itself
+        /// and stays shown full until he fires it.</summary>
+        public static bool ShowsChargeHex(bool charging, float empowerEverySeconds) => charging || empowerEverySeconds > 0f;
+
         /// <summary>The crosshair takes the arrow's place only where a click would fire (PlayerInputRouter.PointerFireBlocked is false):
         /// over the shop, a menu, the chat or while dead the arrow comes back.</summary>
         public static bool ShowCrosshair(bool fireBlocked, bool hasWeapon) => !fireBlocked && hasWeapon;

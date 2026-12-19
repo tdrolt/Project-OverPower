@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - '+25 health'
   - '+40 health'
-  - '+40 health in the window; +25 health outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: +25 health"

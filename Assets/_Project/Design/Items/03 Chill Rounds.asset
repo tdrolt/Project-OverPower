@@ -28,4 +28,4 @@ MonoBehaviour:
   levelLines:
   - 'every weapon hit slows 10% for 1 s'
   - 'every weapon hit slows 15% for 1 s'
-  - 'every weapon hit slows 15% for 1 s in the window; every weapon hit slows 10% for 1 s outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: every weapon hit slows 10% for 1 s"

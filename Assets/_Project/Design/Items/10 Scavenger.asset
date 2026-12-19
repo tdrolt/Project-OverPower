@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - 'a kill or assist restores 50% of your armour'
   - 'a kill or assist restores 75% of your armour'
-  - 'a kill or assist restores 75% of your armour in the window; a kill or assist restores 50% of your armour outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: a kill or assist restores 50% of your armour"

@@ -378,8 +378,7 @@ namespace Overpower.Tests
             ItemCatalogue catalogue = AssetDatabase.LoadAssetAtPath<GameplayConfig>("Assets/_Project/Design/Settings/GameplayConfig.asset").Items;
             foreach (ItemDefinition item in catalogue.Items)
             {
-                StringAssert.StartsWith(item.LevelLine(2) + " in the window", item.LevelLine(3), item.name);
-                StringAssert.Contains("outside it", item.LevelLine(3), item.name);
+                Assert.AreEqual("Same as level 2 in the OverPower window\nPermanent: " + item.LevelLine(1), item.LevelLine(3), item.name);
             }
         }
 

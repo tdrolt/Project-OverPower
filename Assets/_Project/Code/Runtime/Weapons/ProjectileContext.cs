@@ -93,6 +93,10 @@ namespace Overpower.Weapons
         /// (WeaponFiring.LastShotNumber); 0 on every other machine and for a copy of a shot (Tommy's air totem).</summary>
         public int ShotNumber { get; set; }
 
+        /// <summary>The view ids of the players this beam struck on its shooter's screen, the same on every client (a laser that follows his aim).
+        /// Null for every other shot: each client then finds out for itself.</summary>
+        public int[] PlayersStruck { get; set; }
+
         /// <summary>Silviu's empowered shot: the enemy it hits is silenced this long (0 = no silence). Set on every client from the fire message.</summary>
         public float SilenceOnHitSeconds { get; set; }
 

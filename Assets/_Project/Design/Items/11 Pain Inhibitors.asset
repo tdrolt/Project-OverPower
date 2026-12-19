@@ -27,4 +27,4 @@ MonoBehaviour:
   levelLines:
   - '20% of damage taken arrives over 3 s'
   - '30% of damage taken arrives over 3 s'
-  - '30% of damage taken arrives over 3 s in the window; 20% of damage taken arrives over 3 s outside it'
+  - "Same as level 2 in the OverPower window\nPermanent: 20% of damage taken arrives over 3 s"
