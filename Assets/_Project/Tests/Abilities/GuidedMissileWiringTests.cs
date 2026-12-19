@@ -29,6 +29,7 @@ namespace Overpower.Tests
             foreach (string flies in new[] { "Drive", "Follow", "CaughtUp" })
                 Assert.IsTrue(IlWiring.Uses(missile, flies, Of(typeof(GuidedMissileRule), nameof(GuidedMissileRule.Advance))), flies);
             Assert.IsTrue(IlWiring.ResultDecidesABranch(missile, "Drive", Of(typeof(GuidedMissileRule), nameof(GuidedMissileRule.SteerDue))));
+            Assert.IsTrue(IlWiring.Uses(missile, "Drive", Of(typeof(GuidedMissileRule), nameof(GuidedMissileRule.TurnBackSide))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(missile, "Drive", Of(missile, "Sweep")));
             Assert.IsTrue(IlWiring.Uses(missile, "Sweep", Of(typeof(GuidedMissileRule), nameof(GuidedMissileRule.Contact))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(missile, nameof(GuidedMissileAbility.ExecuteCast), Of(typeof(GuidedMissileRule), nameof(GuidedMissileRule.IgnoresSteer))));

@@ -88,6 +88,7 @@ namespace Overpower.Abilities
         private MissileState ghost;
         private Vector3 ghostPoint;
         private float sentAt;
+        private int sentSide;
         private IDamageable struck;
 
         /// <summary>This client launched the missile in the air and decides everything about it. Not IsMine: after a host change the new host runs the
@@ -161,7 +162,8 @@ namespace Overpower.Abilities
             }
 
             ghost = GuidedMissileRule.Advance(ghost, ghostPoint, flySpeed, turnDegreesPerSecond, deltaTime, SlowAt);
-            if (GuidedMissileRule.SteerDue(Time.time - sentAt, state, ghost, hullChanged))
+            int side = GuidedMissileRule.TurnBackSide(state, steerPoint);
+            if (GuidedMissileRule.SteerDue(Time.time - sentAt, state, ghost, hullChanged, side != 0 && side != sentSide))
             {
                 SendPhase(PhaseSteer, new CastPayload { Origin = state.Position, Direction = WeakSpotRule.Along(state.Heading), Point = steerPoint,
                                                         Seed = flight, FloatArg = HullLeft });
@@ -175,6 +177,7 @@ namespace Overpower.Abilities
             ghost = state;
             ghostPoint = steerPoint;
             sentAt = Time.time;
+            sentSide = GuidedMissileRule.TurnBackSide(state, steerPoint);
             hullChanged = false;
         }
 

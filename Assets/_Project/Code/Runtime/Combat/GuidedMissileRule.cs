@@ -39,6 +39,8 @@ namespace Overpower.Combat
         public const float SteerHeartbeatSeconds = 0.5f;
         public const float SteerDriftMetres = 0.15f;
         public const float SteerDriftDegrees = 6f;
+        private const float BehindDegrees = 120f; // well past 90, where the cursor sits while the missile circles it
+        private const float DeadBehindDegrees = 179f;
 
         /// <summary>The missile `seconds` later: turning toward target at most turnDegreesPerSecond, flying at speed, its height kept. slowAt gives
         /// the speed multiplier at a point (Herbert's dome); it slows the turn as much, so the path keeps its shape.</summary>
@@ -59,9 +61,25 @@ namespace Overpower.Combat
             return state;
         }
 
-        /// <summary>The owner sends a steer when his missile has drifted from what the others draw, or was hit, and at least every heartbeat.</summary>
-        public static bool SteerDue(float secondsSinceSend, MissileState truth, MissileState shown, bool hullChanged)
+        /// <summary>Which way it is turning back to a cursor behind it: -1 left, 1 right, 0 while the cursor is not behind, and until it
+        /// has begun to turn: a steer sent before that would leave each copy to choose its own side.</summary>
+        public static int TurnBackSide(MissileState state, Vector3 target)
         {
+            Vector3 to = target - state.Position;
+            to.y = 0f;
+            if (to.sqrMagnitude <= StraightOnMetres * StraightOnMetres)
+                return 0;
+            float turn = Mathf.DeltaAngle(state.Heading, WeakSpotRule.Bearing(to));
+            return Mathf.Abs(turn) < BehindDegrees || Mathf.Abs(turn) > DeadBehindDegrees ? 0 : turn < 0f ? -1 : 1;
+        }
+
+        /// <summary>The owner sends a steer when his missile has drifted from what the others draw, or was hit, and at least every heartbeat.
+        /// turnedBack: the cursor has just come behind it, or swapped sides there. A copy a few centimetres off could then turn the other way
+        /// round, and the owner's ghost, which starts from his exact place, would never show it.</summary>
+        public static bool SteerDue(float secondsSinceSend, MissileState truth, MissileState shown, bool hullChanged, bool turnedBack)
+        {
+            if (turnedBack)
+                return true; // at once, even right after another steer: the two ways round part fast
             if (secondsSinceSend < SteerMinSeconds)
                 return false;
             return hullChanged

@@ -75,46 +75,80 @@ namespace Overpower.Tests
             var near = new MissileState(Start.Position + Vector3.right * 0.1f, 4f);
             var off = new MissileState(Start.Position + Vector3.right * 0.2f, 0f);
             var turned = new MissileState(Start.Position, -8f);
-            Assert.IsFalse(GuidedMissileRule.SteerDue(0.2f, Start, near, false), "close enough");
-            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, off, false));
-            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, turned, false));
-            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, Start, true), "hit");
-            Assert.IsFalse(GuidedMissileRule.SteerDue(0.04f, Start, off, true), "never more than twenty a second");
-            Assert.IsTrue(GuidedMissileRule.SteerDue(0.5f, Start, Start, false), "heartbeat");
+            Assert.IsFalse(GuidedMissileRule.SteerDue(0.2f, Start, near, false, false), "close enough");
+            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, off, false, false));
+            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, turned, false, false));
+            Assert.IsTrue(GuidedMissileRule.SteerDue(0.06f, Start, Start, true, false), "hit");
+            Assert.IsFalse(GuidedMissileRule.SteerDue(0.04f, Start, off, true, false), "never more than twenty a second");
+            Assert.IsTrue(GuidedMissileRule.SteerDue(0.5f, Start, Start, false, false), "heartbeat");
+            Assert.IsTrue(GuidedMissileRule.SteerDue(0.01f, Start, Start, false, true), "it turns back");
         }
 
-        [Test]
-        public void AReceiverAnEighthOfASecondBehindStaysWithinHalfAMetre()
+        /// <summary>Flies two seconds with the owner sending by SteerDue and a receiver who hears it `delay` later and catches up by that time.
+        /// His copy is always offMetres to the side of where the owner said (clocks and rounding). Returns the furthest the two were apart.</summary>
+        private static float WorstGap(System.Func<float, Vector3> cursor, float delay, float offMetres, out int sends)
         {
-            // Straight, then hard right: the owner sends by SteerDue, the receiver hears it 0.16 s later and catches up by that time.
-            const float dt = 1f / 60f, delay = 0.16f;
-            MissileState truth = Start, ghost = Start, shown = Start;
-            Vector3 ghostTo = Vector3.forward * 1000f, shownTo = ghostTo;
-            float sentAt = -1f, worst = 0f;
-            int sends = 0;
+            const float dt = 1f / 60f;
+            MissileState truth = Start, ghost = Start, shown = new MissileState(Start.Position + Vector3.right * offMetres, 0f);
+            Vector3 ghostTo = cursor(0f), shownTo = ghostTo;
+            float sentAt = 0f, worst = 0f;
+            int sentSide = 0;
+            sends = 0;
             var wire = new System.Collections.Generic.Queue<(float at, MissileState s, Vector3 to)>();
             for (float t = 0f; t < 2f; t += dt)
             {
-                Vector3 to = t < 0.5f ? Vector3.forward * 1000f : new Vector3(1000f, 0f, 0f);
+                Vector3 to = cursor(t);
                 truth = GuidedMissileRule.Advance(truth, to, Speed, Turn, dt, null);
                 ghost = GuidedMissileRule.Advance(ghost, ghostTo, Speed, Turn, dt, null);
                 shown = GuidedMissileRule.Advance(shown, shownTo, Speed, Turn, dt, null);
-                if (GuidedMissileRule.SteerDue(t - sentAt, truth, ghost, false))
+                int side = GuidedMissileRule.TurnBackSide(truth, to);
+                if (GuidedMissileRule.SteerDue(t - sentAt, truth, ghost, false, side != 0 && side != sentSide))
                 {
-                    ghost = truth; ghostTo = to; sentAt = t; sends++;
+                    ghost = truth; ghostTo = to; sentAt = t; sentSide = side; sends++;
                     wire.Enqueue((t, truth, to));
                 }
                 while (wire.Count > 0 && wire.Peek().at + delay <= t)
                 {
                     var m = wire.Dequeue();
                     shownTo = m.to;
+                    m.s.Position += Vector3.right * offMetres;
                     shown = GuidedMissileRule.Advance(m.s, m.to, Speed, Turn, t - m.at, null);
+                    shown.Position += Vector3.right * offMetres;
                 }
                 worst = Mathf.Max(worst, (truth.Position - shown.Position).magnitude);
             }
+            return worst;
+        }
+
+        [Test]
+        public void AReceiverAnEighthOfASecondBehindStaysWithinHalfAMetre()
+        {
+            float worst = WorstGap(t => t < 0.5f ? Vector3.forward * 1000f : new Vector3(1000f, 0f, 0f), 0.16f, 0f, out int sends);
             Assert.Greater(sends, 0);
             Assert.Less(sends, 12, "not a stream");
             Assert.Less(worst, 0.5f);
+        }
+
+        [Test]
+        public void AReceiverTurnsBackTheSameWayAfterFlyingStraightOverTheCursor([Values(5f, 5.4f, 6.1f, 6.7f, 7.3f, 8f)] float cursorMetres,
+                                                                                  [Values(0.01f, 0.001f)] float offMetres,
+                                                                                  [Values(0.06f, 0.1f)] float delay)
+        {
+            // The owner passes a hair left of the cursor, the receiver's copy a hair right of it.
+            float worst = WorstGap(_ => new Vector3(offMetres * 0.5f, 0f, cursorMetres), delay, offMetres, out int sends);
+            Assert.Less(worst, 0.5f);
+            Assert.Less(sends, 20, "not a stream");
+        }
+
+        [Test]
+        public void OnlyACursorBehindItHasATurnBackSide()
+        {
+            Assert.AreEqual(0, GuidedMissileRule.TurnBackSide(Start, new Vector3(5f, 0f, 5f)));
+            Assert.AreEqual(0, GuidedMissileRule.TurnBackSide(Start, new Vector3(5f, 0f, -1f)), "circling a cursor beside it");
+            Assert.AreEqual(0, GuidedMissileRule.TurnBackSide(Start, new Vector3(0.1f, 0f, -0.5f)), "just passed: it flies straight on");
+            Assert.AreEqual(0, GuidedMissileRule.TurnBackSide(Start, new Vector3(0.001f, 0f, -5f)), "dead behind: it has not begun to turn");
+            Assert.AreEqual(1, GuidedMissileRule.TurnBackSide(Start, new Vector3(0.1f, 0f, -5f)));
+            Assert.AreEqual(-1, GuidedMissileRule.TurnBackSide(Start, new Vector3(-0.1f, 0f, -5f)));
         }
 
         [Test]
