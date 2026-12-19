@@ -48,7 +48,7 @@ MonoBehaviour:
   charges: 1
   fuseSeconds: 3
   radius: 6.5
-  damage: 30
+  damage: 21
   stunSeconds: 1.5
   overheatBlastRadius: 5
-  overheatBlastDamage: 25
+  overheatBlastDamage: 17.5

@@ -43,7 +43,7 @@ MonoBehaviour:
   ventRandomDelayMax: 1.6
   slowCap: 0.9
   vulnerabilityCap: 0.6
-  burnPerStackDamagePerSecond: 4.17
+  burnPerStackDamagePerSecond: 2.919
   burnStackSeconds: 3
   burnStackCap: 3
   abilityPressBufferSeconds: 0.12

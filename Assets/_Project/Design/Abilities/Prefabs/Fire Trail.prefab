@@ -49,7 +49,7 @@ MonoBehaviour:
   speedMultiplier: 1.3
   activeSeconds: 3
   pieceSeconds: 2
-  damagePerSecond: 6
+  damagePerSecond: 4.2
   pieceRadius: 0.9
   pieceSpacing: 1.2
   spreadAfterSeconds: 1
