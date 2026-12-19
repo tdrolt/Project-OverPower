@@ -47,6 +47,13 @@ namespace Overpower.Bots
         /// <summary>The wind-up a shot must be led by: none for a laser that follows the aim until it fires.</summary>
         public static float WindupToLead(bool aimFollows, float windupSeconds) => aimFollows ? 0f : windupSeconds;
 
+        /// <summary>How far out its aim point lies. With nobody to aim at while it steers a missile, beyond the missile, which then flies on outward
+        /// instead of turning back to it.</summary>
+        public static float AimReach(bool onTarget, float targetMetres, bool steersMissile, float missileMetres) =>
+            Mathf.Max(3f, onTarget ? targetMetres : steersMissile ? missileMetres + BeyondMissileMetres : 0f);
+
+        private const float BeyondMissileMetres = 15f;
+
         /// <summary>The point its aim is on while it tracks with a following laser: where the target was lagSeconds ago.</summary>
         public static Vector3 TrackedPoint(Vector3 target, Vector3 velocity, float lagSeconds) => target - velocity * lagSeconds;
 

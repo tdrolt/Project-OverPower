@@ -1761,7 +1761,8 @@ namespace Overpower.Bots
             // Larry's line is out, or Charlie's missile is in the air: whatever else it wants, its aim stays on the target until the beam has
             // left or the missile is gone.
             bool winding = weapon != null && weapon.BeamWindingUp;
-            bool aimHeld = winding || SteersMissile;
+            bool steers = SteersMissile;
+            bool aimHeld = winding || steers;
             bool wasPulling = primaryHeld;
             primaryHeld = false;
             PhotonView body = null;
@@ -1854,10 +1855,10 @@ namespace Overpower.Bots
                 PlayerHealth theirs = body.GetComponent<PlayerHealth>();
                 if (theirs != null && theirs.MaxHealth > 0f) targetHealth01 = theirs.Health / theirs.MaxHealth;
             }
-            else if (rocketOut || winding)
+            else if (rocketOut || aimHeld)
             {
                 // A rocket that waits for a turn is never pointed at a spot on the route: the next click would turn it there. Nor is a beam
-                // whose target is gone.
+                // or a missile whose target is gone.
                 desired = aimDirection;
             }
             else if (Time.time < scoutUntil)
@@ -1874,7 +1875,7 @@ namespace Overpower.Bots
             }
 
             desired.y = 0f;
-            float reach = Mathf.Max(3f, onTarget ? distance : 0f);
+            float reach = BotAimRules.AimReach(onTarget, distance, steers, steers ? MissileMetres() : 0f);
             if ((pointing || turnAt.HasValue) && KitMode && desired.sqrMagnitude > 0.0001f)
             {
                 // A kit ability lands where the cursor is (a pad, a dome, a beam), and a rocket turns toward it: the press points straight

@@ -10,7 +10,8 @@ using UnityEngine.Rendering;
 namespace Overpower.Abilities
 {
     /// <summary>
-    /// The weak spot on every screen: a wedge on the floor on the side the missile came from, in Charlie's team colour, and the missile stuck there.
+    /// The weak spot on every screen: a wedge on the floor on the side the missile came from, filled in Charlie's team colour with
+    /// a lime edge that reads on any floor, and the missile stuck there.
     /// It follows the marked player's place and never their turning, so it is a root object and not a child of the body. Everyone who sees the
     /// player sees it (they must be able to hide that side). It blinks in its last second and flashes when a shot comes in through it.
     /// </summary>
@@ -149,11 +150,12 @@ namespace Overpower.Abilities
             float left = endsAt - Time.time;
             float alpha = opening * (left < BlinkFromSeconds && Mathf.Repeat(left * BlinksPerSecond, 1f) > 0.6f ? 0.25f : 1f);
             bool flashing = Time.time < flashUntil;
-            Color colour = TowerLookRules.GlowKeepingHue(flashing ? flash : team, look.weakSpotGlow * (flashing ? 1.6f : 1f));
+            float glow = look.weakSpotGlow * (flashing ? 1.6f : 1f);
+            Color colour = TowerLookRules.GlowKeepingHue(flashing ? flash : team, glow);
             block.Clear();
             block.SetColor(BaseColorId, VisualTint.WithAlpha(colour, alpha * (flashing ? 0.9f : look.weakSpotFill)));
             fill.SetPropertyBlock(block);
-            block.SetColor(BaseColorId, VisualTint.WithAlpha(colour, alpha));
+            block.SetColor(BaseColorId, VisualTint.WithAlpha(TowerLookRules.GlowKeepingHue(flash, glow), alpha));
             edge.SetPropertyBlock(block);
         }
 

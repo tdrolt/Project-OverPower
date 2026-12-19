@@ -4,6 +4,7 @@ using NUnit.Framework;
 using Overpower.Bots;
 using Overpower.Combat;
 using Overpower.Data;
+using Overpower.Dominion;
 using Overpower.Weapons;
 using Photon.Pun;
 using UnityEditor;
@@ -56,6 +57,22 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(Gun, "FollowLine", Of(Gun, "Track")));
             Assert.IsTrue(IlWiring.Uses(Gun, "FollowLine", Of(typeof(StandStillRule), nameof(StandStillRule.LineShown))));
             Assert.IsTrue(IlWiring.ResultDecidesABranch(Gun, "FollowLine", Of(typeof(FollowBeamRule), nameof(FollowBeamRule.LineLost))));
+            Assert.IsTrue(IlWiring.ResultDecidesABranch(Gun, "FollowLine", Of(typeof(FightMoment), nameof(FightMoment.StillOn))),
+                "a round start cancels the shot on his client alone: the others drop the line themselves");
+        }
+
+        [Test]
+        public void AGunWhoseShotFollowsHisAimShowsNoSpread()
+        {
+            foreach (int id in new[] { 14, 15 })
+            {
+                WeaponDefinition w = Weapon(id);
+                var cone = new AimConeState(w.MinConeAngle, w.MaxConeAngle, w.BloomPerShot, w.RecoveryPerSecond, w.StandingStillMultiplier,
+                                            w.MovingSpreadDegrees, w.MovingBloomPerSecond);
+                cone.Tick(1f, true);
+                cone.RegisterShot();
+                Assert.AreEqual(0f, cone.EffectiveAngle, 1e-4f, w.name + ": the beam leaves exactly along his aim, running or not");
+            }
         }
 
         [Test]

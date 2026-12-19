@@ -82,6 +82,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.ResultDecidesABranch(typeof(BotBrain), "IncomingMissile", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.ShootsMissile))));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "FightPoint", M(typeof(BotBrain), "TowardWeakSide")));
             Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "TowardWeakSide", M(typeof(BotKitAbilityRules), nameof(BotKitAbilityRules.WeakSideTurn))));
+            Assert.IsTrue(IlWiring.Uses(typeof(BotBrain), "AimAndFire", M(typeof(BotAimRules), nameof(BotAimRules.AimReach))));
         }
 
         [Test]

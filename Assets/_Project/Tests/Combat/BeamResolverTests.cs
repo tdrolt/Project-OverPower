@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Overpower.Combat;
 using UnityEngine;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
 
 namespace Overpower.Tests
 {
@@ -331,6 +333,28 @@ namespace Overpower.Tests
             Assert.AreEqual(10f, result.Length, 0.0001f, "the second wall stops it");
             Assert.AreEqual(0, BeamResolver.Resolve(new List<BeamContact> { Wall(5f), Hit(behind, 8f) }, Range, -1, ShooterActor, ShooterTeam).Struck.Count,
                 "no walls to pass: the first wall stops it");
+        }
+
+        [TestCase(-1, 0)]
+        [TestCase(-1, 1)]
+        [TestCase(-1, 2)]
+        [TestCase(1, 1)]
+        [TestCase(2, 2)]
+        public void TheLengthAloneIsTheSameBeams(int maxTargets, int wallsToPass)
+        {
+            var twice = Enemy(7);
+            var contacts = new List<BeamContact> { Wall(10f), Hit(Enemy(8), 12f), Hit(twice, 3f), Wall(5f), Hit(twice, 2f), Structure(Enemy(9), 15f) };
+            float reach = BeamResolver.Reach(contacts, Range, maxTargets, ShooterActor, ShooterTeam, wallsToPass);
+            Assert.AreEqual(BeamResolver.Resolve(contacts, Range, maxTargets, ShooterActor, ShooterTeam, wallsToPass).Length, reach, 0.0001f);
+            Assert.Less(reach, Range);
+        }
+
+        [Test]
+        public void TheLengthAloneAllocatesNothing()
+        {
+            var contacts = new List<BeamContact> { Wall(10f), Hit(Enemy(8), 12f), Hit(Enemy(7), 3f) };
+            BeamResolver.Reach(contacts, Range, -1, ShooterActor, ShooterTeam, 1); // the reused lists grow once
+            Assert.That(() => { BeamResolver.Reach(contacts, Range, -1, ShooterActor, ShooterTeam, 1); }, Is.Not.AllocatingGCMemory());
         }
 }
 }

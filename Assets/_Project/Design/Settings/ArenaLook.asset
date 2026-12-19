@@ -388,7 +388,7 @@ MonoBehaviour:
   missileFlameSize: 0.5
   missileBurstRadius: 1.6
   weakSpotInnerMetres: 1.1
-  weakSpotOuterMetres: 2.9
+  weakSpotOuterMetres: 5
   weakSpotFill: 0.45
   weakSpotGlow: 2
   weakSpotFlashSeconds: 0.18

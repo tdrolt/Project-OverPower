@@ -668,6 +668,14 @@ namespace Overpower.Tests
         }
 
         [Test]
+        public void WithNobodyToAimAtItsMissileFliesOnOutward()
+        {
+            Assert.AreEqual(12f, BotAimRules.AimReach(true, 12f, true, 20f), 1e-4f, "on a target the aim is at the target");
+            Assert.AreEqual(3f, BotAimRules.AimReach(false, 12f, false, 0f), 1e-4f);
+            Assert.Greater(BotAimRules.AimReach(false, 0f, true, 20f), 25f, "well beyond the missile, so it does not turn back");
+        }
+
+        [Test]
         public void OfCloseEnemiesItTakesTheWeakestTiesTowardTheRoundLeader()
         {
             var near = new List<ThirdPartyEnemy> { E(1, 1, 0f, 10f, 0.9f), E(2, 1, 1f, 12f, 0.5f), E(3, 1, 2f, 30f, 0.1f) };

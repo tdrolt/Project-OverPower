@@ -84,10 +84,14 @@ namespace Overpower.Weapons
         /// shooter's own client calls this the instant it fires, to decide the laser's heat refund
         /// - see WeaponFiring.RefundHeatIfBeamConnects.
         /// </summary>
-        public BeamResult Resolve(Vector3 origin, ProjectileContext shot) => ResolveAlong(origin, shot.Direction, shot);
+        public BeamResult Resolve(Vector3 origin, ProjectileContext shot)
+        {
+            float range = CollectContacts(origin, shot.Direction, shot, out int maxTargets, out int wallsToPass);
+            return BeamResolver.Resolve(ContactBuffer, range, maxTargets, shot.ShooterActorNumber, shot.ShooterTeamId, wallsToPass);
+        }
 
-        /// <summary>Resolve along another direction than the shot's own: a line still following its shooter's aim.</summary>
-        private BeamResult ResolveAlong(Vector3 origin, Vector3 direction, ProjectileContext shot)
+        /// <summary>Fills ContactBuffer with everything a ray along this direction passes through; returns the beam's range.</summary>
+        private float CollectContacts(Vector3 origin, Vector3 direction, ProjectileContext shot, out int maxTargets, out int wallsToPass)
         {
             float range = ChargedRange(shot.Weapon, shot.ChargeFraction, shot.RangeMultiplier);
             direction = direction.normalized;
@@ -113,11 +117,11 @@ namespace Overpower.Weapons
             AddPointBlankContacts(origin, mask);
 
             Pierce pierce = GetComponent<Pierce>();
-            int maxTargets = pierce != null ? pierce.MaxTargets : 1;
+            maxTargets = pierce != null ? pierce.MaxTargets : 1;
 
             IgnoreWalls walls = GetComponent<IgnoreWalls>();
-            return BeamResolver.Resolve(ContactBuffer, range, maxTargets,
-                                        shot.ShooterActorNumber, shot.ShooterTeamId, walls != null && walls.MaxWalls > 0 ? walls.MaxWalls : 0);
+            wallsToPass = walls != null && walls.MaxWalls > 0 ? walls.MaxWalls : 0;
+            return range;
         }
 
         /// <summary>Cover stops a beam like a wall. A missile does not: a piercing beam goes on through it.</summary>
@@ -222,13 +226,18 @@ namespace Overpower.Weapons
         /// WeaponFiring's wind-up warning line calls this the instant the trigger is pulled, to draw its telegraph along the exact path the real
         /// beam will travel: walls and structures do not move, so for a shot locked at the press that is also where it lands at the end. A line that
         /// follows its shooter's aim asks again every frame (PredictBeamLengthAlong).
-        /// Delegates to Resolve rather than re-deriving the mask/range/pierce rules, so the warning can never disagree with what the beam does -
+        /// Walks the same contacts by the same BeamResolver rules as Resolve, so the warning can never disagree with what the beam does -
         /// including that a laser with unlimited pierce (every laser today) never stops early just because a player is standing in the line; only a wall
         /// or a structure shortens it.
         /// </summary>
-        public float PredictBeamLength(Vector3 origin, ProjectileContext shot) => Resolve(origin, shot).Length;
+        public float PredictBeamLength(Vector3 origin, ProjectileContext shot) => PredictBeamLengthAlong(origin, shot.Direction, shot);
 
-        public float PredictBeamLengthAlong(Vector3 origin, Vector3 direction, ProjectileContext shot) => ResolveAlong(origin, direction, shot).Length;
+        /// <summary>Along another direction than the shot's own. Asked every frame a line follows its shooter's aim, so it allocates nothing.</summary>
+        public float PredictBeamLengthAlong(Vector3 origin, Vector3 direction, ProjectileContext shot)
+        {
+            float range = CollectContacts(origin, direction, shot, out int maxTargets, out int wallsToPass);
+            return BeamResolver.Reach(ContactBuffer, range, maxTargets, shot.ShooterActorNumber, shot.ShooterTeamId, wallsToPass);
+        }
 
         /// <summary>The designer's layers, minus the three invariants HitMasks enforces for every
         /// shot - see HitMasks.StripNonNegotiableLayers, shared with ProjectileMotor - minus walls

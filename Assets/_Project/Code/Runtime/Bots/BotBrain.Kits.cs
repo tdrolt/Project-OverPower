@@ -985,6 +985,9 @@ namespace Overpower.Bots
         /// <summary>Its own guided missile is in the air: the bot's aim steers it.</summary>
         private bool SteersMissile => Module(AbilitySlot.Attachment) is GuidedMissileAbility missile && missile.Driving;
 
+        private float MissileMetres() =>
+            Module(AbilitySlot.Attachment) is GuidedMissileAbility missile ? Flat(missile.MissilePosition, Position) : 0f;
+
         /// <summary>The fighting spot's side of the enemy, turned toward the weak spot this bot's team opened on it when that spot stands on the map and has
         /// a line to the enemy; unchanged otherwise.</summary>
         private Vector3 TowardWeakSide(Vector3 enemy, Vector3 away, float keep)
@@ -1005,8 +1008,10 @@ namespace Overpower.Bots
         {
             at = default;
             float best = Mathf.Min(range, cfg.ShootMissileMetres);
-            foreach (GuidedMissileBody missile in GuidedMissileBody.Live)
+            // By index: foreach over this list allocates, and a walking bot asks every frame.
+            for (int i = 0; i < GuidedMissileBody.Live.Count; i++)
             {
+                GuidedMissileBody missile = GuidedMissileBody.Live[i];
                 if (missile == null || !missile.IsAlive || FriendlyFire.IsSelfOrTeammate(view.OwnerActorNr, missile.ActorNumber, Team, missile.TeamId)) continue;
                 Vector3 there = missile.transform.position;
                 float distance = Flat(there, Position);

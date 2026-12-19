@@ -97,7 +97,8 @@ namespace Overpower.Data
         public float WindupSeconds => windupSeconds;
 
         [Tooltip("On: during the wind-up the warning line keeps following the holder's aim and body, and the beam leaves from where he " +
-                 "stands, where he aims, at the end. Off: the shot is locked at the press. Beam weapons only.")]
+                 "stands, exactly where he aims, at the end, so keep the Accuracy numbers below at 0 (they would only widen the crosshair). " +
+                 "Off: the shot is locked at the press. Beam weapons only.")]
         [SerializeField] private bool aimFollowsWindup = false;
         public bool AimFollowsWindup => aimFollowsWindup && windupSeconds > 0f;
 

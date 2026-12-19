@@ -4,6 +4,7 @@ using UnityEngine;
 using Overpower.Arena;
 using Overpower.Combat;
 using Overpower.Data;
+using Overpower.Dominion;
 using Overpower.Net;
 using Overpower.UI;
 using Overpower.Vision;
@@ -95,6 +96,7 @@ namespace Overpower.Weapons
             public BeamAim Aim;
             public int Team;
             public float StartedAt;
+            public FightMoment StartedIn;
         }
         private FollowingBeam following;
 
@@ -730,17 +732,21 @@ namespace Overpower.Weapons
                 Aim = new BeamAim { Origin = origin, Direction = direction },
                 Team = shooterTeam,
                 StartedAt = Time.time,
+                StartedIn = FightMoment.Now(),
             };
             StartCoroutine(FollowLine(following));
         }
 
-        /// <summary>Every client: keeps the line on the beam the shooter would fire now, until the release replaces it or it is overdue.</summary>
+        /// <summary>Every client: keeps the line on the beam the shooter would fire now, until the release replaces it, the fight ends or it is overdue.</summary>
         private IEnumerator FollowLine(FollowingBeam me)
         {
             Hitscan beam = me.Weapon.ProjectilePrefab != null ? me.Weapon.ProjectilePrefab.GetComponent<Hitscan>() : null;
             while (following == me && me.Line != null && beam != null)
             {
                 if (FollowBeamRule.LineLost(Time.time - me.StartedAt, me.Weapon.WindupSeconds, ReleaseGraceSeconds))
+                    break;
+                // A round or break start cancels the shot on its owner's client only, and sends nothing.
+                if (!me.StartedIn.StillOn())
                     break;
                 Track(me.Aim, Time.deltaTime);
                 float length = beam.PredictBeamLengthAlong(me.Aim.Origin, me.Aim.Direction, me.Shot);

@@ -590,11 +590,12 @@ namespace Overpower.Arena
         [Min(0.1f)] public float missileBurstRadius = 1.6f;
         [Tooltip("Where the weak spot's zone on the floor starts, in metres from the middle of the marked enemy.")]
         [Min(0f)] public float weakSpotInnerMetres = 1.1f;
-        [Tooltip("Where the weak spot's zone on the floor ends, in metres from the middle of the marked enemy.")]
-        [Min(0.1f)] public float weakSpotOuterMetres = 2.9f;
+        [Tooltip("Where the weak spot's zone on the floor ends, in metres from the middle of the marked enemy. Long enough to " +
+                 "show past their own health bar when the missile came from the top of the screen.")]
+        [Min(0.1f)] public float weakSpotOuterMetres = 5f;
         [Tooltip("How solid the weak spot's zone is filled: 0 only its edge, 1 fully solid.")]
         [Range(0f, 1f)] public float weakSpotFill = 0.45f;
-        [Tooltip("How much the weak spot's zone glows in Charlie's team colour: 1 is the plain colour, more blooms.")]
+        [Tooltip("How much the weak spot's zone glows (the fill in Charlie's team colour, the edge in UiTheme's Weak Spot Color): 1 is the plain colour, more blooms.")]
         [Min(0f)] public float weakSpotGlow = 2f;
         [Tooltip("How long the zone flashes when a shot comes in through it, in seconds.")]
         [Min(0f)] public float weakSpotFlashSeconds = 0.18f;

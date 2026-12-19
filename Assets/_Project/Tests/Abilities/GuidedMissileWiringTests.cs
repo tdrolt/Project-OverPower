@@ -65,7 +65,7 @@ namespace Overpower.Tests
             Assert.IsTrue(IlWiring.Uses(typeof(Hitscan), "BuildMask", guns));
             Assert.IsTrue(IlWiring.Uses(typeof(ExplodeOnImpact), "Detonate", Getter(typeof(ArenaLayers), nameof(ArenaLayers.Missile))));
             Assert.IsTrue(IlWiring.Uses(typeof(ExplodeOnImpact), nameof(ExplodeOnImpact.OnHit), Getter(typeof(ProjectileMotor), nameof(ProjectileMotor.Direction))));
-            Assert.IsTrue(IlWiring.Uses(typeof(Hitscan), "ResolveAlong", Of(typeof(Hitscan), "StopsBeam")));
+            Assert.IsTrue(IlWiring.Uses(typeof(Hitscan), "CollectContacts", Of(typeof(Hitscan), "StopsBeam")));
         }
 
         [Test]

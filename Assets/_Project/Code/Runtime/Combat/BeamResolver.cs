@@ -88,16 +88,39 @@ namespace Overpower.Combat
         public static BeamResult Resolve(IReadOnlyList<BeamContact> contacts, float maxRange,
                                          int maxTargets, int shooterActorNumber, int shooterTeamId, int wallsToPass = 0)
         {
-            var ordered = new List<BeamContact>(contacts);
-            ordered.Sort((a, b) => a.Distance.CompareTo(b.Distance));
-
-            int cap = maxTargets < 0 ? int.MaxValue : Mathf.Max(1, maxTargets);
             var struck = new List<BeamContact>();
-            var alreadyStruck = new HashSet<IDamageable>();
+            float length = Walk(contacts, maxRange, maxTargets, shooterActorNumber, shooterTeamId, wallsToPass, struck, out bool stoppedOnGeometry);
+            return new BeamResult(struck, length, stoppedOnGeometry);
+        }
 
-            for (int i = 0; i < ordered.Count; i++)
+        /// <summary>Only how far that beam reaches (Resolve's Length), allocating nothing: a warning line asks every frame.</summary>
+        public static float Reach(IReadOnlyList<BeamContact> contacts, float maxRange,
+                                  int maxTargets, int shooterActorNumber, int shooterTeamId, int wallsToPass = 0) =>
+            Walk(contacts, maxRange, maxTargets, shooterActorNumber, shooterTeamId, wallsToPass, null, out _);
+
+        private static readonly List<BeamContact> Ordered = new List<BeamContact>();
+        private static readonly HashSet<IDamageable> AlreadyStruck = new HashSet<IDamageable>();
+
+        /// <param name="struck">Filled with what takes damage; null when only the length is wanted.</param>
+        private static float Walk(IReadOnlyList<BeamContact> contacts, float maxRange, int maxTargets, int shooterActorNumber, int shooterTeamId,
+                                  int wallsToPass, List<BeamContact> struck, out bool stoppedOnGeometry)
+        {
+            Ordered.Clear();
+            AlreadyStruck.Clear();
+            for (int i = 0; i < contacts.Count; i++)
             {
-                BeamContact contact = ordered[i];
+                int at = Ordered.Count;
+                while (at > 0 && Ordered[at - 1].Distance > contacts[i].Distance)
+                    at--;
+                Ordered.Insert(at, contacts[i]);
+            }
+
+            stoppedOnGeometry = false;
+            int cap = maxTargets < 0 ? int.MaxValue : Mathf.Max(1, maxTargets);
+
+            for (int i = 0; i < Ordered.Count; i++)
+            {
+                BeamContact contact = Ordered[i];
                 if (contact.Distance > maxRange)
                     break; // Sorted, so everything after this is out of range too.
 
@@ -108,31 +131,29 @@ namespace Overpower.Combat
                         wallsToPass--;
                         continue;
                     }
-                    return new BeamResult(struck, contact.Distance, true);
+                    stoppedOnGeometry = true;
+                    return contact.Distance;
                 }
 
                 if (PassesThrough(contact.Target, shooterActorNumber, shooterTeamId))
                     continue;
 
                 // A second collider of someone already struck: skipped, and it costs no pierce.
-                if (!alreadyStruck.Add(contact.Target))
+                if (!AlreadyStruck.Add(contact.Target))
                     continue;
 
-                struck.Add(contact);
+                struck?.Add(contact);
 
                 // A structure takes its hit, then stops the beam right there - it does not spend a
                 // pierce and does not care what Max Targets says, the same way hitting a wall
                 // (Target == null, above) is never subject to either. StoppedOnGeometry is false
                 // here (not true, like the wall case) only to avoid Hitscan.Fire drawing a second,
                 // redundant impact VFX on top of the one the Struck loop already plays for this hit.
-                if (contact.IsStructure)
-                    return new BeamResult(struck, contact.Distance, false);
-
-                if (struck.Count >= cap)
-                    return new BeamResult(struck, contact.Distance, false);
+                if (contact.IsStructure || AlreadyStruck.Count >= cap)
+                    return contact.Distance;
             }
 
-            return new BeamResult(struck, Mathf.Max(0f, maxRange), false);
+            return Mathf.Max(0f, maxRange);
         }
 
         /// <summary>

@@ -4,7 +4,6 @@ using UnityEngine;
 using Overpower.Abilities;
 using Overpower.Combat;
 using Overpower.Dominion;
-using Overpower.Match;
 using Overpower.Net;
 using Overpower.UI;
 
@@ -25,8 +24,7 @@ public sealed class WeakSpot : MonoBehaviour
     private WeakSpotView view;
     private PhotonView body;
     private PlayerLifecycle lifecycle;
-    private DominionStage openedIn;
-    private bool openedLive;
+    private FightMoment openedIn;
     private float cueAt = float.NegativeInfinity;
 
     /// <summary>The bearing from this player toward the side the missile came from (WeakSpotRule.Bearing).</summary>
@@ -74,8 +72,7 @@ public sealed class WeakSpot : MonoBehaviour
         OpenerTeam = openerTeam;
         theme = openerTheme;
         bonusTaken = onBonus;
-        openedIn = StageNow();
-        openedLive = LiveNow();
+        openedIn = FightMoment.Now();
         view = WeakSpotView.Begin(theme, abilityId, openerTeam, transform, body, side, zoneDegrees, endsAt);
         enabled = true;
     }
@@ -90,13 +87,9 @@ public sealed class WeakSpot : MonoBehaviour
         view = null;
     }
 
-    private static DominionStage StageNow() => DominionDirector.Instance != null ? DominionDirector.Instance.Stage : DominionStage.None;
-    private static bool LiveNow() => MatchDirector.Instance != null && MatchDirector.Instance.IsLive;
-
     private void Update()
     {
-        // A round start heals and moves this player through its own client only; every copy sees the stage change.
-        if (!IsOpen || StageNow() != openedIn || LiveNow() != openedLive)
+        if (!IsOpen || !openedIn.StillOn())
             Close();
     }
 

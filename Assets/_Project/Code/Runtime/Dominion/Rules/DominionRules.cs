@@ -94,6 +94,10 @@ namespace Overpower.Dominion
         /// <summary>Does the room's stage play for points: a round, or the overtime after it (zones, bounties and the centre keep paying there).</summary>
         public static bool IsRoundPlay(DominionStage stage) => stage == DominionStage.Round || stage == DominionStage.Overtime;
 
+        /// <summary>The fight going on in <paramref name="from"/> is still the same one in <paramref name="to"/>: overtime carries a round on where
+        /// everyone stands, while any other stage change heals, moves or ends it.</summary>
+        public static bool SameFight(DominionStage from, DominionStage to) => from == to || (IsRoundPlay(from) && IsRoundPlay(to));
+
         /// <summary>The teams less than <paramref name="leadPoints"/> behind the best of <paramref name="teams"/> (a team exactly a lead behind is out).
         /// Alone in the list means that team is a lead ahead of everyone. Only the given teams count (a 2v2 room keeps team 2's slot at 0).</summary>
         public static int[] TeamsWithinLead(int[] points, int[] teams, int leadPoints)

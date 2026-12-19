@@ -203,6 +203,18 @@ namespace Overpower.Tests
             Assert.AreEqual(unchecked(first + 40000), DominionRules.NextCentrePayoutMs(start, now, 30000, 20000), "payouts at +0 and +20 s are past; the next is +40 s");
         }
 
+        [Test]
+        public void OnlyOvertimeCarriesARoundsFightOn()
+        {
+            Assert.IsTrue(DominionRules.SameFight(DominionStage.Round, DominionStage.Round));
+            Assert.IsTrue(DominionRules.SameFight(DominionStage.None, DominionStage.None), "a match without stages");
+            Assert.IsTrue(DominionRules.SameFight(DominionStage.Round, DominionStage.Overtime), "nobody is healed or moved");
+            Assert.IsFalse(DominionRules.SameFight(DominionStage.Round, DominionStage.Break));
+            Assert.IsFalse(DominionRules.SameFight(DominionStage.Overtime, DominionStage.Break));
+            Assert.IsFalse(DominionRules.SameFight(DominionStage.Break, DominionStage.Round));
+            Assert.IsFalse(DominionRules.SameFight(DominionStage.Round, DominionStage.SuddenDeath));
+        }
+
         [Test] public void AStageEndIsTheStartPlusTheSeconds() => Assert.AreEqual(4500, DominionRules.StageEndMs(1000, 3.5f));
     }
 }
