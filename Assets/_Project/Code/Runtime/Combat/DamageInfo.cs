@@ -66,8 +66,9 @@ namespace Overpower.Combat
         /// <summary>Off the firing weapon (WeaponDefinition.MarkCashRenews): a cash marks again.</summary>
         public readonly bool MarkRenews;
 
-        /// <summary>Silviu's empowered shot: the victim cannot use abilities for this long once the hit lands (0 = none).</summary>
-        public readonly float SilenceSeconds;
+        /// <summary>Silviu's empowered shot: the victim moves slower by this share (0..1) for this long once the hit lands (0 = none).</summary>
+        public readonly float Slow;
+        public readonly float SlowSeconds;
 
         /// <summary>The way a gun's shot was flying as it landed (the weak spot reads which side it came in from). Zero for anything with no line of
         /// its own: an ability, a burn, a blast that only splashes.</summary>
@@ -76,8 +77,8 @@ namespace Overpower.Combat
         public DamageInfo(float amount, int sourceActorNumber, int sourceTeamId, int weaponId,
                           DamageSource source, bool ignoresArmor, Vector3 hitPoint, int abilityId = -1,
                           float markWindowSeconds = 0f, float markedDamageMultiplier = 1f, int effectPlacedMs = 0,
-                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false, float silenceSeconds = 0f,
-                          Vector3 shotDirection = default)
+                          bool hurtsSelf = false, float markBonusShareOfMax = 0f, bool markRenews = false, float slowSeconds = 0f,
+                          Vector3 shotDirection = default, float slow = 0f)
         {
             Amount = amount;
             SourceActorNumber = sourceActorNumber;
@@ -93,7 +94,8 @@ namespace Overpower.Combat
             HurtsSelf = hurtsSelf;
             MarkBonusShareOfMax = markBonusShareOfMax;
             MarkRenews = markRenews;
-            SilenceSeconds = silenceSeconds;
+            SlowSeconds = slowSeconds;
+            Slow = slow;
             ShotDirection = shotDirection;
         }
 
@@ -102,12 +104,12 @@ namespace Overpower.Combat
         /// fields included) as it was.</summary>
         public DamageInfo WithAmount(float amount) =>
             new DamageInfo(amount, SourceActorNumber, SourceTeamId, WeaponId, Source, IgnoresArmor,
-                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds, ShotDirection);
+                           HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier, EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SlowSeconds, ShotDirection, Slow);
 
         /// <summary>A copy with no attacker: how a player killed by his own blast dies, so nobody (himself included) is credited the kill.</summary>
         public DamageInfo WithoutAttacker() =>
             new DamageInfo(Amount, -1, -1, WeaponId, Source, IgnoresArmor, HitPoint, AbilityId, MarkWindowSeconds, MarkedDamageMultiplier,
-                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SilenceSeconds, ShotDirection);
+                           EffectPlacedMs, HurtsSelf, MarkBonusShareOfMax, MarkRenews, SlowSeconds, ShotDirection, Slow);
     }
 
     public readonly struct DamageResult

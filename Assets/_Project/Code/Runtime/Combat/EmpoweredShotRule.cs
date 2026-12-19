@@ -1,8 +1,8 @@
 namespace Overpower.Combat
 {
     /// <summary>
-    /// Shotgun Silviu's empowered shot (Tudor, round 7): every Empower Every Seconds his next shot hits harder and silences the enemy it hits
-    /// (no abilities for a moment). It travels in the fire message's charge argument as Marker (above the 0..1 a charge can be, and positive, so
+    /// Shotgun Silviu's empowered shot (Tudor, round 7): every Empower Every Seconds his next shot hits harder and slows the enemy it hits
+    /// (Tudor 19 Dec; it used to silence). It travels in the fire message's charge argument as Marker (above the 0..1 a charge can be, and positive, so
     /// it is never Marcel's turn), so every client builds the same shot.
     /// </summary>
     public static class EmpoweredShotRule

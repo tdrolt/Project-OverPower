@@ -680,9 +680,9 @@ public class PlayerHealth : MonoBehaviour, IDamageable
         if (items != null && !result.Lethal && !selfHarm)
             items.AfterLandedHit(landed, sourcePlayer);
 
-        // Silviu's empowered shot silences the player it hits (decided here, on the victim's own client).
-        if (!result.Lethal && !selfHarm && landed.SilenceSeconds > 0f && statusEffects != null)
-            statusEffects.Apply(new StatusEffectSpec { kind = StatusKind.Silenced, duration = landed.SilenceSeconds, abilityId = -1 }, landed.SourceActorNumber);
+        // Silviu's empowered shot slows the player it hits (decided here, on the victim's own client).
+        if (!result.Lethal && !selfHarm && landed.SlowSeconds > 0f && statusEffects != null)
+            statusEffects.Apply(new StatusEffectSpec { kind = StatusKind.EmpowerSlow, duration = landed.SlowSeconds, magnitude = landed.Slow, abilityId = -1 }, landed.SourceActorNumber);
 
         if (result.Lethal)
         {

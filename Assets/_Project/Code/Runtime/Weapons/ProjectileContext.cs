@@ -97,8 +97,9 @@ namespace Overpower.Weapons
         /// Null for every other shot: each client then finds out for itself.</summary>
         public int[] PlayersStruck { get; set; }
 
-        /// <summary>Silviu's empowered shot: the enemy it hits is silenced this long (0 = no silence). Set on every client from the fire message.</summary>
-        public float SilenceOnHitSeconds { get; set; }
+        /// <summary>Silviu's empowered shot: the enemy it hits is slowed by this share (0..1) for this long (0 = no slow). Set on every client from the fire message.</summary>
+        public float SlowOnHit { get; set; }
+        public float SlowOnHitSeconds { get; set; }
 
         /// <summary>
         /// A SEPARATE damage multiplier, decided once at fire time and never touched again, unlike DamageMultiplier, which BounceOffWalls and

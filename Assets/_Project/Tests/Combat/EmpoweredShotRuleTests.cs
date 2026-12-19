@@ -5,7 +5,7 @@ using Overpower.UI;
 
 namespace Overpower.Tests
 {
-    /// <summary>Silviu's empowered shot: every so many seconds the next shot does more and silences what it hits; it travels as a charge marker
+    /// <summary>Silviu's empowered shot: every so many seconds the next shot does more and slows what it hits; it travels as a charge marker
     /// that is never a charge and never Marcel's turn.</summary>
     public class EmpoweredShotRuleTests
     {
@@ -47,12 +47,29 @@ namespace Overpower.Tests
         }
 
         [Test]
-        public void TheShotCarriesTheMarkerAndEveryClientSilencesWhatItHits()
+        public void EightPelletsAreOneSlowOfSixtyPercentThatEnds()
+        {
+            var weapon = UnityEditor.AssetDatabase.LoadAssetAtPath<Overpower.Data.WeaponCatalogue>("Assets/_Project/Design/Weapons/WeaponCatalogue.asset").Resolve(10);
+            Assert.AreEqual(0.6f, weapon.EmpowerSlow, 1e-5f);
+            Assert.AreEqual(1.25f, weapon.EmpowerSlowSeconds, 1e-5f);
+            var state = new StatusEffectState(0.9f, 1f, 3);
+            for (int pellet = 0; pellet < 8; pellet++)
+                state.Apply(new StatusEffectSpec { kind = StatusKind.EmpowerSlow, duration = 1.25f, magnitude = 0.6f, abilityId = -1 });
+            Assert.AreEqual(0.6f, state.Magnitude(StatusKind.Slow), 1e-5f);
+            Assert.AreEqual(1.25f, state.Remaining(StatusKind.Slow), 1e-5f, "the SLOWED label lasts as long");
+            Assert.IsFalse(state.IsActive(StatusKind.Silenced), "his target may still use abilities");
+            Assert.IsTrue(StatusDurationRule.Shortens(StatusKind.EmpowerSlow), "Tenacity shortens it");
+            state.Tick(1.3f);
+            Assert.AreEqual(0f, state.Magnitude(StatusKind.Slow), 1e-5f);
+        }
+
+        [Test]
+        public void TheShotCarriesTheMarkerAndEveryClientSlowsWhatItHits()
         {
             const BindingFlags Any = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
             Assert.IsTrue(IlWiring.Uses(typeof(Overpower.Weapons.WeaponFiring), "RPC_FireWeapon", typeof(EmpoweredShotRule).GetMethod(nameof(EmpoweredShotRule.IsEmpowered))));
             Assert.IsTrue(IlWiring.Uses(typeof(Overpower.Weapons.WeaponFiring), typeof(EmpoweredShotRule).GetMethod(nameof(EmpoweredShotRule.Ready))));
-            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), "ApplyDamage", typeof(PlayerStatusEffects).GetMethod("Apply", Any)), "the victim's own client silences");
+            Assert.IsTrue(IlWiring.Uses(typeof(PlayerHealth), "ApplyDamage", typeof(PlayerStatusEffects).GetMethod("Apply", Any)), "the victim's own client slows");
         }
     }
 }

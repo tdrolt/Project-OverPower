@@ -416,7 +416,7 @@ namespace Overpower.Data
                 : this;
 
         [Header("Empowered shot (Shotgun Silviu)")]
-        [Tooltip("Every this many seconds his next shot is empowered: it hits harder and silences the enemy it hits (no abilities for a moment). " +
+        [Tooltip("Every this many seconds his next shot is empowered: it hits harder and slows the enemy it hits. " +
                  "Tudor named 10 and 15. 0 = this weapon has no empowered shot.")]
         [SerializeField, Min(0f)] private float empowerEverySeconds = 0f;
         public float EmpowerEverySeconds => empowerEverySeconds;
@@ -425,9 +425,13 @@ namespace Overpower.Data
         [SerializeField, Min(1f)] private float empowerDamageMultiplier = 1.2f;
         public float EmpowerDamageMultiplier => empowerDamageMultiplier;
 
-        [Tooltip("How long the enemy an empowered shot hits cannot use abilities, in seconds.")]
-        [SerializeField, Min(0f)] private float empowerSilenceSeconds = 1.25f;
-        public float EmpowerSilenceSeconds => empowerSilenceSeconds;
+        [Tooltip("How much slower the enemy an empowered shot hits moves (0.6 = 60% slower). However many pellets land, it is one slow.")]
+        [SerializeField, Range(0f, 1f)] private float empowerSlow = 0.6f;
+        public float EmpowerSlow => empowerSlow;
+
+        [Tooltip("How long that slow lasts, in seconds.")]
+        [SerializeField, Min(0f), UnityEngine.Serialization.FormerlySerializedAs("empowerSilenceSeconds")] private float empowerSlowSeconds = 1.25f;
+        public float EmpowerSlowSeconds => empowerSlowSeconds;
 
         [Tooltip("Played with the empowered shot, on top of the fire sound. Empty = only the fire sound.")]
         [SerializeField] private AudioClip empoweredSfx;

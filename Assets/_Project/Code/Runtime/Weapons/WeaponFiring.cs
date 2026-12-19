@@ -604,7 +604,7 @@ namespace Overpower.Weapons
 
             int seed = Random.Range(int.MinValue, int.MaxValue);
             float shotDamageMultiplier = ShotDamageMultiplier;
-            // Silviu's empowered shot: more damage now, and the marker tells every client to silence what it hits.
+            // Silviu's empowered shot: more damage now, and the marker tells every client to slow what it hits.
             bool empowered = EmpoweredShotRule.Ready(fired.EmpowerEverySeconds, Time.time - lastEmpoweredAt);
             if (empowered)
             {
@@ -981,7 +981,7 @@ namespace Overpower.Weapons
                 return;
             }
 
-            // Silviu's empowered shot: not a charge; its shots silence what they hit.
+            // Silviu's empowered shot: not a charge; its shots slow what they hit.
             bool empowered = EmpoweredShotRule.IsEmpowered(chargeFraction);
             if (empowered)
                 chargeFraction = 0f;
@@ -997,7 +997,10 @@ namespace Overpower.Weapons
             if (empowered)
             {
                 foreach (ProjectileContext shot in shots)
-                    shot.SilenceOnHitSeconds = fired.EmpowerSilenceSeconds;
+                {
+                    shot.SlowOnHit = fired.EmpowerSlow;
+                    shot.SlowOnHitSeconds = fired.EmpowerSlowSeconds;
+                }
                 if (fired.EmpoweredSfx != null && AudioManager.Instance != null)
                     AudioManager.Instance.Play3D(fired.EmpoweredSfx, origin);
             }

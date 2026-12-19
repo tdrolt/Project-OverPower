@@ -9,7 +9,8 @@ namespace Overpower.Combat
     {
         public static bool Shortens(StatusKind kind) =>
             kind == StatusKind.Stun || kind == StatusKind.Held || kind == StatusKind.Grounded || kind == StatusKind.Silenced
-            || kind == StatusKind.Slow || kind == StatusKind.ChillSlow || kind == StatusKind.StrikeSlow || kind == StatusKind.AuraSlow;
+            || kind == StatusKind.Slow || kind == StatusKind.ChillSlow || kind == StatusKind.StrikeSlow || kind == StatusKind.AuraSlow
+            || kind == StatusKind.EmpowerSlow;
 
         public static float Effective(StatusKind kind, float duration, float harmfulMultiplier)
         {
